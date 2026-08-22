@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Plus } from 'lucide-react';
 import type { InstrumentItem } from '../../types';
 
@@ -15,6 +15,15 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
   onSelect,
   onAddToCompare,
 }) => {
+  const rowRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll the active item into view when navigating with keyboard arrows
+  useEffect(() => {
+    if (isActive && rowRef.current) {
+      rowRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }, [isActive]);
+
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData('application/market-symbol', item.symbol);
     e.dataTransfer.setData('text/plain', item.symbol);
@@ -23,6 +32,7 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
 
   return (
     <div
+      ref={rowRef}
       className={`watchlist-row ${isActive ? 'active' : ''}`}
       onClick={() => onSelect(item.symbol)}
       draggable

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Bookmark, X } from 'lucide-react';
 import { CATEGORY_FILTERS, type AssetCategoryFilter } from '../../constants/categories';
 import { useMarket } from '../../context/MarketContext';
@@ -20,6 +20,40 @@ export const Watchlist: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const filtered = filterInstruments(searchQuery, filterType);
+
+  // Keyboard navigation through the watchlist (ArrowUp / ArrowDown) like TradingView
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if user is currently typing inside an input, textarea or search modal
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        (e.target as HTMLElement).isContentEditable
+      ) {
+        return;
+      }
+
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (filtered.length === 0) return;
+        e.preventDefault();
+
+        const currentIndex = filtered.findIndex((item) => item.symbol === activeSymbol);
+
+        let nextIndex = 0;
+        if (e.key === 'ArrowDown') {
+          nextIndex = currentIndex >= 0 ? (currentIndex + 1) % filtered.length : 0;
+        } else if (e.key === 'ArrowUp') {
+          nextIndex = currentIndex > 0 ? currentIndex - 1 : filtered.length - 1;
+        }
+
+        const nextSymbol = filtered[nextIndex].symbol;
+        setActiveSymbol(nextSymbol);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [filtered, activeSymbol, setActiveSymbol]);
 
   return (
     <aside className="watchlist-sidebar">
