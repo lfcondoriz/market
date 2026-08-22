@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
   type ReactNode,
 } from 'react';
 import { fetchInstruments, fetchInstrumentDetail } from '../services/api';
@@ -53,6 +54,8 @@ interface MarketContextType {
   compareItems: CompareItemState[];
   focusedSymbol: string | null;
   setFocusedSymbol: (symbol: string | null) => void;
+  soloSymbol: string | null;
+  toggleSoloSymbol: (symbol: string) => void;
   addCompareSymbol: (symbol: string) => void;
   removeCompareSymbol: (symbol: string) => void;
   toggleCompareVisibility: (symbol: string) => void;
@@ -83,8 +86,10 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [showWatchlist, setShowWatchlist] = useState<boolean>(true);
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
 
-  // Focused Symbol in Comparison View
+  // Focused & Solo Symbol in Comparison View
   const [focusedSymbol, setFocusedSymbol] = useState<string | null>(null);
+  const [soloSymbol, setSoloSymbol] = useState<string | null>(null);
+  const prevVisibilityStateRef = useRef<Map<string, boolean> | null>(null);
 
   // Catalog State
   const [instruments, setInstruments] = useState<InstrumentItem[]>([]);
@@ -153,6 +158,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       const sym = symbol.toUpperCase();
       setActiveSymbolState(sym);
       setFocusedSymbol(sym);
+      setSoloSymbol(null);
 
       if (activeTab === 'compare') {
         // When clicking a symbol, show ONLY this single symbol (clean replace)
@@ -205,11 +211,48 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     [instruments]
   );
 
+  // Solo Mode Toggle
+  const toggleSoloSymbol = useCallback(
+    (symbol: string) => {
+      const sym = symbol.toUpperCase();
+
+      if (soloSymbol === sym) {
+        // Restore previous visibility state
+        if (prevVisibilityStateRef.current) {
+          const restored = compareItems.map((item) => ({
+            ...item,
+            visible: prevVisibilityStateRef.current?.get(item.symbol) ?? true,
+          }));
+          persistCompareItems(restored);
+        } else {
+          persistCompareItems(compareItems.map((item) => ({ ...item, visible: true })));
+        }
+        setSoloSymbol(null);
+      } else {
+        // Save current visibility state
+        const currentVisMap = new Map<string, boolean>();
+        compareItems.forEach((i) => currentVisMap.set(i.symbol, i.visible));
+        prevVisibilityStateRef.current = currentVisMap;
+
+        // Solo this symbol
+        const soloed = compareItems.map((item) => ({
+          ...item,
+          visible: item.symbol === sym,
+        }));
+        persistCompareItems(soloed);
+        setSoloSymbol(sym);
+        setFocusedSymbol(sym);
+      }
+    },
+    [compareItems, soloSymbol]
+  );
+
   // Comparison Actions (Superimpose / Multi-Asset)
   const addCompareSymbol = useCallback(
     (symbol: string) => {
       const sym = symbol.toUpperCase();
       setFocusedSymbol(sym);
+      setSoloSymbol(null);
       setCompareItems((prev) => {
         let updated: CompareItemState[];
         if (prev.some((item) => item.symbol === sym)) {
@@ -235,12 +278,14 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       const sym = symbol.toUpperCase();
       persistCompareItems(compareItems.filter((item) => item.symbol !== sym));
       setFocusedSymbol((prev) => (prev === sym ? null : prev));
+      if (soloSymbol === sym) setSoloSymbol(null);
     },
-    [compareItems]
+    [compareItems, soloSymbol]
   );
 
   const toggleCompareVisibility = useCallback(
     (symbol: string) => {
+      setSoloSymbol(null);
       persistCompareItems(
         compareItems.map((item) =>
           item.symbol === symbol.toUpperCase()
@@ -254,6 +299,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   const setAllCompareVisibility = useCallback(
     (visible: boolean) => {
+      setSoloSymbol(null);
       persistCompareItems(compareItems.map((item) => ({ ...item, visible })));
     },
     [compareItems]
@@ -261,6 +307,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   const applyCategoryPreset = useCallback(
     (group: 'crypto' | 'stock' | 'etf' | 'all') => {
+      setSoloSymbol(null);
       const filtered = instruments.filter((item) => {
         const symType = item.symbol_type?.toLowerCase() || '';
         switch (group) {
@@ -292,6 +339,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const clearCompare = useCallback(() => {
     persistCompareItems([]);
     setFocusedSymbol(null);
+    setSoloSymbol(null);
   }, []);
 
   const value = useMemo(
@@ -325,6 +373,8 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       compareItems,
       focusedSymbol,
       setFocusedSymbol,
+      soloSymbol,
+      toggleSoloSymbol,
       addCompareSymbol,
       removeCompareSymbol,
       toggleCompareVisibility,
@@ -354,6 +404,8 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       filterInstruments,
       compareItems,
       focusedSymbol,
+      soloSymbol,
+      toggleSoloSymbol,
       addCompareSymbol,
       removeCompareSymbol,
       toggleCompareVisibility,

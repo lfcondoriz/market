@@ -23,6 +23,7 @@ import {
   Square,
   Sparkles,
   Clock,
+  Target,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { useMultiFundingRates } from '../../hooks/useMultiFundingRates';
@@ -50,6 +51,8 @@ export const FundingComparator: React.FC = () => {
     compareItems,
     focusedSymbol,
     setFocusedSymbol,
+    soloSymbol,
+    toggleSoloSymbol,
     addCompareSymbol,
     removeCompareSymbol,
     toggleCompareVisibility,
@@ -67,7 +70,10 @@ export const FundingComparator: React.FC = () => {
   const [showWeekendDots, setShowWeekendDots] = useState<boolean>(true);
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
 
-  // Crosshair synchronized values state
+  // Hover Highlight State (#5)
+  const [hoveredLegendSymbol, setHoveredLegendSymbol] = useState<string | null>(null);
+
+  // Crosshair synchronized values state (#2)
   const [hoverTimestamp, setHoverTimestamp] = useState<number | null>(null);
   const [hoverValues, setHoverValues] = useState<Map<string, number>>(new Map());
 
@@ -162,7 +168,7 @@ export const FundingComparator: React.FC = () => {
     };
   }, []);
 
-  // Update Series when data, scaleMode, focus, or weekend dots change
+  // Update Series when data, scaleMode, focus, hoverHighlight, or weekend dots change
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart) return;
@@ -180,16 +186,29 @@ export const FundingComparator: React.FC = () => {
       }
     }
 
+    // 2. Add or update series for each item
     seriesList.forEach((item) => {
       let series = currentMap.get(item.symbol);
       let markers = currentMarkersMap.get(item.symbol);
 
+      const isHovered = hoveredLegendSymbol === item.symbol;
       const isFocused = focusedSymbol === item.symbol;
+      const isAnyHovered = hoveredLegendSymbol !== null;
+
+      // Dynamic Line Width & Dimming based on Hover/Focus (#5)
+      let lineWidth: 1 | 2 | 3 | 4 = 2;
+      if (isHovered) {
+        lineWidth = 4;
+      } else if (isFocused) {
+        lineWidth = 3;
+      } else if (isAnyHovered) {
+        lineWidth = 1;
+      }
 
       if (!series) {
         series = chart.addSeries(LineSeries, {
           color: item.color,
-          lineWidth: isFocused ? 4 : 2,
+          lineWidth,
           priceFormat: {
             type: 'custom',
             formatter: (val: number) =>
@@ -200,11 +219,10 @@ export const FundingComparator: React.FC = () => {
         currentMap.set(item.symbol, series);
         currentMarkersMap.set(item.symbol, markers);
       } else {
-        // Update format options when scaleMode changes (#6)
         series.applyOptions({
           visible: item.visible,
           color: item.color,
-          lineWidth: isFocused ? 4 : 2,
+          lineWidth,
           priceFormat: {
             type: 'custom',
             formatter: (val: number) =>
@@ -224,7 +242,7 @@ export const FundingComparator: React.FC = () => {
 
       series.setData(formattedData);
 
-      // Weekend Markers matching curve color
+      // Weekend Markers matching curve color with fixed uniform size
       if (item.visible && showWeekendDots && item.data.length > 0 && markers) {
         const weekendMarkers = item.data
           .filter((d) => isWeekendTimestamp(d.time))
@@ -233,7 +251,7 @@ export const FundingComparator: React.FC = () => {
             position: 'inBar' as const,
             shape: 'circle' as const,
             color: item.color,
-            size: isFocused ? 2 : 1,
+            size: 1,
           }));
         markers.setMarkers(weekendMarkers);
       } else if (markers) {
@@ -257,7 +275,14 @@ export const FundingComparator: React.FC = () => {
     if (activeRange === 'ALL') {
       chart.timeScale().fitContent();
     }
-  }, [seriesList, compareItems, focusedSymbol, showWeekendDots, scaleMode]);
+  }, [
+    seriesList,
+    compareItems,
+    focusedSymbol,
+    hoveredLegendSymbol,
+    showWeekendDots,
+    scaleMode,
+  ]);
 
   // Apply Time Range Preset (#4)
   const applyTimeRange = useCallback(
@@ -345,8 +370,17 @@ export const FundingComparator: React.FC = () => {
                 : `Comparativa de Funding (${compareItems.length} activos superpuestos)`}
             </span>
 
-            {/* Synchronized Hover Date Badge (#2) */}
-            {hoverTimestamp ? (
+            {/* Solo Mode Banner Indicator (#5) */}
+            {soloSymbol ? (
+              <button
+                className="solo-active-badge"
+                onClick={() => toggleSoloSymbol(soloSymbol)}
+                title="Modo Solo activo. Clic para restaurar todas las curvas"
+              >
+                <Target size={11} />
+                <span>Modo Solo: {soloSymbol} (Restaurar)</span>
+              </button>
+            ) : hoverTimestamp ? (
               <span className="hover-time-badge">
                 <Clock size={11} />
                 <span>{formatDateTimeUTC(hoverTimestamp)}</span>
@@ -509,10 +543,12 @@ export const FundingComparator: React.FC = () => {
           </div>
         </div>
 
-        {/* Multi-Asset Legend Chips with Synchronized Hover Values (#2) */}
+        {/* Multi-Asset Legend Chips with Hover Highlight (#5) & Solo Mode (#5) */}
         <div className="compare-legend-chips">
           {seriesList.map((item) => {
+            const isHovered = hoveredLegendSymbol === item.symbol;
             const isFocused = focusedSymbol === item.symbol;
+            const isSolo = soloSymbol === item.symbol;
 
             // Use synchronized hover value if mouse is over chart (#2)
             const hasHover = hoverTimestamp !== null && hoverValues.has(item.symbol);
@@ -535,13 +571,20 @@ export const FundingComparator: React.FC = () => {
               <div
                 key={item.symbol}
                 className={`compare-legend-card ${!item.visible ? 'dimmed' : ''} ${
-                  isFocused ? 'focused' : ''
-                }`}
+                  isHovered ? 'hovered' : ''
+                } ${isFocused ? 'focused' : ''} ${isSolo ? 'soloed' : ''}`}
                 style={{
                   borderLeft: `3px solid ${item.visible ? item.color : 'var(--text-muted)'}`,
                 }}
+                onMouseEnter={() => setHoveredLegendSymbol(item.symbol)}
+                onMouseLeave={() => setHoveredLegendSymbol(null)}
                 onClick={() => setFocusedSymbol(isFocused ? null : item.symbol)}
-                title={isFocused ? 'Activo enfocado (clic para desenfocar)' : 'Clic para enfocar esta línea'}
+                onDoubleClick={() => toggleSoloSymbol(item.symbol)}
+                title={
+                  isSolo
+                    ? 'Modo Solo activo (Doble clic para restaurar)'
+                    : 'Clic para enfocar • Doble clic para Modo Solo'
+                }
               >
                 <div className="legend-sym-row">
                   <div className="legend-sym-info">
@@ -570,16 +613,35 @@ export const FundingComparator: React.FC = () => {
                     )}
                   </div>
 
-                  <button
-                    className="legend-remove-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeCompareSymbol(item.symbol);
-                    }}
-                    title="Quitar de la comparativa"
-                  >
-                    <X size={12} />
-                  </button>
+                  <div className="legend-sym-actions">
+                    {/* Solo Button (#5) */}
+                    <button
+                      className={`legend-solo-btn ${isSolo ? 'active' : ''}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleSoloSymbol(item.symbol);
+                      }}
+                      title={
+                        isSolo
+                          ? 'Restaurar todas las curvas'
+                          : `Aislar ${item.symbol} (Modo Solo)`
+                      }
+                    >
+                      <Target size={11} />
+                      <span>SOLO</span>
+                    </button>
+
+                    <button
+                      className="legend-remove-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeCompareSymbol(item.symbol);
+                      }}
+                      title="Quitar de la comparativa"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="legend-stats-row">
