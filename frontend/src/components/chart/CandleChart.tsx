@@ -1,14 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   CandlestickSeries,
   HistogramSeries,
   type ISeriesApi,
   type LogicalRange,
 } from 'lightweight-charts';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Radio } from 'lucide-react';
 import { useLightweightChart } from '../../hooks/useLightweightChart';
 import { useMarket } from '../../context/MarketContext';
-import { formatPrice, formatCompactVolume } from '../../utils/formatters';
+import { useBybitWebSocket } from '../../hooks/useBybitWebSocket';
+import {
+  formatPrice,
+  formatCompactVolume,
+  formatFundingPct,
+} from '../../utils/formatters';
 import type { KlinePoint } from '../../types';
 
 interface CandleChartProps {
@@ -54,6 +59,49 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       },
     },
     onLogicalRangeChange,
+  });
+
+  // Handle Real-Time Kline Ticks from Bybit WebSocket
+  const handleKlineTick = useCallback((point: KlinePoint) => {
+    if (!candleSeriesRef.current || !volumeSeriesRef.current) return;
+
+    candleSeriesRef.current.update({
+      time: point.time as any,
+      open: point.open,
+      high: point.high,
+      low: point.low,
+      close: point.close,
+    });
+
+    volumeSeriesRef.current.update({
+      time: point.time as any,
+      value: point.volume,
+      color: point.close >= point.open ? 'rgba(8, 153, 129, 0.45)' : 'rgba(242, 54, 69, 0.45)',
+    });
+
+    setLegendData((prev) => {
+      const o = prev?.open ?? point.open;
+      const change = point.close - o;
+      const changePct = o !== 0 ? (change / o) * 100 : 0;
+      return {
+        open: o,
+        high: Math.max(prev?.high ?? point.high, point.high),
+        low: Math.min(prev?.low ?? point.low, point.low),
+        close: point.close,
+        volume: point.volume,
+        change,
+        changePct,
+      };
+    });
+  }, []);
+
+  // Connect Real-Time Bybit WebSocket Stream
+  const { isConnected, liveTicker, countdown } = useBybitWebSocket({
+    symbol: activeSymbol,
+    category,
+    timeframe,
+    enabled: true,
+    onKlineUpdate: handleKlineTick,
   });
 
   // Attach Candlestick & Volume series when chart is ready
@@ -162,7 +210,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
     fitContent();
   }, [data, fitContent]);
 
-  // Drag and Drop Handling (Dropping an asset onto the chart switches the symbol)
+  // Drag and Drop Handling
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
@@ -191,11 +239,34 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      {/* Floating TradingView-style Legend */}
+      {/* Floating TradingView-style Legend with Live Indicator */}
       <div className="chart-legend">
         <div className="legend-title">
           <span className="legend-symbol">{activeSymbol}</span>
           <span className="legend-desc">{timeframe} • Bybit</span>
+
+          {/* Live WebSocket Status Pill */}
+          {isConnected && (
+            <span className="live-status-pill" title="Conexión en vivo WebSocket activa con Bybit">
+              <span className="live-dot" />
+              <span>EN VIVO</span>
+            </span>
+          )}
+
+          {/* Real-Time Live Estimated Funding Rate & Countdown */}
+          {liveTicker?.fundingRatePct !== undefined && (
+            <span
+              className="live-funding-chip"
+              title={`Tasa de Funding estimada para el próximo cobro: ${formatFundingPct(
+                liveTicker.fundingRatePct
+              )} • APR Est: ${(liveTicker.aprEstimate || 0).toFixed(2)}%`}
+            >
+              <Radio size={11} className="pulse-icon" />
+              <span>
+                Próximo Funding: {formatFundingPct(liveTicker.fundingRatePct)} ({countdown})
+              </span>
+            </span>
+          )}
         </div>
 
         {legendData && (
