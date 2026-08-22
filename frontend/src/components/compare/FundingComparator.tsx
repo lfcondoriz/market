@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
   createChart,
   createSeriesMarkers,
@@ -24,9 +24,12 @@ import {
   Sparkles,
   Clock,
   Target,
+  Zap,
+  Radio,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { useMultiFundingRates } from '../../hooks/useMultiFundingRates';
+import { useBybitMultiTickers } from '../../hooks/useBybitMultiTickers';
 import {
   formatFundingPct,
   formatAprPct,
@@ -77,7 +80,19 @@ export const FundingComparator: React.FC = () => {
   const [hoverTimestamp, setHoverTimestamp] = useState<number | null>(null);
   const [hoverValues, setHoverValues] = useState<Map<string, number>>(new Map());
 
+  // Historical data for compared symbols
   const { seriesList, loading } = useMultiFundingRates(compareItems, 'linear');
+
+  // Real-Time Multi-Asset Bybit WebSocket
+  const activeSymbolsList = useMemo(
+    () => compareItems.filter((i) => i.visible).map((i) => i.symbol),
+    [compareItems]
+  );
+
+  const { isConnected, tickerMap, countdown, spreadInfo } = useBybitMultiTickers({
+    symbols: activeSymbolsList,
+    enabled: true,
+  });
 
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -284,6 +299,42 @@ export const FundingComparator: React.FC = () => {
     scaleMode,
   ]);
 
+  // Update live funding points on each curve in real time when WebSocket ticks arrive
+  useEffect(() => {
+    if (!tickerMap || tickerMap.size === 0) return;
+
+    for (const [sym, ticker] of tickerMap.entries()) {
+      if (ticker.fundingRatePct === undefined) continue;
+
+      const series = lineSeriesMapRef.current.get(sym);
+      if (!series) continue;
+
+      let liveTime = ticker.nextFundingTimeMs
+        ? Math.floor(ticker.nextFundingTimeMs / 1000)
+        : Math.floor(Date.now() / 1000);
+
+      const seriesData = seriesList.find((s) => s.symbol === sym)?.data;
+      if (seriesData && seriesData.length > 0) {
+        const lastTs = seriesData[seriesData.length - 1].time;
+        if (liveTime < lastTs) liveTime = lastTs;
+      }
+
+      const val =
+        scaleMode === 'apr'
+          ? ticker.aprEstimate ?? ticker.fundingRatePct * 3 * 365
+          : ticker.fundingRatePct;
+
+      try {
+        series.update({
+          time: liveTime as any,
+          value: val,
+        });
+      } catch (e) {
+        // Safe catch
+      }
+    }
+  }, [tickerMap, seriesList, scaleMode]);
+
   // Apply Time Range Preset (#4)
   const applyTimeRange = useCallback(
     (rangeId: TimeRangePreset) => {
@@ -299,7 +350,6 @@ export const FundingComparator: React.FC = () => {
       const preset = TIME_RANGES.find((r) => r.id === rangeId);
       if (!preset || !preset.days) return;
 
-      // Find highest timestamp across all series
       let maxTime = 0;
       seriesList.forEach((s) => {
         if (s.data && s.data.length > 0) {
@@ -369,6 +419,36 @@ export const FundingComparator: React.FC = () => {
                 ? `Funding Rate (${compareItems[0].symbol})`
                 : `Comparativa de Funding (${compareItems.length} activos superpuestos)`}
             </span>
+
+            {/* Live WebSocket Status Pill */}
+            {isConnected && (
+              <span className="live-status-pill" title="Stream multi-activo Bybit WebSocket activo">
+                <span className="live-dot" />
+                <span>EN VIVO</span>
+              </span>
+            )}
+
+            {/* Live Funding Countdown */}
+            {countdown !== '--:--:--' && (
+              <span className="live-funding-chip" title="Tiempo restante para el próximo ciclo de Funding">
+                <Radio size={11} className="pulse-icon" />
+                <span>Próximo Funding: {countdown}</span>
+              </span>
+            )}
+
+            {/* Live Arbitrage Spread Indicator */}
+            {spreadInfo && (
+              <span
+                className="live-spread-badge"
+                title={`Diferencial máximo entre activos seleccionados (${spreadInfo.highestSymbol} vs ${spreadInfo.lowestSymbol})`}
+              >
+                <Zap size={11} />
+                <span>
+                  Spread Máx: +{spreadInfo.spreadApr.toFixed(2)}% APR ({spreadInfo.highestSymbol} /{' '}
+                  {spreadInfo.lowestSymbol})
+                </span>
+              </span>
+            )}
 
             {/* Solo Mode Banner Indicator (#5) */}
             {soloSymbol ? (
@@ -543,20 +623,25 @@ export const FundingComparator: React.FC = () => {
           </div>
         </div>
 
-        {/* Multi-Asset Legend Chips with Hover Highlight (#5) & Solo Mode (#5) */}
+        {/* Multi-Asset Legend Chips with Live Ticker Values */}
         <div className="compare-legend-chips">
           {seriesList.map((item) => {
             const isHovered = hoveredLegendSymbol === item.symbol;
             const isFocused = focusedSymbol === item.symbol;
             const isSolo = soloSymbol === item.symbol;
 
+            // Live WebSocket Ticker
+            const liveT = tickerMap.get(item.symbol);
+            const liveRatePct = liveT?.fundingRatePct ?? item.latestPct ?? 0;
+            const liveApr = liveT?.aprEstimate ?? item.latestApr ?? 0;
+
             // Use synchronized hover value if mouse is over chart (#2)
             const hasHover = hoverTimestamp !== null && hoverValues.has(item.symbol);
             const displayRawValue = hasHover
               ? hoverValues.get(item.symbol)!
               : scaleMode === 'apr'
-              ? (item.latestPct || 0) * 3 * 365
-              : item.latestPct || 0;
+              ? liveApr
+              : liveRatePct;
 
             const displayPct =
               scaleMode === 'apr'

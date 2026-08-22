@@ -1,0 +1,248 @@
+import { useEffect, useRef, useState, useMemo } from 'react';
+import type { LiveTickerData } from './useBybitWebSocket';
+
+interface UseBybitMultiTickersOptions {
+  symbols: string[];
+  enabled?: boolean;
+  onTickerUpdate?: (symbol: string, data: LiveTickerData) => void;
+}
+
+export interface SpreadInfo {
+  maxApr: number;
+  minApr: number;
+  spreadApr: number;
+  highestSymbol: string;
+  lowestSymbol: string;
+}
+
+export function useBybitMultiTickers({
+  symbols,
+  enabled = true,
+  onTickerUpdate,
+}: UseBybitMultiTickersOptions) {
+  const [isConnected, setIsConnected] = useState(false);
+  const [tickerMap, setTickerMap] = useState<Map<string, LiveTickerData>>(new Map());
+  const [nextFundingTimeMs, setNextFundingTimeMs] = useState<number | null>(null);
+  const [countdown, setCountdown] = useState<string>('--:--:--');
+
+  const wsRef = useRef<WebSocket | null>(null);
+  const pingIntervalRef = useRef<number | null>(null);
+  const reconnectTimeoutRef = useRef<number | null>(null);
+  const subscribedTopicsRef = useRef<Set<string>>(new Set());
+
+  // Unified Countdown Timer
+  useEffect(() => {
+    if (!nextFundingTimeMs) {
+      setCountdown('--:--:--');
+      return;
+    }
+
+    const updateTimer = () => {
+      const diffMs = nextFundingTimeMs - Date.now();
+      if (diffMs <= 0) {
+        setCountdown('00:00:00');
+        return;
+      }
+
+      const totalSec = Math.floor(diffMs / 1000);
+      const hours = Math.floor(totalSec / 3600);
+      const minutes = Math.floor((totalSec % 3600) / 60);
+      const seconds = totalSec % 60;
+
+      const formatted = `${hours.toString().padStart(2, '0')}:${minutes
+        .toString()
+        .padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+      setCountdown(formatted);
+    };
+
+    updateTimer();
+    const interval = window.setInterval(updateTimer, 1000);
+    return () => window.clearInterval(interval);
+  }, [nextFundingTimeMs]);
+
+  // Main WebSocket Connection & Multi-Topic Subscription
+  useEffect(() => {
+    if (!enabled || symbols.length === 0) {
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+      setIsConnected(false);
+      return;
+    }
+
+    let isMounted = true;
+    const wsUrl = 'wss://stream.bybit.com/v5/public/linear';
+
+    const desiredTopics = new Set(symbols.map((s) => `tickers.${s.toUpperCase()}`));
+
+    const connect = () => {
+      try {
+        const ws = new WebSocket(wsUrl);
+        wsRef.current = ws;
+
+        ws.onopen = () => {
+          if (!isMounted) return;
+          setIsConnected(true);
+
+          const topicsArray = Array.from(desiredTopics);
+          if (topicsArray.length > 0) {
+            ws.send(
+              JSON.stringify({
+                op: 'subscribe',
+                args: topicsArray,
+              })
+            );
+            subscribedTopicsRef.current = new Set(topicsArray);
+          }
+
+          // Heartbeat Ping every 20 seconds
+          pingIntervalRef.current = window.setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ op: 'ping' }));
+            }
+          }, 20000);
+        };
+
+        ws.onmessage = (event) => {
+          if (!isMounted) return;
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.op === 'pong') return;
+
+            if (msg.topic && msg.topic.startsWith('tickers.')) {
+              const data = msg.data;
+              if (data && data.symbol) {
+                const sym = data.symbol.toUpperCase();
+                const fRate =
+                  data.fundingRate !== undefined ? parseFloat(data.fundingRate) : undefined;
+                const fRatePct = fRate !== undefined ? fRate * 100 : undefined;
+                const apr = fRatePct !== undefined ? fRatePct * 3 * 365 : undefined;
+                const nextTime = data.nextFundingTime
+                  ? parseInt(data.nextFundingTime, 10)
+                  : undefined;
+                const lastPrice = data.lastPrice ? parseFloat(data.lastPrice) : undefined;
+                const markPrice = data.markPrice ? parseFloat(data.markPrice) : undefined;
+
+                if (nextTime && (!nextFundingTimeMs || nextTime > Date.now())) {
+                  setNextFundingTimeMs(nextTime);
+                }
+
+                const tickerData: LiveTickerData = {
+                  symbol: sym,
+                  lastPrice,
+                  markPrice,
+                  fundingRate: fRate,
+                  fundingRatePct: fRatePct,
+                  nextFundingTimeMs: nextTime,
+                  aprEstimate: apr,
+                };
+
+                setTickerMap((prev) => {
+                  const copy = new Map(prev);
+                  const existing = copy.get(sym);
+                  copy.set(sym, {
+                    ...existing,
+                    ...tickerData,
+                    fundingRatePct:
+                      fRatePct !== undefined ? fRatePct : existing?.fundingRatePct,
+                    aprEstimate: apr !== undefined ? apr : existing?.aprEstimate,
+                  });
+                  return copy;
+                });
+
+                onTickerUpdate?.(sym, tickerData);
+              }
+            }
+          } catch (err) {
+            console.error('Error parsing Bybit Multi-Ticker message:', err);
+          }
+        };
+
+        ws.onclose = () => {
+          if (!isMounted) return;
+          setIsConnected(false);
+          if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
+
+          reconnectTimeoutRef.current = window.setTimeout(() => {
+            if (isMounted) connect();
+          }, 3000);
+        };
+
+        ws.onerror = (err) => {
+          console.warn('Bybit Multi-Ticker WebSocket error:', err);
+          ws.close();
+        };
+      } catch (e) {
+        console.error('WebSocket connection failed:', e);
+      }
+    };
+
+    // If WebSocket is already open, adjust subscriptions dynamically
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      const current = subscribedTopicsRef.current;
+      const toSubscribe = Array.from(desiredTopics).filter((t) => !current.has(t));
+      const toUnsubscribe = Array.from(current).filter((t) => !desiredTopics.has(t));
+
+      if (toSubscribe.length > 0) {
+        wsRef.current.send(JSON.stringify({ op: 'subscribe', args: toSubscribe }));
+      }
+      if (toUnsubscribe.length > 0) {
+        wsRef.current.send(JSON.stringify({ op: 'unsubscribe', args: toUnsubscribe }));
+      }
+      subscribedTopicsRef.current = desiredTopics;
+    } else if (!wsRef.current || wsRef.current.readyState === WebSocket.CLOSED) {
+      connect();
+    }
+
+    return () => {
+      isMounted = false;
+      if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
+      if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
+    };
+  }, [symbols.join(','), enabled]);
+
+  // Clean up on component unmount
+  useEffect(() => {
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+    };
+  }, []);
+
+  // Compute Live Arbitrage Spread among active symbols
+  const spreadInfo = useMemo<SpreadInfo | null>(() => {
+    const validEntries: { symbol: string; apr: number }[] = [];
+
+    symbols.forEach((sym) => {
+      const t = tickerMap.get(sym.toUpperCase());
+      if (t?.aprEstimate !== undefined && !isNaN(t.aprEstimate)) {
+        validEntries.push({ symbol: sym, apr: t.aprEstimate });
+      }
+    });
+
+    if (validEntries.length < 2) return null;
+
+    validEntries.sort((a, b) => b.apr - a.apr);
+    const highest = validEntries[0];
+    const lowest = validEntries[validEntries.length - 1];
+
+    return {
+      maxApr: highest.apr,
+      minApr: lowest.apr,
+      spreadApr: highest.apr - lowest.apr,
+      highestSymbol: highest.symbol,
+      lowestSymbol: lowest.symbol,
+    };
+  }, [tickerMap, symbols]);
+
+  return {
+    isConnected,
+    tickerMap,
+    countdown,
+    spreadInfo,
+  };
+}

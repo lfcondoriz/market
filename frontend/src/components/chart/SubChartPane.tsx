@@ -9,6 +9,7 @@ import {
 } from 'lightweight-charts';
 import { X, TrendingUp, Maximize2, Minimize2, Calendar } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
+import { useBybitWebSocket } from '../../hooks/useBybitWebSocket';
 import { isWeekendTimestamp, formatFundingPct } from '../../utils/formatters';
 import type { FundingRatePoint } from '../../types';
 
@@ -32,6 +33,12 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
   const [isExpanded, setIsExpanded] = useState(false);
   const [highlightWeekends, setHighlightWeekends] = useState(true);
   const prevHeightRef = useRef(subChartHeight);
+
+  // Connect real-time WebSocket for live ticking funding rate
+  const { isConnected, liveTicker, countdown } = useBybitWebSocket({
+    symbol: activeSymbol,
+    enabled: true,
+  });
 
   // Resize Drag Handling
   const handleMouseDown = useCallback(
@@ -196,9 +203,33 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
     chartRef.current?.timeScale().fitContent();
   }, [data, highlightWeekends]);
 
+  // Update live funding point on the chart curve in real time
+  useEffect(() => {
+    const series = areaSeriesRef.current;
+    if (!series || !liveTicker || liveTicker.fundingRatePct === undefined) return;
+
+    let liveTime = liveTicker.nextFundingTimeMs
+      ? Math.floor(liveTicker.nextFundingTimeMs / 1000)
+      : Math.floor(Date.now() / 1000);
+
+    if (data && data.length > 0) {
+      const lastTs = data[data.length - 1].time;
+      if (liveTime < lastTs) liveTime = lastTs;
+    }
+
+    try {
+      series.update({
+        time: liveTime as any,
+        value: liveTicker.fundingRatePct,
+      });
+    } catch (e) {
+      // Safe catch
+    }
+  }, [liveTicker, data]);
+
   const latestRate = data && data.length > 0 ? data[data.length - 1] : null;
-  const latestPct = latestRate ? latestRate.funding_rate_percentage : 0;
-  const aprEstimate = latestPct * 3 * 365;
+  const displayPct = liveTicker?.fundingRatePct ?? latestRate?.funding_rate_percentage ?? 0;
+  const aprEstimate = displayPct * 3 * 365;
 
   return (
     <div
@@ -221,11 +252,16 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
         <div className="subpane-title-group">
           <TrendingUp size={13} color="var(--accent-blue)" />
           <span className="subpane-title">Funding Rate ({activeSymbol})</span>
-          {latestRate && (
-            <span
-              className={`subpane-rate-badge ${latestPct >= 0 ? 'price-up' : 'price-down'}`}
-            >
-              {formatFundingPct(latestPct)} (Est. APR: {aprEstimate.toFixed(2)}%)
+          <span
+            className={`subpane-rate-badge ${displayPct >= 0 ? 'price-up' : 'price-down'}`}
+          >
+            {formatFundingPct(displayPct)} (Est. APR: {aprEstimate.toFixed(2)}%)
+          </span>
+
+          {isConnected && (
+            <span className="live-status-pill" style={{ fontSize: '9px', padding: '1px 6px' }}>
+              <span className="live-dot" />
+              <span>EN VIVO ({countdown})</span>
             </span>
           )}
         </div>

@@ -1091,6 +1091,21 @@ html, body, #root {
   letter-spacing: 0.2px;
 }
 
+.live-spread-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background-color: rgba(0, 229, 255, 0.12);
+  border: 1px solid var(--accent-cyan);
+  color: var(--accent-cyan);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.2px;
+}
+
 .focused-symbol-badge {
   display: inline-flex;
   align-items: center;
