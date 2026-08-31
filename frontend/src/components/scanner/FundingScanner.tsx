@@ -258,6 +258,26 @@ export const FundingScanner: React.FC = () => {
             valB = b.avg_total_pct ?? b.live_funding_rate_pct ?? 0;
             break;
 
+          case 'pos_ratio':
+            valA = a.pos_ratio_pct ?? 0;
+            valB = b.pos_ratio_pct ?? 0;
+            break;
+
+          case 'history_days':
+            valA = a.history_days ?? 0;
+            valB = b.history_days ?? 0;
+            break;
+
+          case 'stability_score':
+            valA = a.stability_score ?? 0;
+            valB = b.stability_score ?? 0;
+            break;
+
+          case 'break_even_days':
+            valA = a.break_even_days ?? 9999;
+            valB = b.break_even_days ?? 9999;
+            break;
+
           default:
             valA = liveRateA;
             valB = liveRateB;
@@ -939,6 +959,108 @@ export const FundingScanner: React.FC = () => {
                                         {formatAprPct(apr)}
                                       </span>
                                     </div>
+                                  </div>
+                                );
+                              }
+
+                              case 'pos_ratio': {
+                                const posPct = item.pos_ratio_pct ?? 0;
+                                const posC = item.pos_count ?? 0;
+                                const negC = item.neg_count ?? 0;
+                                return (
+                                  <div key={col.id} className="screener-td text-right">
+                                    <div className="rate-main-cell">
+                                      <span
+                                        className={`font-mono font-semibold ${
+                                          posPct >= 80
+                                            ? 'price-up'
+                                            : posPct >= 50
+                                            ? 'price-amber'
+                                            : 'price-down'
+                                        }`}
+                                      >
+                                        {posPct.toFixed(1)}% Positivo
+                                      </span>
+                                      <span className="settled-sub-apr">
+                                        {posC.toLocaleString()} pos / {negC.toLocaleString()} neg
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              }
+
+                              case 'history_days': {
+                                const days = item.history_days ?? 0;
+                                const years = (days / 365).toFixed(1);
+                                const isMature = days >= 90;
+                                const isNew = days < 30;
+                                return (
+                                  <div key={col.id} className="screener-td text-center">
+                                    <div className="history-track-cell">
+                                      <span className="font-mono font-medium" style={{ fontSize: '12px' }}>
+                                        {days >= 365
+                                          ? `${years}A (${Math.round(days)}d)`
+                                          : `${Math.round(days)}d`}
+                                      </span>
+                                      <span
+                                        className={`track-maturity-badge ${
+                                          isMature ? 'mature' : isNew ? 'new' : 'medium'
+                                        }`}
+                                      >
+                                        {isMature
+                                          ? 'Maduro'
+                                          : isNew
+                                          ? 'Nuevo (<30d)'
+                                          : 'Medio'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              }
+
+                              case 'stability_score': {
+                                const score = item.stability_score ?? 0;
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-semibold"
+                                  >
+                                    <span
+                                      className={
+                                        score >= 0.5
+                                          ? 'price-up'
+                                          : score >= 0
+                                          ? 'text-secondary'
+                                          : 'price-down'
+                                      }
+                                    >
+                                      {score.toFixed(2)}{' '}
+                                      {score >= 0.5 ? '⭐' : score < 0 ? '⚠️' : ''}
+                                    </span>
+                                  </div>
+                                );
+                              }
+
+                              case 'break_even_days': {
+                                const days = item.break_even_days;
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-medium"
+                                  >
+                                    {days !== null && days !== undefined ? (
+                                      <span
+                                        className={
+                                          days <= 3
+                                            ? 'price-up font-semibold'
+                                            : 'text-secondary'
+                                        }
+                                      >
+                                        {days.toFixed(1)}d
+                                      </span>
+                                    ) : (
+                                      <span className="text-muted">-</span>
+                                    )}
                                   </div>
                                 );
                               }

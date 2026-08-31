@@ -33,17 +33,17 @@ class FundingRateSummaryItem(BaseModel):
     open_interest_value: float | None = None  # OI in USDT
     oi_vol_ratio: float | None = None  # Ratio OI / 24h Turnover
 
-    # Live estimated current rate from Bybit
+    # Live estimated rate
     live_funding_rate: float
     live_funding_rate_pct: float
     live_annualized_apr_pct: float
 
-    # Historical settled rate from last 8h cycle
+    # Settled 8h rate
     settled_funding_rate: float | None = None
     settled_funding_rate_pct: float | None = None
     settled_annualized_apr_pct: float | None = None
 
-    # Real historical cumulative sums and averages from PostgreSQL
+    # Real historical aggregations from database
     sum_30d_pct: float | None = None
     sum_180d_pct: float | None = None
     sum_1y_pct: float | None = None
@@ -54,7 +54,17 @@ class FundingRateSummaryItem(BaseModel):
     avg_total_pct: float | None = None
     history_count: int | None = None
 
-    # Legacy compatibility fields
+    # Quality & Risk Analytics
+    pos_count: int | None = None
+    neg_count: int | None = None
+    zero_count: int | None = None
+    pos_ratio_pct: float | None = None  # % of positive funding periods
+    history_days: float | None = None  # Track record in days
+    funding_stddev: float | None = None  # Volatility of funding rate
+    stability_score: float | None = None  # Funding Sharpe ratio (Mean / StdDev)
+    break_even_days: float | None = None  # Days to recover 0.10% trading fee
+
+    # Compatibility fields
     latest_funding_rate: float
     latest_funding_rate_pct: float
     annualized_apr_pct: float

@@ -103,7 +103,7 @@ def get_market_summary(
         # 1. Fetch live market tickers from Bybit (cached 10s)
         live_bybit_map = _get_bybit_live_tickers(category)
 
-        # 2. Historical Aggregations (Sums and Averages for 30D, 180D, 1Y, Total)
+        # 2. Historical Aggregations & Quality Analytics
         agg_sql = text("""
             WITH max_t AS (
                 SELECT MAX(funding_rate_timestamp) as latest_t FROM funding_rates WHERE category = :cat
@@ -119,15 +119,26 @@ def get_market_summary(
                 AVG(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '365 days') THEN f.funding_rate * 100 ELSE NULL END) as avg_1y,
                 SUM(f.funding_rate * 100) as sum_total,
                 AVG(f.funding_rate * 100) as avg_total,
-                COUNT(*) as count_total
+                STDDEV_SAMP(f.funding_rate * 100) as std_dev,
+                COUNT(*) as count_total,
+                COUNT(CASE WHEN f.funding_rate > 0 THEN 1 END) as pos_count,
+                COUNT(CASE WHEN f.funding_rate < 0 THEN 1 END) as neg_count,
+                COUNT(CASE WHEN f.funding_rate = 0 THEN 1 END) as zero_count,
+                ROUND((COUNT(CASE WHEN f.funding_rate > 0 THEN 1 END)::numeric / COUNT(*)) * 100, 2) as pos_pct,
+                ROUND(EXTRACT(EPOCH FROM (MAX(f.funding_rate_timestamp) - MIN(f.funding_rate_timestamp))) / 86400, 1) as days_span
             FROM funding_rates f
             CROSS JOIN max_t m
             WHERE f.category = :cat
             GROUP BY f.symbol, f.category
         """)
         agg_rows = db.execute(agg_sql, {"cat": category}).all()
-        agg_map = {
-            r.symbol: {
+        agg_map = {}
+        for r in agg_rows:
+            avg_tot = float(r.avg_total or 0.0)
+            std_d = float(r.std_dev or 0.0) if r.std_dev is not None else 0.0
+            stability = round(avg_tot / std_d, 2) if std_d > 0 else 0.0
+
+            agg_map[r.symbol] = {
                 "sum_30d_pct": round(float(r.sum_30d or 0.0), 4),
                 "avg_30d_pct": round(float(r.avg_30d or 0.0), 6) if r.avg_30d is not None else None,
                 "sum_180d_pct": round(float(r.sum_180d or 0.0), 4),
@@ -135,11 +146,16 @@ def get_market_summary(
                 "sum_1y_pct": round(float(r.sum_1y or 0.0), 4),
                 "avg_1y_pct": round(float(r.avg_1y or 0.0), 6) if r.avg_1y is not None else None,
                 "sum_total_pct": round(float(r.sum_total or 0.0), 4),
-                "avg_total_pct": round(float(r.avg_total or 0.0), 6) if r.avg_total is not None else None,
+                "avg_total_pct": round(avg_tot, 6) if r.avg_total is not None else None,
+                "funding_stddev": round(std_d, 4),
+                "stability_score": stability,
                 "history_count": int(r.count_total),
+                "pos_count": int(r.pos_count or 0),
+                "neg_count": int(r.neg_count or 0),
+                "zero_count": int(r.zero_count or 0),
+                "pos_ratio_pct": float(r.pos_pct or 0.0),
+                "history_days": float(r.days_span or 0.0),
             }
-            for r in agg_rows
-        }
 
         # 3. Subquery for latest settled funding rate per symbol from database
         subquery = (
@@ -231,6 +247,14 @@ def get_market_summary(
             live_apr = live_pct * 3 * 365
             total_live_pct += live_pct
 
+            # Calculate break-even days for 0.10% total fee
+            break_even_days = None
+            if live_pct > 0:
+                # daily yield = live_pct * 3
+                daily_yield = live_pct * 3
+                if daily_yield > 0:
+                    break_even_days = round(0.10 / daily_yield, 1)
+
             next_funding_time = None
             if live_ticker and live_ticker.get("nextFundingTime"):
                 try:
@@ -269,6 +293,14 @@ def get_market_summary(
                     avg_1y_pct=h_agg.get("avg_1y_pct"),
                     avg_total_pct=h_agg.get("avg_total_pct"),
                     history_count=h_agg.get("history_count"),
+                    pos_count=h_agg.get("pos_count"),
+                    neg_count=h_agg.get("neg_count"),
+                    zero_count=h_agg.get("zero_count"),
+                    pos_ratio_pct=h_agg.get("pos_ratio_pct"),
+                    history_days=h_agg.get("history_days"),
+                    funding_stddev=h_agg.get("funding_stddev"),
+                    stability_score=h_agg.get("stability_score"),
+                    break_even_days=break_even_days,
                     latest_funding_rate=live_val,
                     latest_funding_rate_pct=round(live_pct, 6),
                     annualized_apr_pct=round(live_apr, 2),

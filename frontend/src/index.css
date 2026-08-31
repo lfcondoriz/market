@@ -1739,6 +1739,41 @@ html, body, #root {
   font-family: var(--font-mono);
 }
 
+/* History Track & Maturity Badges */
+.history-track-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.track-maturity-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.track-maturity-badge.mature {
+  background-color: rgba(8, 153, 129, 0.15);
+  color: var(--bull-green);
+  border: 1px solid rgba(8, 153, 129, 0.3);
+}
+
+.track-maturity-badge.medium {
+  background-color: rgba(255, 152, 0, 0.15);
+  color: var(--accent-amber);
+  border: 1px solid rgba(255, 152, 0, 0.3);
+}
+
+.track-maturity-badge.new {
+  background-color: rgba(242, 54, 69, 0.15);
+  color: var(--bear-red);
+  border: 1px solid rgba(242, 54, 69, 0.3);
+}
+
 .screener-td.td-month {
   font-family: var(--font-mono);
   font-weight: 600;

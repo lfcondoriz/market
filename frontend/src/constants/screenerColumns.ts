@@ -5,21 +5,22 @@ export interface ColumnDefinition {
   label: string;
   shortLabel?: string;
   tooltip: string;
-  group: 'price' | 'funding' | 'liquidity' | 'historical' | 'meta';
+  group: 'price' | 'funding' | 'liquidity' | 'historical' | 'quality' | 'meta';
   defaultVisible: boolean;
   align: 'left' | 'right' | 'center';
   minWidth: number;
 }
 
 export const SCREENER_COLUMN_GROUPS: {
-  id: 'price' | 'funding' | 'liquidity' | 'historical' | 'meta';
+  id: 'price' | 'funding' | 'liquidity' | 'historical' | 'quality' | 'meta';
   label: string;
   iconName: string;
 }[] = [
   { id: 'price', label: 'Identificación y Precio', iconName: 'Tag' },
   { id: 'funding', label: 'Fondeo en Vivo y Liquidado', iconName: 'Radio' },
+  { id: 'quality', label: 'Calidad, Consistencia y Riesgo', iconName: 'ShieldCheck' },
   { id: 'liquidity', label: 'Volumen y Open Interest', iconName: 'BarChart2' },
-  { id: 'historical', label: 'Histórico Real (PostgreSQL)', iconName: 'Database' },
+  { id: 'historical', label: 'Histórico Real Acumulado (PostgreSQL)', iconName: 'Database' },
 ];
 
 export const SCREENER_COLUMNS: ColumnDefinition[] = [
@@ -76,7 +77,49 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     minWidth: 150,
   },
 
-  // 3. Liquidity & Open Interest
+  // 3. Quality, Consistency & Track Record
+  {
+    id: 'pos_ratio',
+    label: '% COBROS POSITIVOS',
+    shortLabel: '% POSITIVOS',
+    tooltip: 'Porcentaje de intervalos con funding positivo vs negativo (% Consistencia de cobro)',
+    group: 'quality',
+    defaultVisible: true,
+    align: 'right',
+    minWidth: 150,
+  },
+  {
+    id: 'history_days',
+    label: 'ANTIGÜEDAD (DÍAS)',
+    shortLabel: 'TRACK RECORD',
+    tooltip: 'Días de histórico disponible e indicador de madurez (>90D Maduro, <30D Nuevo listado)',
+    group: 'quality',
+    defaultVisible: true,
+    align: 'center',
+    minWidth: 135,
+  },
+  {
+    id: 'stability_score',
+    label: 'ESTABILIDAD (SHARPE)',
+    shortLabel: 'SHARPE FUNDING',
+    tooltip: 'Ratio Sharpe de financiación (Tasa Media / Volatilidad) para medir consistencia sin picos erráticos',
+    group: 'quality',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 120,
+  },
+  {
+    id: 'break_even_days',
+    label: 'DÍAS BREAK-EVEN',
+    shortLabel: 'RECUPERA FEE',
+    tooltip: 'Días estimados de cobro de fondeo necesarios para cubrir el 0.10% de comisión de trading',
+    group: 'quality',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 115,
+  },
+
+  // 4. Liquidity & Open Interest
   {
     id: 'turnover_24h',
     label: 'VOLUMEN 24H (USDT)',
@@ -85,7 +128,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'liquidity',
     defaultVisible: true,
     align: 'right',
-    minWidth: 140,
+    minWidth: 135,
   },
   {
     id: 'volume_24h',
@@ -95,7 +138,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'liquidity',
     defaultVisible: false,
     align: 'right',
-    minWidth: 140,
+    minWidth: 135,
   },
   {
     id: 'open_interest_value',
@@ -118,7 +161,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     minWidth: 100,
   },
 
-  // 4. Real Historical Database Aggregations
+  // 5. Real Historical Database Aggregations
   {
     id: 'sum_30d',
     label: 'SUMA REAL 30D (%)',
@@ -200,16 +243,16 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     minWidth: 125,
   },
 
-  // 5. Meta / Sentiment & Actions
+  // 6. Meta / Sentiment & Actions
   {
     id: 'status',
     label: 'SENTIMIENTO / CONDICIÓN',
     shortLabel: 'ESTADO',
     tooltip: 'Sentimiento del mercado según dirección de pago de financiación',
     group: 'meta',
-    defaultVisible: true,
+    defaultVisible: false,
     align: 'left',
-    minWidth: 165,
+    minWidth: 150,
   },
   {
     id: 'actions',

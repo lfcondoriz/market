@@ -85,6 +85,16 @@ export interface FundingRateSummaryItem {
   avg_total_pct?: number;
   history_count?: number;
 
+  // Quality & Risk Analytics
+  pos_count?: number;
+  neg_count?: number;
+  zero_count?: number;
+  pos_ratio_pct?: number;
+  history_days?: number;
+  funding_stddev?: number;
+  stability_score?: number;
+  break_even_days?: number;
+
   // Compatibility fields
   latest_funding_rate: number;
   latest_funding_rate_pct: number;
@@ -138,5 +148,9 @@ export type ScreenerColumnId =
   | 'avg_180d'
   | 'avg_1y'
   | 'avg_total'
+  | 'pos_ratio'
+  | 'history_days'
+  | 'stability_score'
+  | 'break_even_days'
   | 'status'
   | 'actions';

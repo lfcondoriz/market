@@ -9,6 +9,7 @@ import {
   Radio,
   BarChart2,
   Database,
+  ShieldCheck,
   HelpCircle,
 } from 'lucide-react';
 import {
@@ -50,10 +51,12 @@ export const ColumnSettingsModal: React.FC<ColumnSettingsModalProps> = ({
         return <Tag size={14} color="var(--accent-blue)" />;
       case 'funding':
         return <Radio size={14} color="var(--bull-green)" />;
+      case 'quality':
+        return <ShieldCheck size={14} color="var(--accent-cyan)" />;
       case 'liquidity':
         return <BarChart2 size={14} color="var(--accent-amber)" />;
       case 'historical':
-        return <Database size={14} color="var(--accent-cyan)" />;
+        return <Database size={14} color="var(--accent-purple)" />;
       default:
         return <Sliders size={14} />;
     }
