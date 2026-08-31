@@ -124,7 +124,6 @@ def get_market_summary(
                 COUNT(CASE WHEN f.funding_rate > 0 THEN 1 END) as pos_count,
                 COUNT(CASE WHEN f.funding_rate < 0 THEN 1 END) as neg_count,
                 COUNT(CASE WHEN f.funding_rate = 0 THEN 1 END) as zero_count,
-                ROUND((COUNT(CASE WHEN f.funding_rate > 0 THEN 1 END)::numeric / COUNT(*)) * 100, 2) as pos_pct,
                 ROUND(EXTRACT(EPOCH FROM (MAX(f.funding_rate_timestamp) - MIN(f.funding_rate_timestamp))) / 86400, 1) as days_span
             FROM funding_rates f
             CROSS JOIN max_t m
@@ -138,6 +137,16 @@ def get_market_summary(
             std_d = float(r.std_dev or 0.0) if r.std_dev is not None else 0.0
             stability = round(avg_tot / std_d, 2) if std_d > 0 else 0.0
 
+            pos_c = int(r.pos_count or 0)
+            neg_c = int(r.neg_count or 0)
+            zero_c = int(r.zero_count or 0)
+            tot_c = int(r.count_total or 0)
+            active_c = pos_c + neg_c
+
+            # Active positive ratio (directional bias when funding is non-zero)
+            active_pos_pct = round((pos_c / active_c) * 100, 1) if active_c > 0 else 0.0
+            total_pos_pct = round((pos_c / tot_c) * 100, 1) if tot_c > 0 else 0.0
+
             agg_map[r.symbol] = {
                 "sum_30d_pct": round(float(r.sum_30d or 0.0), 4),
                 "avg_30d_pct": round(float(r.avg_30d or 0.0), 6) if r.avg_30d is not None else None,
@@ -149,11 +158,12 @@ def get_market_summary(
                 "avg_total_pct": round(avg_tot, 6) if r.avg_total is not None else None,
                 "funding_stddev": round(std_d, 4),
                 "stability_score": stability,
-                "history_count": int(r.count_total),
-                "pos_count": int(r.pos_count or 0),
-                "neg_count": int(r.neg_count or 0),
-                "zero_count": int(r.zero_count or 0),
-                "pos_ratio_pct": float(r.pos_pct or 0.0),
+                "history_count": tot_c,
+                "pos_count": pos_c,
+                "neg_count": neg_c,
+                "zero_count": zero_c,
+                "pos_ratio_pct": active_pos_pct,
+                "total_pos_ratio_pct": total_pos_pct,
                 "history_days": float(r.days_span or 0.0),
             }
 
@@ -250,7 +260,6 @@ def get_market_summary(
             # Calculate break-even days for 0.10% total fee
             break_even_days = None
             if live_pct > 0:
-                # daily yield = live_pct * 3
                 daily_yield = live_pct * 3
                 if daily_yield > 0:
                     break_even_days = round(0.10 / daily_yield, 1)
@@ -297,6 +306,7 @@ def get_market_summary(
                     neg_count=h_agg.get("neg_count"),
                     zero_count=h_agg.get("zero_count"),
                     pos_ratio_pct=h_agg.get("pos_ratio_pct"),
+                    total_pos_ratio_pct=h_agg.get("total_pos_ratio_pct"),
                     history_days=h_agg.get("history_days"),
                     funding_stddev=h_agg.get("funding_stddev"),
                     stability_score=h_agg.get("stability_score"),

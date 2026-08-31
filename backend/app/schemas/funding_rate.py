@@ -58,7 +58,8 @@ class FundingRateSummaryItem(BaseModel):
     pos_count: int | None = None
     neg_count: int | None = None
     zero_count: int | None = None
-    pos_ratio_pct: float | None = None  # % of positive funding periods
+    pos_ratio_pct: float | None = None  # % of positive funding periods over active (non-zero)
+    total_pos_ratio_pct: float | None = None  # % of positive funding over total historical
     history_days: float | None = None  # Track record in days
     funding_stddev: float | None = None  # Volatility of funding rate
     stability_score: float | None = None  # Funding Sharpe ratio (Mean / StdDev)

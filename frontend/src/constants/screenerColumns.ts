@@ -82,11 +82,11 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     id: 'pos_ratio',
     label: '% COBROS POSITIVOS',
     shortLabel: '% POSITIVOS',
-    tooltip: 'Porcentaje de intervalos con funding positivo vs negativo (% Consistencia de cobro)',
+    tooltip: 'Porcentaje de intervalos con funding positivo vs negativo (% Consistencia cuando cotiza)',
     group: 'quality',
     defaultVisible: true,
     align: 'right',
-    minWidth: 150,
+    minWidth: 165,
   },
   {
     id: 'history_days',

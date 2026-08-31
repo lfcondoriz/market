@@ -967,8 +967,14 @@ export const FundingScanner: React.FC = () => {
                                 const posPct = item.pos_ratio_pct ?? 0;
                                 const posC = item.pos_count ?? 0;
                                 const negC = item.neg_count ?? 0;
+                                const zeroC = item.zero_count ?? 0;
+                                const totC = item.history_count ?? 0;
                                 return (
-                                  <div key={col.id} className="screener-td text-right">
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right"
+                                    title={`${posC} cobros positivos, ${negC} negativos, ${zeroC} neutros (0.00%) de ${totC} periodos totales`}
+                                  >
                                     <div className="rate-main-cell">
                                       <span
                                         className={`font-mono font-semibold ${
@@ -982,7 +988,9 @@ export const FundingScanner: React.FC = () => {
                                         {posPct.toFixed(1)}% Positivo
                                       </span>
                                       <span className="settled-sub-apr">
-                                        {posC.toLocaleString()} pos / {negC.toLocaleString()} neg
+                                        {zeroC > 0
+                                          ? `${posC} pos / ${negC} neg (${zeroC} en 0%)`
+                                          : `${posC.toLocaleString()} pos / ${negC.toLocaleString()} neg`}
                                       </span>
                                     </div>
                                   </div>
