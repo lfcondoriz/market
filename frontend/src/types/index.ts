@@ -53,16 +53,27 @@ export interface FundingRateHistoryResponse {
 export interface FundingRateSummaryItem {
   symbol: string;
   category: string;
+  symbol_type?: string;
+  live_funding_rate?: number;
+  live_funding_rate_pct?: number;
+  live_annualized_apr_pct?: number;
+  settled_funding_rate?: number;
+  settled_funding_rate_pct?: number;
+  settled_annualized_apr_pct?: number;
   latest_funding_rate: number;
   latest_funding_rate_pct: number;
   annualized_apr_pct: number;
+  next_funding_time?: string;
   last_updated: string;
 }
 
 export interface MarketSummaryResponse {
   total_symbols: number;
+  average_funding_rate_pct?: number;
+  average_apr_pct?: number;
   top_positive: FundingRateSummaryItem[];
   top_negative: FundingRateSummaryItem[];
+  items?: FundingRateSummaryItem[];
 }
 
 export interface CompareItemState {

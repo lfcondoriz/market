@@ -1,15 +1,46 @@
-from datetime import datetime
+import json
+import time
+import urllib.request
+from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.connection import engine
 from app.models.funding_rate import FundingRate
+from app.models.instrument import Instrument
 from app.schemas.funding_rate import (
     FundingRateHistoryResponse,
     FundingRatePoint,
     FundingRateSummaryItem,
     MarketSummaryResponse,
 )
+
+_LIVE_TICKERS_CACHE: dict[str, any] = {"timestamp": 0.0, "data": {}}
+
+
+def _get_bybit_live_tickers(category: str = "linear") -> dict[str, dict]:
+    """
+    Fetch live tickers for all active linear contracts from Bybit API.
+    Cached in memory for 10 seconds to avoid latency and API limits.
+    """
+    global _LIVE_TICKERS_CACHE
+    now = time.time()
+    if now - _LIVE_TICKERS_CACHE["timestamp"] < 10.0 and _LIVE_TICKERS_CACHE["data"]:
+        return _LIVE_TICKERS_CACHE["data"]
+
+    try:
+        url = f"https://api.bybit.com/v5/market/tickers?category={category}"
+        req = urllib.request.Request(url, headers={"User-Agent": "MarketApp/1.0"})
+        with urllib.request.urlopen(req, timeout=4.0) as res:
+            payload = json.loads(res.read().decode("utf-8"))
+            items = payload.get("result", {}).get("list", [])
+            live_dict = {item["symbol"]: item for item in items if "symbol" in item}
+            _LIVE_TICKERS_CACHE = {"timestamp": now, "data": live_dict}
+            return live_dict
+    except Exception as e:
+        print(f"Notice: Using cached/fallback Bybit live tickers ({e})")
+
+    return _LIVE_TICKERS_CACHE.get("data", {})
 
 
 def get_funding_rate_history(
@@ -69,7 +100,10 @@ def get_market_summary(
     session: Session | None = None,
 ) -> MarketSummaryResponse:
     def _execute(db: Session) -> MarketSummaryResponse:
-        # Subquery for latest funding rate per symbol
+        # 1. Fetch live market tickers from Bybit (cached 10s)
+        live_bybit_map = _get_bybit_live_tickers(category)
+
+        # 2. Subquery for latest settled funding rate per symbol from database
         subquery = (
             select(
                 FundingRate.symbol,
@@ -87,36 +121,91 @@ def get_market_summary(
             .subquery()
         )
 
-        latest_query = select(subquery).where(subquery.c.rn == 1)
+        latest_query = (
+            select(
+                subquery.c.symbol,
+                subquery.c.category,
+                subquery.c.funding_rate,
+                subquery.c.funding_rate_timestamp,
+                Instrument.symbol_type,
+            )
+            .select_from(subquery)
+            .outerjoin(
+                Instrument,
+                (subquery.c.category == Instrument.category)
+                & (subquery.c.symbol == Instrument.symbol),
+            )
+            .where(subquery.c.rn == 1)
+        )
         rows = db.execute(latest_query).all()
 
         summary_items: list[FundingRateSummaryItem] = []
+        total_live_pct = 0.0
+
         for r in rows:
-            val = float(r.funding_rate)
-            val_pct = val * 100
-            # 8-hour funding intervals = 3 times a day * 365 days
-            annualized_apr = val_pct * 3 * 365
+            sym = r.symbol
+            settled_val = float(r.funding_rate)
+            settled_pct = settled_val * 100
+            settled_apr = settled_pct * 3 * 365
+
+            # Blend with live Bybit ticker if available
+            live_ticker = live_bybit_map.get(sym)
+            if live_ticker and live_ticker.get("fundingRate"):
+                try:
+                    live_val = float(live_ticker["fundingRate"])
+                    live_pct = live_val * 100
+                except (ValueError, TypeError):
+                    live_val = settled_val
+                    live_pct = settled_pct
+            else:
+                live_val = settled_val
+                live_pct = settled_pct
+
+            live_apr = live_pct * 3 * 365
+            total_live_pct += live_pct
+
+            next_funding_time = None
+            if live_ticker and live_ticker.get("nextFundingTime"):
+                try:
+                    next_ms = int(live_ticker["nextFundingTime"])
+                    next_funding_time = datetime.fromtimestamp(next_ms / 1000, tz=timezone.utc)
+                except (ValueError, TypeError):
+                    pass
 
             summary_items.append(
                 FundingRateSummaryItem(
-                    symbol=r.symbol,
+                    symbol=sym,
                     category=r.category,
-                    latest_funding_rate=val,
-                    latest_funding_rate_pct=round(val_pct, 6),
-                    annualized_apr_pct=round(annualized_apr, 2),
+                    symbol_type=r.symbol_type or "crypto",
+                    live_funding_rate=live_val,
+                    live_funding_rate_pct=round(live_pct, 6),
+                    live_annualized_apr_pct=round(live_apr, 2),
+                    settled_funding_rate=settled_val,
+                    settled_funding_rate_pct=round(settled_pct, 6),
+                    settled_annualized_apr_pct=round(settled_apr, 2),
+                    latest_funding_rate=live_val,
+                    latest_funding_rate_pct=round(live_pct, 6),
+                    annualized_apr_pct=round(live_apr, 2),
+                    next_funding_time=next_funding_time,
                     last_updated=r.funding_rate_timestamp,
                 )
             )
 
-        # Sort for top positive and top negative
-        sorted_by_rate = sorted(summary_items, key=lambda x: x.latest_funding_rate, reverse=True)
+        # Sort by live funding rate descending
+        sorted_by_rate = sorted(summary_items, key=lambda x: x.live_funding_rate, reverse=True)
         top_positive = sorted_by_rate[:top_limit]
-        top_negative = sorted_by_rate[::-1][:top_limit]
+        top_negative = sorted(summary_items, key=lambda x: x.live_funding_rate)[:top_limit]
+
+        avg_pct = (total_live_pct / len(summary_items)) if summary_items else 0.0
+        avg_apr = avg_pct * 3 * 365
 
         return MarketSummaryResponse(
             total_symbols=len(summary_items),
+            average_funding_rate_pct=round(avg_pct, 6),
+            average_apr_pct=round(avg_apr, 2),
             top_positive=top_positive,
             top_negative=top_negative,
+            items=sorted_by_rate,
         )
 
     if session:
