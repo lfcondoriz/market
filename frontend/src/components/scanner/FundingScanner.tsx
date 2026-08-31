@@ -239,23 +239,23 @@ export const FundingScanner: React.FC = () => {
             break;
 
           case 'avg_30d':
-            valA = a.avg_30d_pct ?? 0;
-            valB = b.avg_30d_pct ?? 0;
+            valA = a.avg_30d_pct ?? a.live_funding_rate_pct ?? 0;
+            valB = b.avg_30d_pct ?? b.live_funding_rate_pct ?? 0;
             break;
 
           case 'avg_180d':
-            valA = a.avg_180d_pct ?? 0;
-            valB = b.avg_180d_pct ?? 0;
+            valA = a.avg_180d_pct ?? a.live_funding_rate_pct ?? 0;
+            valB = b.avg_180d_pct ?? b.live_funding_rate_pct ?? 0;
             break;
 
           case 'avg_1y':
-            valA = a.avg_1y_pct ?? 0;
-            valB = b.avg_1y_pct ?? 0;
+            valA = a.avg_1y_pct ?? a.live_funding_rate_pct ?? 0;
+            valB = b.avg_1y_pct ?? b.live_funding_rate_pct ?? 0;
             break;
 
           case 'avg_total':
-            valA = a.avg_total_pct ?? 0;
-            valB = b.avg_total_pct ?? 0;
+            valA = a.avg_total_pct ?? a.live_funding_rate_pct ?? 0;
+            valB = b.avg_total_pct ?? b.live_funding_rate_pct ?? 0;
             break;
 
           default:
@@ -307,7 +307,7 @@ export const FundingScanner: React.FC = () => {
     const cols = ['45px']; // Rank
     activeColumnsList.forEach((col) => {
       if (col.id === 'status') {
-        cols.push('minmax(150px, 1fr)');
+        cols.push('minmax(140px, 1fr)');
       } else {
         cols.push(`${col.minWidth}px`);
       }
@@ -524,7 +524,7 @@ export const FundingScanner: React.FC = () => {
           </div>
         </div>
 
-        {/* Data Table */}
+        {/* Data Table Container */}
         {error ? (
           <div className="scanner-error-card">{error}</div>
         ) : loading && !summary ? (
@@ -545,351 +545,464 @@ export const FundingScanner: React.FC = () => {
                 onClick={() => setIsColumnModalOpen(true)}
               >
                 <Sliders size={13} />
-                <span>Gestionar Columnas</span>
+                <span>Personalizar Columnas</span>
               </button>
             </div>
 
-            <div className="scanner-main-table">
-              {/* Dynamic Header */}
-              <div
-                className="screener-tr screener-thead"
-                style={{ gridTemplateColumns: gridTemplateStyle }}
-              >
-                <span className="screener-th th-rank">#</span>
+            {/* Scrollable Container with Always-Visible Scrollbars and Pinned Columns */}
+            <div className="scanner-table-scroll-container">
+              <div className="scanner-main-table">
+                {/* Sticky Header */}
+                <div
+                  className="screener-tr screener-thead"
+                  style={{ gridTemplateColumns: gridTemplateStyle }}
+                >
+                  <span className="screener-th th-rank sticky-rank">#</span>
 
-                {activeColumnsList.map((col) => {
-                  const isSorted = sortColumn === col.id;
-                  return (
-                    <span
-                      key={col.id}
-                      className={`screener-th ${col.align === 'right' ? 'text-right' : ''}`}
-                      onClick={() => handleSort(col.id)}
-                      title={col.tooltip}
-                    >
-                      <span>{col.shortLabel || col.label}</span>
-                      {isSorted ? (
-                        sortDirection === 'asc' ? (
-                          <ArrowUp size={12} />
-                        ) : (
-                          <ArrowDown size={12} />
-                        )
-                      ) : (
-                        <ArrowUpDown size={11} className="dim-sort" />
-                      )}
-                    </span>
-                  );
-                })}
-              </div>
-
-              {/* Dynamic Body */}
-              <div className="screener-tbody">
-                {processedItems.length === 0 ? (
-                  <div className="empty-state-message">
-                    No se encontraron activos que coincidan con los filtros seleccionados.
-                  </div>
-                ) : (
-                  processedItems.map((item, idx) => {
-                    const liveT = tickerMap.get(item.symbol);
-                    const isWsLive = liveT?.fundingRatePct !== undefined;
-
-                    // Live Predicted Rate & APR
-                    const liveRatePct =
-                      liveT?.fundingRatePct ??
-                      item.live_funding_rate_pct ??
-                      item.latest_funding_rate_pct;
-                    const liveApr =
-                      liveT?.aprEstimate ??
-                      item.live_annualized_apr_pct ??
-                      item.annualized_apr_pct;
-
-                    // Settled Rate
-                    const settledRatePct =
-                      item.settled_funding_rate_pct ?? item.latest_funding_rate_pct;
-                    const settledApr =
-                      item.settled_annualized_apr_pct ?? item.annualized_apr_pct;
-
-                    // Live Price
-                    const livePrice = liveT?.lastPrice ?? item.last_price;
-
-                    const isBull = liveRatePct > 0;
-                    const isNeutral = Math.abs(liveRatePct) < 0.002;
+                  {activeColumnsList.map((col) => {
+                    const isSorted = sortColumn === col.id;
+                    const isPinnedSym = col.id === 'symbol';
+                    const isPinnedActions = col.id === 'actions';
 
                     return (
-                      <div
-                        key={item.symbol}
-                        className="screener-tr screener-row"
-                        style={{ gridTemplateColumns: gridTemplateStyle }}
-                        onClick={() => handleOpenChart(item.symbol)}
-                        title={`Clic para abrir gráfico de ${item.symbol}`}
+                      <span
+                        key={col.id}
+                        className={`screener-th ${
+                          col.align === 'right' ? 'text-right' : ''
+                        } ${isPinnedSym ? 'sticky-sym' : ''} ${
+                          isPinnedActions ? 'sticky-actions' : ''
+                        }`}
+                        onClick={() => handleSort(col.id)}
+                        title={col.tooltip}
                       >
-                        <span className="screener-td td-rank">{idx + 1}</span>
+                        <span>{col.shortLabel || col.label}</span>
+                        {isSorted ? (
+                          sortDirection === 'asc' ? (
+                            <ArrowUp size={12} />
+                          ) : (
+                            <ArrowDown size={12} />
+                          )
+                        ) : (
+                          <ArrowUpDown size={11} className="dim-sort" />
+                        )}
+                      </span>
+                    );
+                  })}
+                </div>
 
-                        {activeColumnsList.map((col) => {
-                          switch (col.id) {
-                            case 'symbol':
-                              return (
-                                <div key={col.id} className="screener-td td-sym">
-                                  <span className="sym-title">{item.symbol}</span>
-                                  {item.symbol_type && (
-                                    <span
-                                      className={`badge-type-label ${item.symbol_type.toLowerCase()}`}
-                                    >
-                                      {item.symbol_type}
-                                    </span>
-                                  )}
-                                </div>
-                              );
+                {/* Table Body */}
+                <div className="screener-tbody">
+                  {processedItems.length === 0 ? (
+                    <div className="empty-state-message">
+                      No se encontraron activos que coincidan con los filtros seleccionados.
+                    </div>
+                  ) : (
+                    processedItems.map((item, idx) => {
+                      const liveT = tickerMap.get(item.symbol);
+                      const isWsLive = liveT?.fundingRatePct !== undefined;
 
-                            case 'last_price':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono font-medium">
-                                  <span>{formatPrice(livePrice)}</span>
-                                </div>
-                              );
+                      // Live Predicted Rate & APR
+                      const liveRatePct =
+                        liveT?.fundingRatePct ??
+                        item.live_funding_rate_pct ??
+                        item.latest_funding_rate_pct;
+                      const liveApr =
+                        liveT?.aprEstimate ??
+                        item.live_annualized_apr_pct ??
+                        item.annualized_apr_pct;
 
-                            case 'price_24h_pct':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
-                                  <span
-                                    className={
-                                      (item.price_24h_pct ?? 0) >= 0 ? 'price-up' : 'price-down'
-                                    }
+                      // Settled Rate
+                      const settledRatePct =
+                        item.settled_funding_rate_pct ?? item.latest_funding_rate_pct;
+                      const settledApr =
+                        item.settled_annualized_apr_pct ?? item.annualized_apr_pct;
+
+                      // Live Price
+                      const livePrice = liveT?.lastPrice ?? item.last_price;
+
+                      const isBull = liveRatePct > 0;
+                      const isNeutral = Math.abs(liveRatePct) < 0.002;
+
+                      return (
+                        <div
+                          key={item.symbol}
+                          className="screener-tr screener-row"
+                          style={{ gridTemplateColumns: gridTemplateStyle }}
+                          onClick={() => handleOpenChart(item.symbol)}
+                          title={`Clic para abrir gráfico de ${item.symbol}`}
+                        >
+                          <span className="screener-td td-rank sticky-rank">{idx + 1}</span>
+
+                          {activeColumnsList.map((col) => {
+                            switch (col.id) {
+                              case 'symbol':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td td-sym sticky-sym"
                                   >
-                                    {(item.price_24h_pct ?? 0) >= 0 ? '+' : ''}
-                                    {(item.price_24h_pct ?? 0).toFixed(2)}%
-                                  </span>
-                                </div>
-                              );
-
-                            case 'live_rate':
-                              return (
-                                <div key={col.id} className="screener-td text-right">
-                                  <div className="rate-main-cell">
-                                    <span
-                                      className={`rate-pct-badge ${
-                                        isBull ? 'price-up' : isNeutral ? '' : 'price-down'
-                                      }`}
-                                    >
-                                      {isWsLive && <span className="live-mini-dot" />}
-                                      {formatFundingPct(liveRatePct)}
-                                    </span>
-                                    <span className="rate-sub-apr">{formatAprPct(liveApr)}</span>
+                                    <span className="sym-title">{item.symbol}</span>
+                                    {item.symbol_type && (
+                                      <span
+                                        className={`badge-type-label ${item.symbol_type.toLowerCase()}`}
+                                      >
+                                        {item.symbol_type}
+                                      </span>
+                                    )}
                                   </div>
-                                </div>
-                              );
+                                );
 
-                            case 'settled_rate':
-                              return (
-                                <div key={col.id} className="screener-td text-right">
-                                  <div className="rate-main-cell">
+                              case 'last_price':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-medium"
+                                  >
+                                    <span>{formatPrice(livePrice)}</span>
+                                  </div>
+                                );
+
+                              case 'price_24h_pct':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-semibold"
+                                  >
                                     <span
-                                      className={`settled-pct ${
-                                        settledRatePct > 0
+                                      className={
+                                        (item.price_24h_pct ?? 0) >= 0
                                           ? 'price-up'
-                                          : settledRatePct < 0
+                                          : 'price-down'
+                                      }
+                                    >
+                                      {(item.price_24h_pct ?? 0) >= 0 ? '+' : ''}
+                                      {(item.price_24h_pct ?? 0).toFixed(2)}%
+                                    </span>
+                                  </div>
+                                );
+
+                              case 'live_rate':
+                                return (
+                                  <div key={col.id} className="screener-td text-right">
+                                    <div className="rate-main-cell">
+                                      <span
+                                        className={`rate-pct-badge ${
+                                          isBull
+                                            ? 'price-up'
+                                            : isNeutral
+                                            ? ''
+                                            : 'price-down'
+                                        }`}
+                                      >
+                                        {isWsLive && <span className="live-mini-dot" />}
+                                        {formatFundingPct(liveRatePct)}
+                                      </span>
+                                      <span className="rate-sub-apr">
+                                        {formatAprPct(liveApr)}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+
+                              case 'settled_rate':
+                                return (
+                                  <div key={col.id} className="screener-td text-right">
+                                    <div className="rate-main-cell">
+                                      <span
+                                        className={`settled-pct ${
+                                          settledRatePct > 0
+                                            ? 'price-up'
+                                            : settledRatePct < 0
+                                            ? 'price-down'
+                                            : ''
+                                        }`}
+                                      >
+                                        {formatFundingPct(settledRatePct)}
+                                      </span>
+                                      <span className="settled-sub-apr">
+                                        {settledApr.toFixed(2)}% APR
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+
+                              case 'turnover_24h':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-medium"
+                                  >
+                                    <span>{formatUsdCompact(item.turnover_24h)}</span>
+                                  </div>
+                                );
+
+                              case 'volume_24h':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-medium"
+                                  >
+                                    <span>{formatCompactVolume(item.volume_24h)}</span>
+                                  </div>
+                                );
+
+                              case 'open_interest_value':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-medium"
+                                  >
+                                    <span>
+                                      {formatUsdCompact(item.open_interest_value)}
+                                    </span>
+                                  </div>
+                                );
+
+                              case 'oi_vol_ratio':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-semibold"
+                                  >
+                                    <span
+                                      className={
+                                        (item.oi_vol_ratio ?? 0) > 2.0
+                                          ? 'price-amber'
+                                          : 'text-secondary'
+                                      }
+                                    >
+                                      {item.oi_vol_ratio !== null &&
+                                      item.oi_vol_ratio !== undefined
+                                        ? `${item.oi_vol_ratio.toFixed(2)}x`
+                                        : '-'}
+                                    </span>
+                                  </div>
+                                );
+
+                              case 'sum_30d':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-semibold"
+                                  >
+                                    <span
+                                      className={
+                                        (item.sum_30d_pct ?? 0) > 0
+                                          ? 'price-up'
+                                          : (item.sum_30d_pct ?? 0) < 0
                                           ? 'price-down'
                                           : ''
-                                      }`}
+                                      }
                                     >
-                                      {formatFundingPct(settledRatePct)}
-                                    </span>
-                                    <span className="settled-sub-apr">
-                                      {settledApr.toFixed(2)}% APR
+                                      {formatFundingPct(item.sum_30d_pct, 3)}
                                     </span>
                                   </div>
-                                </div>
-                              );
+                                );
 
-                            case 'turnover_24h':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono font-medium">
-                                  <span>{formatUsdCompact(item.turnover_24h)}</span>
-                                </div>
-                              );
-
-                            case 'volume_24h':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono font-medium">
-                                  <span>{formatCompactVolume(item.volume_24h)}</span>
-                                </div>
-                              );
-
-                            case 'open_interest_value':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono font-medium">
-                                  <span>{formatUsdCompact(item.open_interest_value)}</span>
-                                </div>
-                              );
-
-                            case 'oi_vol_ratio':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
-                                  <span
-                                    className={
-                                      (item.oi_vol_ratio ?? 0) > 2.0
-                                        ? 'price-amber'
-                                        : 'text-secondary'
-                                    }
+                              case 'sum_180d':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-semibold"
                                   >
-                                    {item.oi_vol_ratio !== null && item.oi_vol_ratio !== undefined
-                                      ? `${item.oi_vol_ratio.toFixed(2)}x`
-                                      : '-'}
-                                  </span>
-                                </div>
-                              );
-
-                            case 'sum_30d':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
-                                  <span
-                                    className={
-                                      (item.sum_30d_pct ?? 0) > 0
-                                        ? 'price-up'
-                                        : (item.sum_30d_pct ?? 0) < 0
-                                        ? 'price-down'
-                                        : ''
-                                    }
-                                  >
-                                    {formatFundingPct(item.sum_30d_pct, 3)}
-                                  </span>
-                                </div>
-                              );
-
-                            case 'sum_180d':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
-                                  <span
-                                    className={
-                                      (item.sum_180d_pct ?? 0) > 0
-                                        ? 'price-up'
-                                        : (item.sum_180d_pct ?? 0) < 0
-                                        ? 'price-down'
-                                        : ''
-                                    }
-                                  >
-                                    {formatFundingPct(item.sum_180d_pct, 2)}
-                                  </span>
-                                </div>
-                              );
-
-                            case 'sum_1y':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
-                                  <span
-                                    className={
-                                      (item.sum_1y_pct ?? 0) > 0
-                                        ? 'price-up'
-                                        : (item.sum_1y_pct ?? 0) < 0
-                                        ? 'price-down'
-                                        : ''
-                                    }
-                                  >
-                                    {formatFundingPct(item.sum_1y_pct, 2)}
-                                  </span>
-                                </div>
-                              );
-
-                            case 'sum_total':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
-                                  <span
-                                    className={
-                                      (item.sum_total_pct ?? 0) > 0
-                                        ? 'price-up'
-                                        : (item.sum_total_pct ?? 0) < 0
-                                        ? 'price-down'
-                                        : ''
-                                    }
-                                  >
-                                    {formatFundingPct(item.sum_total_pct, 2)}
-                                  </span>
-                                </div>
-                              );
-
-                            case 'avg_30d':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono">
-                                  <span>{formatFundingPct(item.avg_30d_pct, 5)}</span>
-                                </div>
-                              );
-
-                            case 'avg_180d':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono">
-                                  <span>{formatFundingPct(item.avg_180d_pct, 5)}</span>
-                                </div>
-                              );
-
-                            case 'avg_1y':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono">
-                                  <span>{formatFundingPct(item.avg_1y_pct, 5)}</span>
-                                </div>
-                              );
-
-                            case 'avg_total':
-                              return (
-                                <div key={col.id} className="screener-td text-right font-mono">
-                                  <span>{formatFundingPct(item.avg_total_pct, 5)}</span>
-                                </div>
-                              );
-
-                            case 'status':
-                              return (
-                                <div key={col.id} className="screener-td td-status">
-                                  {isNeutral ? (
-                                    <span className="status-tag tag-neutral">
-                                      ⚪ Neutro
+                                    <span
+                                      className={
+                                        (item.sum_180d_pct ?? 0) > 0
+                                          ? 'price-up'
+                                          : (item.sum_180d_pct ?? 0) < 0
+                                          ? 'price-down'
+                                          : ''
+                                      }
+                                    >
+                                      {formatFundingPct(item.sum_180d_pct, 2)}
                                     </span>
-                                  ) : isBull ? (
-                                    <span className="status-tag tag-bull">
-                                      🟢 Longs pagan (Carry)
-                                    </span>
-                                  ) : (
-                                    <span className="status-tag tag-bear">
-                                      🔴 Shorts pagan
-                                    </span>
-                                  )}
-                                </div>
-                              );
+                                  </div>
+                                );
 
-                            case 'actions':
-                              return (
-                                <div key={col.id} className="screener-td td-actions text-right">
-                                  <button
-                                    className="table-action-btn"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleAddToCompare(item.symbol);
-                                    }}
-                                    title={`Superponer ${item.symbol} en el Comparador`}
+                              case 'sum_1y':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-semibold"
                                   >
-                                    <Plus size={13} />
-                                    <span>Comparar</span>
-                                  </button>
+                                    <span
+                                      className={
+                                        (item.sum_1y_pct ?? 0) > 0
+                                          ? 'price-up'
+                                          : (item.sum_1y_pct ?? 0) < 0
+                                          ? 'price-down'
+                                          : ''
+                                      }
+                                    >
+                                      {formatFundingPct(item.sum_1y_pct, 2)}
+                                    </span>
+                                  </div>
+                                );
 
-                                  <button
-                                    className="table-action-btn primary"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleOpenChart(item.symbol);
-                                    }}
-                                    title={`Abrir gráfico de velas de ${item.symbol}`}
+                              case 'sum_total':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-right font-mono font-semibold"
                                   >
-                                    <CandlestickChart size={13} />
-                                    <span>Gráfico</span>
-                                  </button>
-                                </div>
-                              );
+                                    <span
+                                      className={
+                                        (item.sum_total_pct ?? 0) > 0
+                                          ? 'price-up'
+                                          : (item.sum_total_pct ?? 0) < 0
+                                          ? 'price-down'
+                                          : ''
+                                      }
+                                    >
+                                      {formatFundingPct(item.sum_total_pct, 2)}
+                                    </span>
+                                  </div>
+                                );
 
-                            default:
-                              return null;
-                          }
-                        })}
-                      </div>
-                    );
-                  })
-                )}
+                              case 'avg_30d': {
+                                const val = item.avg_30d_pct ?? 0;
+                                const apr = val * 3 * 365;
+                                return (
+                                  <div key={col.id} className="screener-td text-right">
+                                    <div className="rate-main-cell">
+                                      <span
+                                        className={`rate-pct-badge ${
+                                          val > 0 ? 'price-up' : val < 0 ? 'price-down' : ''
+                                        }`}
+                                      >
+                                        {formatFundingPct(val, 4)}
+                                      </span>
+                                      <span className="rate-sub-apr">
+                                        {formatAprPct(apr)}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              }
+
+                              case 'avg_180d': {
+                                const val = item.avg_180d_pct ?? 0;
+                                const apr = val * 3 * 365;
+                                return (
+                                  <div key={col.id} className="screener-td text-right">
+                                    <div className="rate-main-cell">
+                                      <span
+                                        className={`rate-pct-badge ${
+                                          val > 0 ? 'price-up' : val < 0 ? 'price-down' : ''
+                                        }`}
+                                      >
+                                        {formatFundingPct(val, 4)}
+                                      </span>
+                                      <span className="rate-sub-apr">
+                                        {formatAprPct(apr)}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              }
+
+                              case 'avg_1y': {
+                                const val = item.avg_1y_pct ?? 0;
+                                const apr = val * 3 * 365;
+                                return (
+                                  <div key={col.id} className="screener-td text-right">
+                                    <div className="rate-main-cell">
+                                      <span
+                                        className={`rate-pct-badge ${
+                                          val > 0 ? 'price-up' : val < 0 ? 'price-down' : ''
+                                        }`}
+                                      >
+                                        {formatFundingPct(val, 4)}
+                                      </span>
+                                      <span className="rate-sub-apr">
+                                        {formatAprPct(apr)}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              }
+
+                              case 'avg_total': {
+                                const val = item.avg_total_pct ?? 0;
+                                const apr = val * 3 * 365;
+                                return (
+                                  <div key={col.id} className="screener-td text-right">
+                                    <div className="rate-main-cell">
+                                      <span
+                                        className={`rate-pct-badge ${
+                                          val > 0 ? 'price-up' : val < 0 ? 'price-down' : ''
+                                        }`}
+                                      >
+                                        {formatFundingPct(val, 4)}
+                                      </span>
+                                      <span className="rate-sub-apr">
+                                        {formatAprPct(apr)}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              }
+
+                              case 'status':
+                                return (
+                                  <div key={col.id} className="screener-td td-status">
+                                    {isNeutral ? (
+                                      <span className="status-tag tag-neutral">
+                                        ⚪ Neutro
+                                      </span>
+                                    ) : isBull ? (
+                                      <span className="status-tag tag-bull">
+                                        🟢 Longs pagan
+                                      </span>
+                                    ) : (
+                                      <span className="status-tag tag-bear">
+                                        🔴 Shorts pagan
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+
+                              case 'actions':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td td-actions text-right sticky-actions"
+                                  >
+                                    <button
+                                      className="table-action-btn"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleAddToCompare(item.symbol);
+                                      }}
+                                      title={`Superponer ${item.symbol} en el Comparador`}
+                                    >
+                                      <Plus size={13} />
+                                      <span>Comparar</span>
+                                    </button>
+
+                                    <button
+                                      className="table-action-btn primary"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleOpenChart(item.symbol);
+                                      }}
+                                      title={`Abrir gráfico de velas de ${item.symbol}`}
+                                    >
+                                      <CandlestickChart size={13} />
+                                      <span>Gráfico</span>
+                                    </button>
+                                  </div>
+                                );
+
+                              default:
+                                return null;
+                            }
+                          })}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </div>
             </div>
           </div>
