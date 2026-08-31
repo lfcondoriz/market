@@ -1148,29 +1148,31 @@ export const FundingScanner: React.FC = () => {
                                     key={col.id}
                                     className="screener-td td-actions text-right sticky-actions"
                                   >
-                                    <button
-                                      className="table-action-btn"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleAddToCompare(item.symbol);
-                                      }}
-                                      title={`Superponer ${item.symbol} en el Comparador`}
-                                    >
-                                      <Plus size={13} />
-                                      <span>Comparar</span>
-                                    </button>
+                                    <div className="actions-stacked-wrap">
+                                      <button
+                                        className="table-action-btn primary compact"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleOpenChart(item.symbol);
+                                        }}
+                                        title={`Abrir gráfico de velas de ${item.symbol}`}
+                                      >
+                                        <CandlestickChart size={11} />
+                                        <span>Gráfico</span>
+                                      </button>
 
-                                    <button
-                                      className="table-action-btn primary"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleOpenChart(item.symbol);
-                                      }}
-                                      title={`Abrir gráfico de velas de ${item.symbol}`}
-                                    >
-                                      <CandlestickChart size={13} />
-                                      <span>Gráfico</span>
-                                    </button>
+                                      <button
+                                        className="table-action-btn compact"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleAddToCompare(item.symbol);
+                                        }}
+                                        title={`Superponer ${item.symbol} en el Comparador`}
+                                      >
+                                        <Plus size={11} />
+                                        <span>Comparar</span>
+                                      </button>
+                                    </div>
                                   </div>
                                 );
 

@@ -262,7 +262,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'meta',
     defaultVisible: true,
     align: 'right',
-    minWidth: 175,
+    minWidth: 90,
   },
 ];
 
