@@ -1,0 +1,228 @@
+import type { ScreenerColumnId } from '../types';
+
+export interface ColumnDefinition {
+  id: ScreenerColumnId;
+  label: string;
+  shortLabel?: string;
+  tooltip: string;
+  group: 'price' | 'funding' | 'liquidity' | 'historical' | 'meta';
+  defaultVisible: boolean;
+  align: 'left' | 'right' | 'center';
+  minWidth: number;
+}
+
+export const SCREENER_COLUMN_GROUPS: {
+  id: 'price' | 'funding' | 'liquidity' | 'historical' | 'meta';
+  label: string;
+  iconName: string;
+}[] = [
+  { id: 'price', label: 'Identificación y Precio', iconName: 'Tag' },
+  { id: 'funding', label: 'Fondeo en Vivo y Liquidado', iconName: 'Radio' },
+  { id: 'liquidity', label: 'Volumen y Open Interest', iconName: 'BarChart2' },
+  { id: 'historical', label: 'Histórico Real (PostgreSQL)', iconName: 'Database' },
+];
+
+export const SCREENER_COLUMNS: ColumnDefinition[] = [
+  // 1. Identification & Price
+  {
+    id: 'symbol',
+    label: 'SÍMBOLO',
+    tooltip: 'Ticker del contrato perpetual y categoría (Crypto, Stock, ETF)',
+    group: 'price',
+    defaultVisible: true,
+    align: 'left',
+    minWidth: 160,
+  },
+  {
+    id: 'last_price',
+    label: 'PRECIO',
+    shortLabel: 'PRECIO',
+    tooltip: 'Precio actual del contrato en tiempo real',
+    group: 'price',
+    defaultVisible: true,
+    align: 'right',
+    minWidth: 105,
+  },
+  {
+    id: 'price_24h_pct',
+    label: 'CAMBIO 24H',
+    shortLabel: '24H %',
+    tooltip: 'Variación porcentual del precio en las últimas 24 horas',
+    group: 'price',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 95,
+  },
+
+  // 2. Live & Settled Funding
+  {
+    id: 'live_rate',
+    label: 'TASA EN VIVO (WS)',
+    shortLabel: 'EN VIVO',
+    tooltip: 'Tasa estimada en tiempo real transmitida por Bybit para el próximo cobro (con APR en vivo)',
+    group: 'funding',
+    defaultVisible: true,
+    align: 'right',
+    minWidth: 155,
+  },
+  {
+    id: 'settled_rate',
+    label: 'ÚLTIMA EJECUTADA (8H)',
+    shortLabel: 'ÚLT. 8H',
+    tooltip: 'Tasa cerrada y liquidada en el último intervalo de 8 horas registrado',
+    group: 'funding',
+    defaultVisible: true,
+    align: 'right',
+    minWidth: 150,
+  },
+
+  // 3. Liquidity & Open Interest
+  {
+    id: 'turnover_24h',
+    label: 'VOLUMEN 24H (USDT)',
+    shortLabel: 'VOL. USDT',
+    tooltip: 'Dinero total negociado en contratos en las últimas 24 horas',
+    group: 'liquidity',
+    defaultVisible: true,
+    align: 'right',
+    minWidth: 140,
+  },
+  {
+    id: 'volume_24h',
+    label: 'VOLUMEN 24H (MONEDA)',
+    shortLabel: 'VOL. COIN',
+    tooltip: 'Cantidad de contratos o unidades negociadas en 24 horas',
+    group: 'liquidity',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 140,
+  },
+  {
+    id: 'open_interest_value',
+    label: 'OPEN INTEREST (USDT)',
+    shortLabel: 'OI (USDT)',
+    tooltip: 'Interés abierto total valorado en USDT (Capital apalancado activo)',
+    group: 'liquidity',
+    defaultVisible: true,
+    align: 'right',
+    minWidth: 140,
+  },
+  {
+    id: 'oi_vol_ratio',
+    label: 'RATIO OI / VOL',
+    shortLabel: 'OI / VOL',
+    tooltip: 'Ratio entre Open Interest y Volumen 24h (indica sobre-apalancamiento)',
+    group: 'liquidity',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 100,
+  },
+
+  // 4. Real Historical Database Aggregations
+  {
+    id: 'sum_30d',
+    label: 'SUMA REAL 30D (%)',
+    shortLabel: 'Σ 30D',
+    tooltip: 'Suma real acumulada de todos los cobros de funding en los últimos 30 días (Base de Datos)',
+    group: 'historical',
+    defaultVisible: true,
+    align: 'right',
+    minWidth: 130,
+  },
+  {
+    id: 'sum_180d',
+    label: 'SUMA REAL 180D (%)',
+    shortLabel: 'Σ 180D (6M)',
+    tooltip: 'Suma real acumulada de cobros en los últimos 180 días / 6 meses (Base de Datos)',
+    group: 'historical',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 135,
+  },
+  {
+    id: 'sum_1y',
+    label: 'SUMA REAL 1A (%)',
+    shortLabel: 'Σ 1A (12M)',
+    tooltip: 'Suma real acumulada de funding en el último año / 365 días (Base de Datos)',
+    group: 'historical',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 135,
+  },
+  {
+    id: 'sum_total',
+    label: 'SUMA TOTAL HISTÓRICA',
+    shortLabel: 'Σ TOTAL',
+    tooltip: 'Suma real de todo el histórico almacenado desde el origen del activo',
+    group: 'historical',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 145,
+  },
+  {
+    id: 'avg_30d',
+    label: 'PROMEDIO 30D (8H)',
+    shortLabel: 'AVG 30D',
+    tooltip: 'Tasa promedio real por periodo de 8h en los últimos 30 días',
+    group: 'historical',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 125,
+  },
+  {
+    id: 'avg_180d',
+    label: 'PROMEDIO 180D (8H)',
+    shortLabel: 'AVG 180D',
+    tooltip: 'Tasa promedio real por periodo de 8h en los últimos 180 días (6 meses)',
+    group: 'historical',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 125,
+  },
+  {
+    id: 'avg_1y',
+    label: 'PROMEDIO 1A (8H)',
+    shortLabel: 'AVG 1A',
+    tooltip: 'Tasa promedio real por periodo de 8h en el último año (12 meses)',
+    group: 'historical',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 125,
+  },
+  {
+    id: 'avg_total',
+    label: 'PROMEDIO TOTAL (8H)',
+    shortLabel: 'AVG TOTAL',
+    tooltip: 'Tasa promedio real por periodo de 8h de todo el histórico disponible',
+    group: 'historical',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 125,
+  },
+
+  // 5. Meta / Sentiment & Actions
+  {
+    id: 'status',
+    label: 'SENTIMIENTO / CONDICIÓN',
+    shortLabel: 'ESTADO',
+    tooltip: 'Sentimiento del mercado según dirección de pago de financiación',
+    group: 'meta',
+    defaultVisible: true,
+    align: 'left',
+    minWidth: 165,
+  },
+  {
+    id: 'actions',
+    label: 'ACCIONES',
+    shortLabel: 'ACCIONES',
+    tooltip: 'Acciones rápidas para abrir Gráfico o Comparador',
+    group: 'meta',
+    defaultVisible: true,
+    align: 'right',
+    minWidth: 175,
+  },
+];
+
+export const DEFAULT_VISIBLE_COLUMNS: ScreenerColumnId[] = SCREENER_COLUMNS.filter(
+  (col) => col.defaultVisible
+).map((col) => col.id);

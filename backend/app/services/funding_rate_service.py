@@ -2,7 +2,7 @@ import json
 import time
 import urllib.request
 from datetime import datetime, timezone
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.db.connection import engine
@@ -103,7 +103,45 @@ def get_market_summary(
         # 1. Fetch live market tickers from Bybit (cached 10s)
         live_bybit_map = _get_bybit_live_tickers(category)
 
-        # 2. Subquery for latest settled funding rate per symbol from database
+        # 2. Historical Aggregations (Sums and Averages for 30D, 180D, 1Y, Total)
+        agg_sql = text("""
+            WITH max_t AS (
+                SELECT MAX(funding_rate_timestamp) as latest_t FROM funding_rates WHERE category = :cat
+            )
+            SELECT 
+                f.symbol,
+                f.category,
+                SUM(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '30 days') THEN f.funding_rate * 100 ELSE 0 END) as sum_30d,
+                AVG(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '30 days') THEN f.funding_rate * 100 ELSE NULL END) as avg_30d,
+                SUM(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '180 days') THEN f.funding_rate * 100 ELSE 0 END) as sum_180d,
+                AVG(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '180 days') THEN f.funding_rate * 100 ELSE NULL END) as avg_180d,
+                SUM(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '365 days') THEN f.funding_rate * 100 ELSE 0 END) as sum_1y,
+                AVG(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '365 days') THEN f.funding_rate * 100 ELSE NULL END) as avg_1y,
+                SUM(f.funding_rate * 100) as sum_total,
+                AVG(f.funding_rate * 100) as avg_total,
+                COUNT(*) as count_total
+            FROM funding_rates f
+            CROSS JOIN max_t m
+            WHERE f.category = :cat
+            GROUP BY f.symbol, f.category
+        """)
+        agg_rows = db.execute(agg_sql, {"cat": category}).all()
+        agg_map = {
+            r.symbol: {
+                "sum_30d_pct": round(float(r.sum_30d or 0.0), 4),
+                "avg_30d_pct": round(float(r.avg_30d or 0.0), 6) if r.avg_30d is not None else None,
+                "sum_180d_pct": round(float(r.sum_180d or 0.0), 4),
+                "avg_180d_pct": round(float(r.avg_180d or 0.0), 6) if r.avg_180d is not None else None,
+                "sum_1y_pct": round(float(r.sum_1y or 0.0), 4),
+                "avg_1y_pct": round(float(r.avg_1y or 0.0), 6) if r.avg_1y is not None else None,
+                "sum_total_pct": round(float(r.sum_total or 0.0), 4),
+                "avg_total_pct": round(float(r.avg_total or 0.0), 6) if r.avg_total is not None else None,
+                "history_count": int(r.count_total),
+            }
+            for r in agg_rows
+        }
+
+        # 3. Subquery for latest settled funding rate per symbol from database
         subquery = (
             select(
                 FundingRate.symbol,
@@ -148,8 +186,37 @@ def get_market_summary(
             settled_pct = settled_val * 100
             settled_apr = settled_pct * 3 * 365
 
-            # Blend with live Bybit ticker if available
+            # Market Ticker fields from Bybit
             live_ticker = live_bybit_map.get(sym)
+            last_price = None
+            price_24h_pct = None
+            turnover_24h = None
+            volume_24h = None
+            open_interest = None
+            open_interest_value = None
+            oi_vol_ratio = None
+
+            if live_ticker:
+                try:
+                    if live_ticker.get("lastPrice"):
+                        last_price = float(live_ticker["lastPrice"])
+                    if live_ticker.get("price24hPcnt"):
+                        price_24h_pct = round(float(live_ticker["price24hPcnt"]) * 100, 2)
+                    if live_ticker.get("turnover24h"):
+                        turnover_24h = round(float(live_ticker["turnover24h"]), 2)
+                    if live_ticker.get("volume24h"):
+                        volume_24h = round(float(live_ticker["volume24h"]), 2)
+                    if live_ticker.get("openInterest"):
+                        open_interest = round(float(live_ticker["openInterest"]), 2)
+                    if live_ticker.get("openInterestValue"):
+                        open_interest_value = round(float(live_ticker["openInterestValue"]), 2)
+
+                    if open_interest_value and turnover_24h and turnover_24h > 0:
+                        oi_vol_ratio = round(open_interest_value / turnover_24h, 2)
+                except (ValueError, TypeError):
+                    pass
+
+            # Blend with live Bybit ticker rate if available
             if live_ticker and live_ticker.get("fundingRate"):
                 try:
                     live_val = float(live_ticker["fundingRate"])
@@ -172,17 +239,36 @@ def get_market_summary(
                 except (ValueError, TypeError):
                     pass
 
+            # Get historical aggregates
+            h_agg = agg_map.get(sym, {})
+
             summary_items.append(
                 FundingRateSummaryItem(
                     symbol=sym,
                     category=r.category,
                     symbol_type=r.symbol_type or "crypto",
+                    last_price=last_price,
+                    price_24h_pct=price_24h_pct,
+                    turnover_24h=turnover_24h,
+                    volume_24h=volume_24h,
+                    open_interest=open_interest,
+                    open_interest_value=open_interest_value,
+                    oi_vol_ratio=oi_vol_ratio,
                     live_funding_rate=live_val,
                     live_funding_rate_pct=round(live_pct, 6),
                     live_annualized_apr_pct=round(live_apr, 2),
                     settled_funding_rate=settled_val,
                     settled_funding_rate_pct=round(settled_pct, 6),
                     settled_annualized_apr_pct=round(settled_apr, 2),
+                    sum_30d_pct=h_agg.get("sum_30d_pct"),
+                    sum_180d_pct=h_agg.get("sum_180d_pct"),
+                    sum_1y_pct=h_agg.get("sum_1y_pct"),
+                    sum_total_pct=h_agg.get("sum_total_pct"),
+                    avg_30d_pct=h_agg.get("avg_30d_pct"),
+                    avg_180d_pct=h_agg.get("avg_180d_pct"),
+                    avg_1y_pct=h_agg.get("avg_1y_pct"),
+                    avg_total_pct=h_agg.get("avg_total_pct"),
+                    history_count=h_agg.get("history_count"),
                     latest_funding_rate=live_val,
                     latest_funding_rate_pct=round(live_pct, 6),
                     annualized_apr_pct=round(live_apr, 2),

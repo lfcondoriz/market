@@ -13,23 +13,27 @@ import {
   ArrowUp,
   ArrowDown,
   X,
-  Clock,
-  RadioTower,
+  Sliders,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { fetchMarketSummary } from '../../services/api';
 import { useBybitMultiTickers } from '../../hooks/useBybitMultiTickers';
-import { formatFundingPct, formatAprPct } from '../../utils/formatters';
+import {
+  formatFundingPct,
+  formatAprPct,
+  formatPrice,
+  formatUsdCompact,
+  formatCompactVolume,
+} from '../../utils/formatters';
 import { CATEGORY_FILTERS, type AssetCategoryFilter } from '../../constants/categories';
-import type { MarketSummaryResponse } from '../../types';
+import {
+  SCREENER_COLUMNS,
+  DEFAULT_VISIBLE_COLUMNS,
+} from '../../constants/screenerColumns';
+import { ColumnSettingsModal } from './ColumnSettingsModal';
+import type { MarketSummaryResponse, ScreenerColumnId } from '../../types';
 
 type StrategyFilter = 'all' | 'high_positive' | 'negative' | 'neutral';
-type SortColumn =
-  | 'symbol'
-  | 'live_rate_pct'
-  | 'live_apr_pct'
-  | 'settled_rate_pct'
-  | 'month_est';
 type SortDirection = 'asc' | 'desc';
 
 export const FundingScanner: React.FC = () => {
@@ -39,12 +43,45 @@ export const FundingScanner: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Column Customization State
+  const [visibleColumns, setVisibleColumns] = useState<ScreenerColumnId[]>(() => {
+    try {
+      const saved = localStorage.getItem('market_screener_cols_v2');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn('Failed to parse saved columns:', e);
+    }
+    return DEFAULT_VISIBLE_COLUMNS;
+  });
+
+  const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
+
   // Filters & Sorting state
   const [categoryFilter, setCategoryFilter] = useState<AssetCategoryFilter>('all');
   const [strategyFilter, setStrategyFilter] = useState<StrategyFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortColumn, setSortColumn] = useState<SortColumn>('live_apr_pct');
+  const [sortColumn, setSortColumn] = useState<ScreenerColumnId>('live_rate');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+
+  const updateVisibleColumns = (newCols: ScreenerColumnId[]) => {
+    setVisibleColumns(newCols);
+    try {
+      localStorage.setItem('market_screener_cols_v2', JSON.stringify(newCols));
+    } catch (e) {
+      console.warn('Failed to save columns to localStorage:', e);
+    }
+  };
+
+  const toggleColumn = (colId: ScreenerColumnId) => {
+    if (visibleColumns.includes(colId)) {
+      updateVisibleColumns(visibleColumns.filter((c) => c !== colId));
+    } else {
+      updateVisibleColumns([...visibleColumns, colId]);
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -63,7 +100,7 @@ export const FundingScanner: React.FC = () => {
     loadData();
   }, []);
 
-  // Filter items based on category, strategy, and search
+  // Filter items based on category and search
   const filteredBaseItems = useMemo(() => {
     if (!summary?.items) return [];
 
@@ -129,32 +166,104 @@ export const FundingScanner: React.FC = () => {
           b.live_funding_rate_pct ??
           b.latest_funding_rate_pct;
 
-        const liveAprA =
-          tickerMap.get(a.symbol)?.aprEstimate ??
-          a.live_annualized_apr_pct ??
-          a.annualized_apr_pct;
-        const liveAprB =
-          tickerMap.get(b.symbol)?.aprEstimate ??
-          b.live_annualized_apr_pct ??
-          b.annualized_apr_pct;
+        const livePriceA = tickerMap.get(a.symbol)?.lastPrice ?? a.last_price ?? 0;
+        const livePriceB = tickerMap.get(b.symbol)?.lastPrice ?? b.last_price ?? 0;
 
-        const settledRateA = a.settled_funding_rate_pct ?? a.latest_funding_rate_pct;
-        const settledRateB = b.settled_funding_rate_pct ?? b.latest_funding_rate_pct;
+        let valA = 0;
+        let valB = 0;
 
-        let comp = 0;
-        if (sortColumn === 'symbol') {
-          comp = a.symbol.localeCompare(b.symbol);
-        } else if (sortColumn === 'live_rate_pct') {
-          comp = liveRateA - liveRateB;
-        } else if (sortColumn === 'live_apr_pct') {
-          comp = liveAprA - liveAprB;
-        } else if (sortColumn === 'settled_rate_pct') {
-          comp = settledRateA - settledRateB;
-        } else if (sortColumn === 'month_est') {
-          comp = liveRateA * 3 * 30 - liveRateB * 3 * 30;
+        switch (sortColumn) {
+          case 'symbol':
+            return sortDirection === 'desc'
+              ? -a.symbol.localeCompare(b.symbol)
+              : a.symbol.localeCompare(b.symbol);
+
+          case 'last_price':
+            valA = livePriceA;
+            valB = livePriceB;
+            break;
+
+          case 'price_24h_pct':
+            valA = a.price_24h_pct ?? 0;
+            valB = b.price_24h_pct ?? 0;
+            break;
+
+          case 'live_rate':
+            valA = liveRateA;
+            valB = liveRateB;
+            break;
+
+          case 'settled_rate':
+            valA = a.settled_funding_rate_pct ?? a.latest_funding_rate_pct;
+            valB = b.settled_funding_rate_pct ?? b.latest_funding_rate_pct;
+            break;
+
+          case 'turnover_24h':
+            valA = a.turnover_24h ?? 0;
+            valB = b.turnover_24h ?? 0;
+            break;
+
+          case 'volume_24h':
+            valA = a.volume_24h ?? 0;
+            valB = b.volume_24h ?? 0;
+            break;
+
+          case 'open_interest_value':
+            valA = a.open_interest_value ?? 0;
+            valB = b.open_interest_value ?? 0;
+            break;
+
+          case 'oi_vol_ratio':
+            valA = a.oi_vol_ratio ?? 0;
+            valB = b.oi_vol_ratio ?? 0;
+            break;
+
+          case 'sum_30d':
+            valA = a.sum_30d_pct ?? 0;
+            valB = b.sum_30d_pct ?? 0;
+            break;
+
+          case 'sum_180d':
+            valA = a.sum_180d_pct ?? 0;
+            valB = b.sum_180d_pct ?? 0;
+            break;
+
+          case 'sum_1y':
+            valA = a.sum_1y_pct ?? 0;
+            valB = b.sum_1y_pct ?? 0;
+            break;
+
+          case 'sum_total':
+            valA = a.sum_total_pct ?? 0;
+            valB = b.sum_total_pct ?? 0;
+            break;
+
+          case 'avg_30d':
+            valA = a.avg_30d_pct ?? 0;
+            valB = b.avg_30d_pct ?? 0;
+            break;
+
+          case 'avg_180d':
+            valA = a.avg_180d_pct ?? 0;
+            valB = b.avg_180d_pct ?? 0;
+            break;
+
+          case 'avg_1y':
+            valA = a.avg_1y_pct ?? 0;
+            valB = b.avg_1y_pct ?? 0;
+            break;
+
+          case 'avg_total':
+            valA = a.avg_total_pct ?? 0;
+            valB = b.avg_total_pct ?? 0;
+            break;
+
+          default:
+            valA = liveRateA;
+            valB = liveRateB;
         }
 
-        // Secondary tie-breaker by symbol
+        let comp = valA - valB;
         if (comp === 0) {
           comp = a.symbol.localeCompare(b.symbol);
         }
@@ -163,7 +272,7 @@ export const FundingScanner: React.FC = () => {
       });
   }, [filteredBaseItems, tickerMap, strategyFilter, sortColumn, sortDirection]);
 
-  const handleSort = (col: SortColumn) => {
+  const handleSort = (col: ScreenerColumnId) => {
     if (sortColumn === col) {
       setSortDirection((prev) => (prev === 'desc' ? 'asc' : 'desc'));
     } else {
@@ -188,6 +297,24 @@ export const FundingScanner: React.FC = () => {
     [addCompareSymbol, setActiveTab]
   );
 
+  // Active columns configuration
+  const activeColumnsList = useMemo(() => {
+    return SCREENER_COLUMNS.filter((c) => visibleColumns.includes(c.id));
+  }, [visibleColumns]);
+
+  // CSS Grid template string for columns
+  const gridTemplateStyle = useMemo(() => {
+    const cols = ['45px']; // Rank
+    activeColumnsList.forEach((col) => {
+      if (col.id === 'status') {
+        cols.push('minmax(150px, 1fr)');
+      } else {
+        cols.push(`${col.minWidth}px`);
+      }
+    });
+    return cols.join(' ');
+  }, [activeColumnsList]);
+
   // Top KPI calculations
   const topPos = summary?.top_positive?.[0];
   const topNeg = summary?.top_negative?.[0];
@@ -205,7 +332,7 @@ export const FundingScanner: React.FC = () => {
           <div>
             <div className="scanner-title-badge-row">
               <h2 className="scanner-title">
-                Funding Rates Screener & Market Opportunities
+                Funding Rates Screener & Market Analytics
               </h2>
               {isConnected && (
                 <span className="live-status-pill">
@@ -215,7 +342,7 @@ export const FundingScanner: React.FC = () => {
               )}
             </div>
             <p className="scanner-subtitle">
-              Comparativa cuantitativa entre la <strong>Tasa en Tiempo Real (Bybit WebSocket)</strong> y la <strong>Última Tasa Liquidada (8h)</strong>.
+              Screener institucional con cotizaciones en vivo, Open Interest y métricas acumuladas de base de datos.
             </p>
           </div>
 
@@ -226,6 +353,16 @@ export const FundingScanner: React.FC = () => {
                 <span>Próximo Cobro: {countdown}</span>
               </span>
             )}
+
+            {/* Column Customizer Button */}
+            <button
+              className="chip-btn active"
+              onClick={() => setIsColumnModalOpen(true)}
+              title="Personalizar columnas mostradas en la tabla"
+            >
+              <Sliders size={13} />
+              <span>Columnas ({visibleColumns.length})</span>
+            </button>
 
             <button className="chip-btn active" onClick={loadData} title="Recargar datos">
               <RefreshCw size={14} className={loading ? 'spinner' : ''} />
@@ -394,90 +531,57 @@ export const FundingScanner: React.FC = () => {
           <div className="state-center" style={{ minHeight: '320px' }}>
             <div className="spinner" />
             <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-              Analizando tasas de mercado y oportunidades...
+              Analizando tasas y métricas históricas de base de datos...
             </span>
           </div>
         ) : (
           <div className="scanner-table-card">
             <div className="scanner-table-meta">
               <span className="scanner-results-count">
-                Mostrando {processedItems.length} de {summary?.total_symbols || 0} activos
+                Mostrando {processedItems.length} de {summary?.total_symbols || 0} activos ({visibleColumns.length} columnas)
               </span>
-              <div className="scanner-legend-hint">
-                <span className="hint-pill live-pill">
-                  <RadioTower size={12} /> Tasa en Vivo (Bybit)
-                </span>
-                <span className="hint-pill settled-pill">
-                  <Clock size={12} /> Última Liquidada (8h)
-                </span>
-              </div>
+              <button
+                className="column-customizer-trigger"
+                onClick={() => setIsColumnModalOpen(true)}
+              >
+                <Sliders size={13} />
+                <span>Gestionar Columnas</span>
+              </button>
             </div>
 
             <div className="scanner-main-table">
-              {/* Table Header */}
-              <div className="screener-tr screener-thead">
+              {/* Dynamic Header */}
+              <div
+                className="screener-tr screener-thead"
+                style={{ gridTemplateColumns: gridTemplateStyle }}
+              >
                 <span className="screener-th th-rank">#</span>
 
-                <span className="screener-th th-sym" onClick={() => handleSort('symbol')}>
-                  <span>SÍMBOLO</span>
-                  {sortColumn === 'symbol' ? (
-                    sortDirection === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />
-                  ) : (
-                    <ArrowUpDown size={11} className="dim-sort" />
-                  )}
-                </span>
-
-                {/* Live WebSocket Column Header */}
-                <span
-                  className="screener-th th-live text-right"
-                  onClick={() => handleSort('live_apr_pct')}
-                  title="Tasa estimada en tiempo real transmitida por Bybit"
-                >
-                  <span>TASA EN VIVO (WS)</span>
-                  {sortColumn === 'live_apr_pct' || sortColumn === 'live_rate_pct' ? (
-                    sortDirection === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />
-                  ) : (
-                    <ArrowUpDown size={11} className="dim-sort" />
-                  )}
-                </span>
-
-                {/* Settled 8h Column Header */}
-                <span
-                  className="screener-th th-settled text-right"
-                  onClick={() => handleSort('settled_rate_pct')}
-                  title="Última tasa ejecutada y liquidada al cierre del ciclo de 8h"
-                >
-                  <span>ÚLTIMA EJECUTADA (8H)</span>
-                  {sortColumn === 'settled_rate_pct' ? (
-                    sortDirection === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />
-                  ) : (
-                    <ArrowUpDown size={11} className="dim-sort" />
-                  )}
-                </span>
-
-                <span
-                  className="screener-th th-month text-right"
-                  onClick={() => handleSort('month_est')}
-                  title="Rendimiento mensual estimado a 30 días"
-                >
-                  <span>30D EST.</span>
-                  {sortColumn === 'month_est' ? (
-                    sortDirection === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />
-                  ) : (
-                    <ArrowUpDown size={11} className="dim-sort" />
-                  )}
-                </span>
-
-                <span className="screener-th th-status">
-                  <span>SENTIMIENTO / CONDICIÓN</span>
-                </span>
-
-                <span className="screener-th th-actions text-right">
-                  <span>ACCIONES</span>
-                </span>
+                {activeColumnsList.map((col) => {
+                  const isSorted = sortColumn === col.id;
+                  return (
+                    <span
+                      key={col.id}
+                      className={`screener-th ${col.align === 'right' ? 'text-right' : ''}`}
+                      onClick={() => handleSort(col.id)}
+                      title={col.tooltip}
+                    >
+                      <span>{col.shortLabel || col.label}</span>
+                      {isSorted ? (
+                        sortDirection === 'asc' ? (
+                          <ArrowUp size={12} />
+                        ) : (
+                          <ArrowDown size={12} />
+                        )
+                      ) : (
+                        <ArrowUpDown size={11} className="dim-sort" />
+                      )}
+                    </span>
+                  );
+                })}
               </div>
 
-              {/* Table Body */}
+              {/* Dynamic Body */}
               <div className="screener-tbody">
                 {processedItems.length === 0 ? (
                   <div className="empty-state-message">
@@ -488,19 +592,24 @@ export const FundingScanner: React.FC = () => {
                     const liveT = tickerMap.get(item.symbol);
                     const isWsLive = liveT?.fundingRatePct !== undefined;
 
-                    // Live Predicted Rate & APR from live WebSocket or fresh Bybit API ticker
+                    // Live Predicted Rate & APR
                     const liveRatePct =
-                      liveT?.fundingRatePct ?? item.live_funding_rate_pct ?? item.latest_funding_rate_pct;
+                      liveT?.fundingRatePct ??
+                      item.live_funding_rate_pct ??
+                      item.latest_funding_rate_pct;
                     const liveApr =
-                      liveT?.aprEstimate ?? item.live_annualized_apr_pct ?? item.annualized_apr_pct;
+                      liveT?.aprEstimate ??
+                      item.live_annualized_apr_pct ??
+                      item.annualized_apr_pct;
 
-                    // Settled Historical Rate & APR from last closed 8h period
+                    // Settled Rate
                     const settledRatePct =
                       item.settled_funding_rate_pct ?? item.latest_funding_rate_pct;
                     const settledApr =
                       item.settled_annualized_apr_pct ?? item.annualized_apr_pct;
 
-                    const monthEst = liveRatePct * 3 * 30;
+                    // Live Price
+                    const livePrice = liveT?.lastPrice ?? item.last_price;
 
                     const isBull = liveRatePct > 0;
                     const isNeutral = Math.abs(liveRatePct) < 0.002;
@@ -509,89 +618,274 @@ export const FundingScanner: React.FC = () => {
                       <div
                         key={item.symbol}
                         className="screener-tr screener-row"
+                        style={{ gridTemplateColumns: gridTemplateStyle }}
                         onClick={() => handleOpenChart(item.symbol)}
                         title={`Clic para abrir gráfico de ${item.symbol}`}
                       >
                         <span className="screener-td td-rank">{idx + 1}</span>
 
-                        <div className="screener-td td-sym">
-                          <span className="sym-title">{item.symbol}</span>
-                          {item.symbol_type && (
-                            <span className={`badge-type-label ${item.symbol_type.toLowerCase()}`}>
-                              {item.symbol_type}
-                            </span>
-                          )}
-                        </div>
+                        {activeColumnsList.map((col) => {
+                          switch (col.id) {
+                            case 'symbol':
+                              return (
+                                <div key={col.id} className="screener-td td-sym">
+                                  <span className="sym-title">{item.symbol}</span>
+                                  {item.symbol_type && (
+                                    <span
+                                      className={`badge-type-label ${item.symbol_type.toLowerCase()}`}
+                                    >
+                                      {item.symbol_type}
+                                    </span>
+                                  )}
+                                </div>
+                              );
 
-                        {/* 1. Tasa en Vivo (Bybit WebSocket) */}
-                        <div className="screener-td td-live text-right">
-                          <div className="rate-main-cell">
-                            <span className={`rate-pct-badge ${isBull ? 'price-up' : isNeutral ? '' : 'price-down'}`}>
-                              {isWsLive && <span className="live-mini-dot" />}
-                              {formatFundingPct(liveRatePct)}
-                            </span>
-                            <span className="rate-sub-apr">
-                              {formatAprPct(liveApr)}
-                            </span>
-                          </div>
-                        </div>
+                            case 'last_price':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono font-medium">
+                                  <span>{formatPrice(livePrice)}</span>
+                                </div>
+                              );
 
-                        {/* 2. Última Tasa Liquidada (8h Histórica) */}
-                        <div className="screener-td td-settled text-right">
-                          <div className="rate-main-cell">
-                            <span className={`settled-pct ${settledRatePct > 0 ? 'price-up' : settledRatePct < 0 ? 'price-down' : ''}`}>
-                              {formatFundingPct(settledRatePct)}
-                            </span>
-                            <span className="settled-sub-apr">
-                              {settledApr.toFixed(2)}% APR
-                            </span>
-                          </div>
-                        </div>
+                            case 'price_24h_pct':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
+                                  <span
+                                    className={
+                                      (item.price_24h_pct ?? 0) >= 0 ? 'price-up' : 'price-down'
+                                    }
+                                  >
+                                    {(item.price_24h_pct ?? 0) >= 0 ? '+' : ''}
+                                    {(item.price_24h_pct ?? 0).toFixed(2)}%
+                                  </span>
+                                </div>
+                              );
 
-                        {/* 3. Rendimiento 30D Estimado */}
-                        <div className="screener-td td-month text-right">
-                          <span className={isBull ? 'price-up' : isNeutral ? '' : 'price-down'}>
-                            {formatFundingPct(monthEst, 2)}
-                          </span>
-                        </div>
+                            case 'live_rate':
+                              return (
+                                <div key={col.id} className="screener-td text-right">
+                                  <div className="rate-main-cell">
+                                    <span
+                                      className={`rate-pct-badge ${
+                                        isBull ? 'price-up' : isNeutral ? '' : 'price-down'
+                                      }`}
+                                    >
+                                      {isWsLive && <span className="live-mini-dot" />}
+                                      {formatFundingPct(liveRatePct)}
+                                    </span>
+                                    <span className="rate-sub-apr">{formatAprPct(liveApr)}</span>
+                                  </div>
+                                </div>
+                              );
 
-                        {/* 4. Sentimiento / Condición */}
-                        <div className="screener-td td-status">
-                          {isNeutral ? (
-                            <span className="status-tag tag-neutral">⚪ Neutro (Equilibrio)</span>
-                          ) : isBull ? (
-                            <span className="status-tag tag-bull">🟢 Longs pagan (Carry)</span>
-                          ) : (
-                            <span className="status-tag tag-bear">🔴 Shorts pagan (Descuento)</span>
-                          )}
-                        </div>
+                            case 'settled_rate':
+                              return (
+                                <div key={col.id} className="screener-td text-right">
+                                  <div className="rate-main-cell">
+                                    <span
+                                      className={`settled-pct ${
+                                        settledRatePct > 0
+                                          ? 'price-up'
+                                          : settledRatePct < 0
+                                          ? 'price-down'
+                                          : ''
+                                      }`}
+                                    >
+                                      {formatFundingPct(settledRatePct)}
+                                    </span>
+                                    <span className="settled-sub-apr">
+                                      {settledApr.toFixed(2)}% APR
+                                    </span>
+                                  </div>
+                                </div>
+                              );
 
-                        {/* 5. Acciones */}
-                        <div className="screener-td td-actions text-right">
-                          <button
-                            className="table-action-btn"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleAddToCompare(item.symbol);
-                            }}
-                            title={`Superponer ${item.symbol} en el Comparador`}
-                          >
-                            <Plus size={13} />
-                            <span>Comparar</span>
-                          </button>
+                            case 'turnover_24h':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono font-medium">
+                                  <span>{formatUsdCompact(item.turnover_24h)}</span>
+                                </div>
+                              );
 
-                          <button
-                            className="table-action-btn primary"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleOpenChart(item.symbol);
-                            }}
-                            title={`Abrir gráfico de velas de ${item.symbol}`}
-                          >
-                            <CandlestickChart size={13} />
-                            <span>Gráfico</span>
-                          </button>
-                        </div>
+                            case 'volume_24h':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono font-medium">
+                                  <span>{formatCompactVolume(item.volume_24h)}</span>
+                                </div>
+                              );
+
+                            case 'open_interest_value':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono font-medium">
+                                  <span>{formatUsdCompact(item.open_interest_value)}</span>
+                                </div>
+                              );
+
+                            case 'oi_vol_ratio':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
+                                  <span
+                                    className={
+                                      (item.oi_vol_ratio ?? 0) > 2.0
+                                        ? 'price-amber'
+                                        : 'text-secondary'
+                                    }
+                                  >
+                                    {item.oi_vol_ratio !== null && item.oi_vol_ratio !== undefined
+                                      ? `${item.oi_vol_ratio.toFixed(2)}x`
+                                      : '-'}
+                                  </span>
+                                </div>
+                              );
+
+                            case 'sum_30d':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
+                                  <span
+                                    className={
+                                      (item.sum_30d_pct ?? 0) > 0
+                                        ? 'price-up'
+                                        : (item.sum_30d_pct ?? 0) < 0
+                                        ? 'price-down'
+                                        : ''
+                                    }
+                                  >
+                                    {formatFundingPct(item.sum_30d_pct, 3)}
+                                  </span>
+                                </div>
+                              );
+
+                            case 'sum_180d':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
+                                  <span
+                                    className={
+                                      (item.sum_180d_pct ?? 0) > 0
+                                        ? 'price-up'
+                                        : (item.sum_180d_pct ?? 0) < 0
+                                        ? 'price-down'
+                                        : ''
+                                    }
+                                  >
+                                    {formatFundingPct(item.sum_180d_pct, 2)}
+                                  </span>
+                                </div>
+                              );
+
+                            case 'sum_1y':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
+                                  <span
+                                    className={
+                                      (item.sum_1y_pct ?? 0) > 0
+                                        ? 'price-up'
+                                        : (item.sum_1y_pct ?? 0) < 0
+                                        ? 'price-down'
+                                        : ''
+                                    }
+                                  >
+                                    {formatFundingPct(item.sum_1y_pct, 2)}
+                                  </span>
+                                </div>
+                              );
+
+                            case 'sum_total':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono font-semibold">
+                                  <span
+                                    className={
+                                      (item.sum_total_pct ?? 0) > 0
+                                        ? 'price-up'
+                                        : (item.sum_total_pct ?? 0) < 0
+                                        ? 'price-down'
+                                        : ''
+                                    }
+                                  >
+                                    {formatFundingPct(item.sum_total_pct, 2)}
+                                  </span>
+                                </div>
+                              );
+
+                            case 'avg_30d':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono">
+                                  <span>{formatFundingPct(item.avg_30d_pct, 5)}</span>
+                                </div>
+                              );
+
+                            case 'avg_180d':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono">
+                                  <span>{formatFundingPct(item.avg_180d_pct, 5)}</span>
+                                </div>
+                              );
+
+                            case 'avg_1y':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono">
+                                  <span>{formatFundingPct(item.avg_1y_pct, 5)}</span>
+                                </div>
+                              );
+
+                            case 'avg_total':
+                              return (
+                                <div key={col.id} className="screener-td text-right font-mono">
+                                  <span>{formatFundingPct(item.avg_total_pct, 5)}</span>
+                                </div>
+                              );
+
+                            case 'status':
+                              return (
+                                <div key={col.id} className="screener-td td-status">
+                                  {isNeutral ? (
+                                    <span className="status-tag tag-neutral">
+                                      ⚪ Neutro
+                                    </span>
+                                  ) : isBull ? (
+                                    <span className="status-tag tag-bull">
+                                      🟢 Longs pagan (Carry)
+                                    </span>
+                                  ) : (
+                                    <span className="status-tag tag-bear">
+                                      🔴 Shorts pagan
+                                    </span>
+                                  )}
+                                </div>
+                              );
+
+                            case 'actions':
+                              return (
+                                <div key={col.id} className="screener-td td-actions text-right">
+                                  <button
+                                    className="table-action-btn"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleAddToCompare(item.symbol);
+                                    }}
+                                    title={`Superponer ${item.symbol} en el Comparador`}
+                                  >
+                                    <Plus size={13} />
+                                    <span>Comparar</span>
+                                  </button>
+
+                                  <button
+                                    className="table-action-btn primary"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleOpenChart(item.symbol);
+                                    }}
+                                    title={`Abrir gráfico de velas de ${item.symbol}`}
+                                  >
+                                    <CandlestickChart size={13} />
+                                    <span>Gráfico</span>
+                                  </button>
+                                </div>
+                              );
+
+                            default:
+                              return null;
+                          }
+                        })}
                       </div>
                     );
                   })
@@ -601,6 +895,15 @@ export const FundingScanner: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Column Settings Modal */}
+      <ColumnSettingsModal
+        isOpen={isColumnModalOpen}
+        onClose={() => setIsColumnModalOpen(false)}
+        visibleColumns={visibleColumns}
+        onToggleColumn={toggleColumn}
+        onSetVisibleColumns={updateVisibleColumns}
+      />
     </div>
   );
 };

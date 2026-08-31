@@ -37,11 +37,22 @@ export function formatAprPct(apr: number | undefined | null, decimals: number = 
  * Formats volume numbers in compact format (K, M, B).
  */
 export function formatCompactVolume(vol: number | undefined | null): string {
-  if (!vol || isNaN(vol)) return '0';
+  if (vol === undefined || vol === null || isNaN(vol)) return '0';
   if (vol >= 1_000_000_000) return `${(vol / 1_000_000_000).toFixed(2)}B`;
   if (vol >= 1_000_000) return `${(vol / 1_000_000).toFixed(2)}M`;
   if (vol >= 1_000) return `${(vol / 1_000).toFixed(2)}K`;
   return vol.toFixed(2);
+}
+
+/**
+ * Formats USD dollar amounts in compact format ($1.25M, $350K).
+ */
+export function formatUsdCompact(val: number | undefined | null): string {
+  if (val === undefined || val === null || isNaN(val)) return '-';
+  if (val >= 1_000_000_000) return `$${(val / 1_000_000_000).toFixed(2)}B`;
+  if (val >= 1_000_000) return `$${(val / 1_000_000).toFixed(2)}M`;
+  if (val >= 1_000) return `$${(val / 1_000).toFixed(1)}K`;
+  return `$${val.toFixed(2)}`;
 }
 
 /**

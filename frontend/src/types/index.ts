@@ -54,12 +54,38 @@ export interface FundingRateSummaryItem {
   symbol: string;
   category: string;
   symbol_type?: string;
+
+  // Market live ticker metrics
+  last_price?: number;
+  price_24h_pct?: number;
+  turnover_24h?: number; // 24h Volume in USDT
+  volume_24h?: number; // 24h Volume in Base Coin
+  open_interest?: number; // Contracts
+  open_interest_value?: number; // OI in USDT
+  oi_vol_ratio?: number; // Ratio OI / 24h Turnover
+
+  // Live estimated rate
   live_funding_rate?: number;
   live_funding_rate_pct?: number;
   live_annualized_apr_pct?: number;
+
+  // Settled 8h rate
   settled_funding_rate?: number;
   settled_funding_rate_pct?: number;
   settled_annualized_apr_pct?: number;
+
+  // Historical aggregations from database
+  sum_30d_pct?: number;
+  sum_180d_pct?: number;
+  sum_1y_pct?: number;
+  sum_total_pct?: number;
+  avg_30d_pct?: number;
+  avg_180d_pct?: number;
+  avg_1y_pct?: number;
+  avg_total_pct?: number;
+  history_count?: number;
+
+  // Compatibility fields
   latest_funding_rate: number;
   latest_funding_rate_pct: number;
   annualized_apr_pct: number;
@@ -93,3 +119,24 @@ export interface CompareSeriesItem {
 }
 
 export type ActiveTabMode = 'chart' | 'compare' | 'scanner';
+
+export type ScreenerColumnId =
+  | 'symbol'
+  | 'last_price'
+  | 'price_24h_pct'
+  | 'live_rate'
+  | 'settled_rate'
+  | 'turnover_24h'
+  | 'volume_24h'
+  | 'open_interest_value'
+  | 'oi_vol_ratio'
+  | 'sum_30d'
+  | 'sum_180d'
+  | 'sum_1y'
+  | 'sum_total'
+  | 'avg_30d'
+  | 'avg_180d'
+  | 'avg_1y'
+  | 'avg_total'
+  | 'status'
+  | 'actions';

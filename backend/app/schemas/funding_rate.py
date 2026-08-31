@@ -23,14 +23,37 @@ class FundingRateSummaryItem(BaseModel):
     symbol: str
     category: str
     symbol_type: str | None = None
+
+    # Live market ticker fields from Bybit
+    last_price: float | None = None
+    price_24h_pct: float | None = None
+    turnover_24h: float | None = None  # 24h Volume in USDT
+    volume_24h: float | None = None  # 24h Volume in Base Coin
+    open_interest: float | None = None  # Contracts
+    open_interest_value: float | None = None  # OI in USDT
+    oi_vol_ratio: float | None = None  # Ratio OI / 24h Turnover
+
     # Live estimated current rate from Bybit
     live_funding_rate: float
     live_funding_rate_pct: float
     live_annualized_apr_pct: float
+
     # Historical settled rate from last 8h cycle
     settled_funding_rate: float | None = None
     settled_funding_rate_pct: float | None = None
     settled_annualized_apr_pct: float | None = None
+
+    # Real historical cumulative sums and averages from PostgreSQL
+    sum_30d_pct: float | None = None
+    sum_180d_pct: float | None = None
+    sum_1y_pct: float | None = None
+    sum_total_pct: float | None = None
+    avg_30d_pct: float | None = None
+    avg_180d_pct: float | None = None
+    avg_1y_pct: float | None = None
+    avg_total_pct: float | None = None
+    history_count: int | None = None
+
     # Legacy compatibility fields
     latest_funding_rate: float
     latest_funding_rate_pct: float
