@@ -74,20 +74,155 @@ const DEFAULT_COMPARE_LIST: CompareItemState[] = [
 const MarketContext = createContext<MarketContextType | null>(null);
 
 export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Active Asset & Navigation
-  const [activeSymbol, setActiveSymbolState] = useState<string>('BTCUSDT');
-  const [category] = useState<BybitCategory>('linear');
-  const [timeframe, setTimeframe] = useState<Timeframe>('1');
-  const [activeTab, setActiveTab] = useState<ActiveTabMode>('chart');
+  // 1. Active Asset & Navigation with F5 Persistence
+  const [activeSymbol, setActiveSymbolState] = useState<string>(() => {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const fromUrl = urlParams.get('symbol');
+      if (fromUrl) return fromUrl.toUpperCase();
+      const saved = localStorage.getItem('market_active_symbol');
+      if (saved) return saved.toUpperCase();
+    } catch (e) {}
+    return 'BTCUSDT';
+  });
 
-  // UI Panels
-  const [showSubChart, setShowSubChart] = useState<boolean>(true);
-  const [subChartHeight, setSubChartHeight] = useState<number>(190);
-  const [showWatchlist, setShowWatchlist] = useState<boolean>(true);
+  const [category] = useState<BybitCategory>('linear');
+
+  const [timeframe, setTimeframeState] = useState<Timeframe>(() => {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const fromUrl = urlParams.get('tf') as Timeframe;
+      if (fromUrl) return fromUrl;
+      const saved = localStorage.getItem('market_timeframe') as Timeframe;
+      if (saved) return saved;
+    } catch (e) {}
+    return '60';
+  });
+
+  const [activeTab, setActiveTabState] = useState<ActiveTabMode>(() => {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const fromUrl = urlParams.get('tab') as ActiveTabMode;
+      if (fromUrl && ['chart', 'compare', 'scanner'].includes(fromUrl)) return fromUrl;
+      const saved = localStorage.getItem('market_active_tab') as ActiveTabMode;
+      if (saved && ['chart', 'compare', 'scanner'].includes(saved)) return saved;
+    } catch (e) {}
+    return 'chart';
+  });
+
+  // 2. UI Panels with F5 Persistence
+  const [showSubChart, setShowSubChartState] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('market_show_subchart');
+      if (saved !== null) return saved === 'true';
+    } catch (e) {}
+    return true;
+  });
+
+  const [subChartHeight, setSubChartHeightState] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('market_subchart_height');
+      if (saved) return parseInt(saved, 10) || 190;
+    } catch (e) {}
+    return 190;
+  });
+
+  const [showWatchlist, setShowWatchlistState] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('market_show_watchlist');
+      if (saved !== null) return saved === 'true';
+    } catch (e) {}
+    return true;
+  });
+
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
 
+  // Sync state to URL and localStorage
+  const syncToStorageAndUrl = useCallback(
+    (sym: string, tab: ActiveTabMode, tf: Timeframe) => {
+      try {
+        localStorage.setItem('market_active_symbol', sym);
+        localStorage.setItem('market_active_tab', tab);
+        localStorage.setItem('market_timeframe', tf);
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', tab);
+        url.searchParams.set('symbol', sym);
+        url.searchParams.set('tf', tf);
+        window.history.replaceState({}, '', url.toString());
+      } catch (e) {}
+    },
+    []
+  );
+
+  const setActiveSymbol = useCallback(
+    (symbol: string) => {
+      const sym = symbol.toUpperCase();
+      setActiveSymbolState(sym);
+      setFocusedSymbol(sym);
+      setSoloSymbol(null);
+
+      let nextTab = activeTab;
+      if (activeTab === 'compare') {
+        const singleList: CompareItemState[] = [
+          { symbol: sym, color: OVERLAY_LINE_COLORS[0], visible: true },
+        ];
+        persistCompareItems(singleList);
+      } else if (activeTab === 'scanner') {
+        nextTab = 'chart';
+        setActiveTabState('chart');
+      }
+
+      syncToStorageAndUrl(sym, nextTab, timeframe);
+    },
+    [activeTab, timeframe, syncToStorageAndUrl]
+  );
+
+  const setActiveTab = useCallback(
+    (tab: ActiveTabMode) => {
+      setActiveTabState(tab);
+      syncToStorageAndUrl(activeSymbol, tab, timeframe);
+    },
+    [activeSymbol, timeframe, syncToStorageAndUrl]
+  );
+
+  const setTimeframe = useCallback(
+    (tf: Timeframe) => {
+      setTimeframeState(tf);
+      syncToStorageAndUrl(activeSymbol, activeTab, tf);
+    },
+    [activeSymbol, activeTab, syncToStorageAndUrl]
+  );
+
+  const setShowSubChart: React.Dispatch<React.SetStateAction<boolean>> = useCallback((val) => {
+    setShowSubChartState((prev) => {
+      const next = typeof val === 'function' ? val(prev) : val;
+      try {
+        localStorage.setItem('market_show_subchart', String(next));
+      } catch (e) {}
+      return next;
+    });
+  }, []);
+
+  const setSubChartHeight = useCallback((height: number) => {
+    setSubChartHeightState(height);
+    try {
+      localStorage.setItem('market_subchart_height', String(height));
+    } catch (e) {}
+  }, []);
+
+  const setShowWatchlist: React.Dispatch<React.SetStateAction<boolean>> = useCallback((val) => {
+    setShowWatchlistState((prev) => {
+      const next = typeof val === 'function' ? val(prev) : val;
+      try {
+        localStorage.setItem('market_show_watchlist', String(next));
+      } catch (e) {}
+      return next;
+    });
+  }, []);
+
   // Focused & Solo Symbol in Comparison View
-  const [focusedSymbol, setFocusedSymbol] = useState<string | null>(null);
+  const [focusedSymbol, setFocusedSymbol] = useState<string | null>(activeSymbol);
   const [soloSymbol, setSoloSymbol] = useState<string | null>(null);
   const prevVisibilityStateRef = useRef<Map<string, boolean> | null>(null);
 
@@ -152,29 +287,14 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     };
   }, [activeSymbol]);
 
-  // Unified symbol selection handler (Click = View single symbol exclusively)
-  const setActiveSymbol = useCallback(
-    (symbol: string) => {
-      const sym = symbol.toUpperCase();
-      setActiveSymbolState(sym);
-      setFocusedSymbol(sym);
-      setSoloSymbol(null);
+  const toggleSubChart = useCallback(() => {
+    setShowSubChart((prev) => !prev);
+  }, [setShowSubChart]);
 
-      if (activeTab === 'compare') {
-        // When clicking a symbol, show ONLY this single symbol (clean replace)
-        const singleList: CompareItemState[] = [
-          { symbol: sym, color: OVERLAY_LINE_COLORS[0], visible: true },
-        ];
-        persistCompareItems(singleList);
-      } else if (activeTab === 'scanner') {
-        setActiveTab('chart');
-      }
-    },
-    [activeTab]
-  );
+  const toggleWatchlist = useCallback(() => {
+    setShowWatchlist((prev) => !prev);
+  }, [setShowWatchlist]);
 
-  const toggleSubChart = useCallback(() => setShowSubChart((prev) => !prev), []);
-  const toggleWatchlist = useCallback(() => setShowWatchlist((prev) => !prev), []);
   const openSearch = useCallback(() => setIsSearchOpen(true), []);
   const closeSearch = useCallback(() => setIsSearchOpen(false), []);
 
@@ -217,7 +337,6 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       const sym = symbol.toUpperCase();
 
       if (soloSymbol === sym) {
-        // Restore previous visibility state
         if (prevVisibilityStateRef.current) {
           const restored = compareItems.map((item) => ({
             ...item,
@@ -229,12 +348,10 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         }
         setSoloSymbol(null);
       } else {
-        // Save current visibility state
         const currentVisMap = new Map<string, boolean>();
         compareItems.forEach((i) => currentVisMap.set(i.symbol, i.visible));
         prevVisibilityStateRef.current = currentVisMap;
 
-        // Solo this symbol
         const soloed = compareItems.map((item) => ({
           ...item,
           visible: item.symbol === sym,
@@ -323,7 +440,6 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         }
       });
 
-      // Take top 15 symbols for optimal performance
       const selected = filtered.slice(0, 15).map((inst, index) => ({
         symbol: inst.symbol,
         color: OVERLAY_LINE_COLORS[index % OVERLAY_LINE_COLORS.length],
@@ -397,7 +513,10 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       setActiveSymbol,
       setTimeframe,
       setActiveTab,
+      setShowSubChart,
       toggleSubChart,
+      setSubChartHeight,
+      setShowWatchlist,
       toggleWatchlist,
       openSearch,
       closeSearch,

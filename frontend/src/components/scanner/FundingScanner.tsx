@@ -59,12 +59,54 @@ export const FundingScanner: React.FC = () => {
 
   const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
 
-  // Filters & Sorting state
-  const [categoryFilter, setCategoryFilter] = useState<AssetCategoryFilter>('all');
-  const [strategyFilter, setStrategyFilter] = useState<StrategyFilter>('all');
+  // Filters & Sorting state with F5 Persistence
+  const [categoryFilter, setCategoryFilterState] = useState<AssetCategoryFilter>(() => {
+    try {
+      const saved = localStorage.getItem('market_scanner_cat_filter') as AssetCategoryFilter;
+      if (saved) return saved;
+    } catch (e) {}
+    return 'all';
+  });
+
+  const [strategyFilter, setStrategyFilterState] = useState<StrategyFilter>(() => {
+    try {
+      const saved = localStorage.getItem('market_scanner_strat_filter') as StrategyFilter;
+      if (saved) return saved;
+    } catch (e) {}
+    return 'all';
+  });
+
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortColumn, setSortColumn] = useState<ScreenerColumnId>('live_rate');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+
+  const [sortColumn, setSortColumnState] = useState<ScreenerColumnId>(() => {
+    try {
+      const saved = localStorage.getItem('market_scanner_sort_col') as ScreenerColumnId;
+      if (saved) return saved;
+    } catch (e) {}
+    return 'live_rate';
+  });
+
+  const [sortDirection, setSortDirectionState] = useState<SortDirection>(() => {
+    try {
+      const saved = localStorage.getItem('market_scanner_sort_dir') as SortDirection;
+      if (saved) return saved;
+    } catch (e) {}
+    return 'desc';
+  });
+
+  const setCategoryFilter = (cat: AssetCategoryFilter) => {
+    setCategoryFilterState(cat);
+    try {
+      localStorage.setItem('market_scanner_cat_filter', cat);
+    } catch (e) {}
+  };
+
+  const setStrategyFilter = (strat: StrategyFilter) => {
+    setStrategyFilterState(strat);
+    try {
+      localStorage.setItem('market_scanner_strat_filter', strat);
+    } catch (e) {}
+  };
 
   const updateVisibleColumns = (newCols: ScreenerColumnId[]) => {
     setVisibleColumns(newCols);
@@ -294,10 +336,18 @@ export const FundingScanner: React.FC = () => {
 
   const handleSort = (col: ScreenerColumnId) => {
     if (sortColumn === col) {
-      setSortDirection((prev) => (prev === 'desc' ? 'asc' : 'desc'));
+      const nextDir = sortDirection === 'desc' ? 'asc' : 'desc';
+      setSortDirectionState(nextDir);
+      try {
+        localStorage.setItem('market_scanner_sort_dir', nextDir);
+      } catch (e) {}
     } else {
-      setSortColumn(col);
-      setSortDirection('desc');
+      setSortColumnState(col);
+      setSortDirectionState('desc');
+      try {
+        localStorage.setItem('market_scanner_sort_col', col);
+        localStorage.setItem('market_scanner_sort_dir', 'desc');
+      } catch (e) {}
     }
   };
 

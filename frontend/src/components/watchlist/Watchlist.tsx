@@ -16,8 +16,21 @@ export const Watchlist: React.FC = () => {
     addCompareSymbol,
   } = useMarket();
 
-  const [filterType, setFilterType] = useState<AssetCategoryFilter>('all');
+  const [filterType, setFilterTypeState] = useState<AssetCategoryFilter>(() => {
+    try {
+      const saved = localStorage.getItem('market_watchlist_filter') as AssetCategoryFilter;
+      if (saved) return saved;
+    } catch (e) {}
+    return 'all';
+  });
   const [searchQuery, setSearchQuery] = useState('');
+
+  const setFilterType = (filter: AssetCategoryFilter) => {
+    setFilterTypeState(filter);
+    try {
+      localStorage.setItem('market_watchlist_filter', filter);
+    } catch (e) {}
+  };
 
   const filtered = filterInstruments(searchQuery, filterType);
 
