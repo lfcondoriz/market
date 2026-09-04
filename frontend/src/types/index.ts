@@ -40,6 +40,7 @@ export interface FundingRatePoint {
   time: number; // Unix timestamp in seconds
   timestamp_iso: string;
   value: number;
+  funding_rate?: number;
   funding_rate_percentage: number;
 }
 

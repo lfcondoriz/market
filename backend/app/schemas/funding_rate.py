@@ -7,6 +7,7 @@ class FundingRatePoint(BaseModel):
     time: int  # Unix timestamp in seconds (TradingView Lightweight Charts format)
     timestamp_iso: datetime
     value: float  # Funding rate value as float for chart rendering
+    funding_rate: float | None = None  # Optional alias/backward compatibility
     funding_rate_percentage: float  # Percentage format (value * 100)
 
     model_config = ConfigDict(from_attributes=True)

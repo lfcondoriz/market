@@ -75,6 +75,8 @@ def get_funding_rate_history(
             points.append(
                 FundingRatePoint(
                     time=int(r.funding_rate_timestamp.timestamp()),
+                    timestamp_iso=r.funding_rate_timestamp,
+                    value=val,
                     funding_rate=val,
                     funding_rate_percentage=round(val * 100, 6),
                 )
