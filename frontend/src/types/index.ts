@@ -154,3 +154,14 @@ export type ScreenerColumnId =
   | 'break_even_days'
   | 'status'
   | 'actions';
+
+export interface CustomWatchlist {
+  id: number;
+  name: string;
+  is_default: boolean;
+  color?: string | null;
+  created_at: string;
+  updated_at: string;
+  symbols: string[];
+  count: number;
+}

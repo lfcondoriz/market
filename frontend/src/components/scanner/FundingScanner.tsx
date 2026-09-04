@@ -14,6 +14,10 @@ import {
   ArrowDown,
   X,
   Sliders,
+  Globe,
+  Star,
+  Folder,
+  FolderPlus,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { fetchMarketSummary } from '../../services/api';
@@ -31,13 +35,21 @@ import {
   DEFAULT_VISIBLE_COLUMNS,
 } from '../../constants/screenerColumns';
 import { ColumnSettingsModal } from './ColumnSettingsModal';
+import { AddToListModal } from '../watchlist/AddToListModal';
 import type { MarketSummaryResponse, ScreenerColumnId } from '../../types';
 
 type StrategyFilter = 'all' | 'high_positive' | 'negative' | 'neutral';
 type SortDirection = 'asc' | 'desc';
 
 export const FundingScanner: React.FC = () => {
-  const { setActiveSymbol, addCompareSymbol, setActiveTab } = useMarket();
+  const {
+    setActiveSymbol,
+    addCompareSymbol,
+    setActiveTab,
+    customWatchlists,
+    isFavorite,
+    toggleFavorite,
+  } = useMarket();
 
   const [summary, setSummary] = useState<MarketSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -108,6 +120,23 @@ export const FundingScanner: React.FC = () => {
     } catch (e) {}
   };
 
+  const [selectedWatchlistFilter, setSelectedWatchlistFilterState] = useState<string>(() => {
+    try {
+      return localStorage.getItem('market_scanner_wl_filter') || 'all';
+    } catch (e) {
+      return 'all';
+    }
+  });
+
+  const [addToListSymbol, setAddToListSymbol] = useState<string | null>(null);
+
+  const setSelectedWatchlistFilter = (wlId: string) => {
+    setSelectedWatchlistFilterState(wlId);
+    try {
+      localStorage.setItem('market_scanner_wl_filter', wlId);
+    } catch (e) {}
+  };
+
   const updateVisibleColumns = (newCols: ScreenerColumnId[]) => {
     setVisibleColumns(newCols);
     try {
@@ -142,14 +171,28 @@ export const FundingScanner: React.FC = () => {
     loadData();
   }, []);
 
-  // Filter items based on category and search
+  // Filter items based on category, watchlist, and search
   const filteredBaseItems = useMemo(() => {
     if (!summary?.items) return [];
 
     const q = searchQuery.toLowerCase().trim();
 
+    // Custom watchlist filter check
+    const targetWl =
+      selectedWatchlistFilter === 'all'
+        ? null
+        : customWatchlists.find((w) => w.id === parseInt(selectedWatchlistFilter, 10));
+    const targetSymSet = targetWl
+      ? new Set(targetWl.symbols.map((s) => s.toUpperCase()))
+      : null;
+
     return summary.items.filter((item) => {
-      // 1. Category Filter
+      // 1. Custom Watchlist Filter
+      if (targetSymSet && !targetSymSet.has(item.symbol.toUpperCase())) {
+        return false;
+      }
+
+      // 2. Category Filter
       const symType = item.symbol_type?.toLowerCase() || '';
       if (categoryFilter === 'crypto') {
         if (symType && symType !== 'uncategorized' && symType !== 'innovation') return false;
@@ -161,14 +204,14 @@ export const FundingScanner: React.FC = () => {
         if (symType !== 'commodity') return false;
       }
 
-      // 2. Search Query
+      // 3. Search Query
       if (q && !item.symbol.toLowerCase().includes(q)) {
         return false;
       }
 
       return true;
     });
-  }, [summary, categoryFilter, searchQuery]);
+  }, [summary, categoryFilter, searchQuery, selectedWatchlistFilter, customWatchlists]);
 
   // Connect WebSocket for active visible symbols (top 50)
   const symbolsToSubscribe = useMemo(
@@ -532,6 +575,42 @@ export const FundingScanner: React.FC = () => {
 
         {/* Filter Controls Toolbar */}
         <div className="scanner-toolbar">
+          {/* Custom Watchlist Filter Group */}
+          {customWatchlists.length > 0 && (
+            <div className="scanner-filter-group watchlist-filter-group">
+              <button
+                className={`chip-btn ${selectedWatchlistFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setSelectedWatchlistFilter('all')}
+                title="Mostrar catálogo completo de Bybit"
+              >
+                <Globe size={13} />
+                <span>Todos</span>
+              </button>
+
+              {customWatchlists.map((wl) => (
+                <button
+                  key={wl.id}
+                  className={`chip-btn ${selectedWatchlistFilter === String(wl.id) ? 'active' : ''}`}
+                  onClick={() => setSelectedWatchlistFilter(String(wl.id))}
+                  title={`Filtrar solo activos de la lista ${wl.name}`}
+                >
+                  {wl.is_default ? (
+                    <Star
+                      size={13}
+                      color="#F59E0B"
+                      fill={selectedWatchlistFilter === String(wl.id) ? '#F59E0B' : 'none'}
+                    />
+                  ) : (
+                    <Folder size={13} color="var(--accent-cyan)" />
+                  )}
+                  <span>
+                    {wl.name} ({wl.count})
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Category Filter Chips */}
           <div className="scanner-filter-group">
             {CATEGORY_FILTERS.map((cat) => (
@@ -705,22 +784,52 @@ export const FundingScanner: React.FC = () => {
 
                           {activeColumnsList.map((col) => {
                             switch (col.id) {
-                              case 'symbol':
+                              case 'symbol': {
+                                const isFav = isFavorite(item.symbol);
                                 return (
                                   <div
                                     key={col.id}
                                     className="screener-td td-sym sticky-sym"
                                   >
-                                    <span className="sym-title">{item.symbol}</span>
-                                    {item.symbol_type && (
-                                      <span
-                                        className={`badge-type-label ${item.symbol_type.toLowerCase()}`}
-                                      >
-                                        {item.symbol_type}
-                                      </span>
-                                    )}
+                                    <button
+                                      className={`watchlist-star-btn ${isFav ? 'is-fav' : ''}`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleFavorite(item.symbol);
+                                      }}
+                                      title={isFav ? 'Quitar de Favoritos' : 'Agregar a Favoritos'}
+                                    >
+                                      <Star
+                                        size={13}
+                                        color={isFav ? '#F59E0B' : 'var(--text-muted)'}
+                                        fill={isFav ? '#F59E0B' : 'none'}
+                                      />
+                                    </button>
+
+                                    <div className="sym-title-wrap">
+                                      <span className="sym-title">{item.symbol}</span>
+                                      {item.symbol_type && (
+                                        <span
+                                          className={`badge-type-label ${item.symbol_type.toLowerCase()}`}
+                                        >
+                                          {item.symbol_type}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <button
+                                      className="icon-btn list-assign-btn-row"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setAddToListSymbol(item.symbol);
+                                      }}
+                                      title={`Asignar ${item.symbol} a listas personalizadas`}
+                                    >
+                                      <FolderPlus size={12} />
+                                    </button>
                                   </div>
                                 );
+                              }
 
                               case 'last_price':
                                 return (
@@ -1198,6 +1307,13 @@ export const FundingScanner: React.FC = () => {
         visibleColumns={visibleColumns}
         onToggleColumn={toggleColumn}
         onSetVisibleColumns={updateVisibleColumns}
+      />
+
+      {/* Add Symbol to Watchlist Modal */}
+      <AddToListModal
+        symbol={addToListSymbol}
+        isOpen={!!addToListSymbol}
+        onClose={() => setAddToListSymbol(null)}
       />
     </div>
   );

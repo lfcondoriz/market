@@ -1,5 +1,6 @@
 import type {
   BybitCategory,
+  CustomWatchlist,
   FundingRateHistoryResponse,
   InstrumentItem,
   KlineResponse,
@@ -86,6 +87,109 @@ export async function fetchMarketSummary(
   const res = await fetch(`${API_BASE_URL}/funding-rates/summary?${params.toString()}`);
   if (!res.ok) {
     throw new Error(`Error fetching market summary: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
+// ---------------------------------------------------------------------------
+// Watchlist Management API
+// ---------------------------------------------------------------------------
+
+export async function fetchWatchlists(): Promise<CustomWatchlist[]> {
+  const res = await fetch(`${API_BASE_URL}/watchlists`);
+  if (!res.ok) {
+    throw new Error(`Error al obtener listas: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
+export async function createWatchlist(
+  name: string,
+  symbols: string[] = [],
+  color?: string
+): Promise<CustomWatchlist> {
+  const res = await fetch(`${API_BASE_URL}/watchlists`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, symbols, color }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Error al crear lista');
+  }
+  return await res.json();
+}
+
+export async function updateWatchlist(
+  id: number,
+  name?: string,
+  color?: string
+): Promise<CustomWatchlist> {
+  const res = await fetch(`${API_BASE_URL}/watchlists/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, color }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Error al actualizar lista');
+  }
+  return await res.json();
+}
+
+export async function deleteWatchlist(id: number): Promise<{ success: boolean }> {
+  const res = await fetch(`${API_BASE_URL}/watchlists/${id}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Error al eliminar lista');
+  }
+  return await res.json();
+}
+
+export async function addSymbolToWatchlist(
+  id: number,
+  symbol: string
+): Promise<CustomWatchlist> {
+  const res = await fetch(`${API_BASE_URL}/watchlists/${id}/symbols`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ symbol }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Error al agregar símbolo');
+  }
+  return await res.json();
+}
+
+export async function addSymbolsBatchToWatchlist(
+  id: number,
+  symbols: string[]
+): Promise<CustomWatchlist> {
+  const res = await fetch(`${API_BASE_URL}/watchlists/${id}/symbols/batch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ symbols }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Error al agregar símbolos en lote');
+  }
+  return await res.json();
+}
+
+export async function removeSymbolFromWatchlist(
+  id: number,
+  symbol: string
+): Promise<CustomWatchlist> {
+  const res = await fetch(`${API_BASE_URL}/watchlists/${id}/symbols/${symbol}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Error al quitar símbolo');
   }
   return await res.json();
 }

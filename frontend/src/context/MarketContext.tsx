@@ -8,13 +8,24 @@ import React, {
   useRef,
   type ReactNode,
 } from 'react';
-import { fetchInstruments, fetchInstrumentDetail } from '../services/api';
+import {
+  fetchInstruments,
+  fetchInstrumentDetail,
+  fetchWatchlists,
+  createWatchlist as apiCreateWatchlist,
+  updateWatchlist as apiUpdateWatchlist,
+  deleteWatchlist as apiDeleteWatchlist,
+  addSymbolToWatchlist as apiAddSymbol,
+  addSymbolsBatchToWatchlist as apiAddSymbolsBatch,
+  removeSymbolFromWatchlist as apiRemoveSymbol,
+} from '../services/api';
 import { OVERLAY_LINE_COLORS } from '../constants/theme';
 import type { AssetCategoryFilter } from '../constants/categories';
 import type {
   ActiveTabMode,
   BybitCategory,
   CompareItemState,
+  CustomWatchlist,
   InstrumentItem,
   Timeframe,
 } from '../types';
@@ -28,6 +39,21 @@ interface MarketContextType {
   activeInstrument: InstrumentItem | null;
   instruments: InstrumentItem[];
   loadingInstruments: boolean;
+
+  // Custom Watchlists (Database Backed)
+  customWatchlists: CustomWatchlist[];
+  activeWatchlistId: string; // 'all' or watchlist ID as string
+  loadingWatchlists: boolean;
+  setActiveWatchlistId: (id: string) => void;
+  createCustomWatchlist: (name: string, symbols?: string[], color?: string) => Promise<CustomWatchlist>;
+  updateCustomWatchlist: (id: number, name?: string, color?: string) => Promise<CustomWatchlist>;
+  deleteCustomWatchlist: (id: number) => Promise<void>;
+  addSymbolToCustomWatchlist: (id: number, symbol: string) => Promise<void>;
+  addSymbolsBatchToCustomWatchlist: (id: number, symbols: string[]) => Promise<void>;
+  removeSymbolFromCustomWatchlist: (id: number, symbol: string) => Promise<void>;
+  toggleFavorite: (symbol: string) => Promise<void>;
+  isFavorite: (symbol: string) => boolean;
+  refreshWatchlists: () => Promise<void>;
 
   // UI Panels
   showSubChart: boolean;
@@ -61,6 +87,7 @@ interface MarketContextType {
   toggleCompareVisibility: (symbol: string) => void;
   setAllCompareVisibility: (visible: boolean) => void;
   applyCategoryPreset: (category: 'crypto' | 'stock' | 'etf' | 'all') => void;
+  applySymbolsPreset: (symbols: string[]) => void;
   clearCompare: () => void;
 }
 
@@ -110,7 +137,136 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     return 'chart';
   });
 
-  // 2. UI Panels with F5 Persistence
+  // 2. Custom Watchlists (Database-backed) State
+  const [customWatchlists, setCustomWatchlists] = useState<CustomWatchlist[]>([]);
+  const [loadingWatchlists, setLoadingWatchlists] = useState<boolean>(true);
+
+  const [activeWatchlistId, setActiveWatchlistIdState] = useState<string>(() => {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const fromUrl = urlParams.get('list');
+      if (fromUrl) return fromUrl;
+      const saved = localStorage.getItem('market_active_watchlist_id');
+      if (saved) return saved;
+    } catch (e) {}
+    return 'all';
+  });
+
+  const setActiveWatchlistId = useCallback((id: string) => {
+    setActiveWatchlistIdState(id);
+    try {
+      localStorage.setItem('market_active_watchlist_id', id);
+      const url = new URL(window.location.href);
+      if (id === 'all') {
+        url.searchParams.delete('list');
+      } else {
+        url.searchParams.set('list', id);
+      }
+      window.history.replaceState({}, '', url.toString());
+    } catch (e) {}
+  }, []);
+
+  // Fetch watchlists from backend
+  const refreshWatchlists = useCallback(async () => {
+    try {
+      setLoadingWatchlists(true);
+      const lists = await fetchWatchlists();
+      setCustomWatchlists(lists);
+    } catch (err) {
+      console.error('Error loading custom watchlists:', err);
+    } finally {
+      setLoadingWatchlists(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshWatchlists();
+  }, [refreshWatchlists]);
+
+  // Watchlist Actions
+  const createCustomWatchlist = useCallback(
+    async (name: string, symbols: string[] = [], color?: string) => {
+      const created = await apiCreateWatchlist(name, symbols, color);
+      setCustomWatchlists((prev) => [...prev, created]);
+      return created;
+    },
+    []
+  );
+
+  const updateCustomWatchlist = useCallback(
+    async (id: number, name?: string, color?: string) => {
+      const updated = await apiUpdateWatchlist(id, name, color);
+      setCustomWatchlists((prev) => prev.map((w) => (w.id === id ? updated : w)));
+      return updated;
+    },
+    []
+  );
+
+  const deleteCustomWatchlist = useCallback(
+    async (id: number) => {
+      await apiDeleteWatchlist(id);
+      setCustomWatchlists((prev) => prev.filter((w) => w.id !== id));
+      if (activeWatchlistId === String(id)) {
+        setActiveWatchlistId('all');
+      }
+    },
+    [activeWatchlistId, setActiveWatchlistId]
+  );
+
+  const addSymbolToCustomWatchlist = useCallback(
+    async (id: number, symbol: string) => {
+      const updated = await apiAddSymbol(id, symbol);
+      setCustomWatchlists((prev) => prev.map((w) => (w.id === id ? updated : w)));
+    },
+    []
+  );
+
+  const addSymbolsBatchToCustomWatchlist = useCallback(
+    async (id: number, symbols: string[]) => {
+      const updated = await apiAddSymbolsBatch(id, symbols);
+      setCustomWatchlists((prev) => prev.map((w) => (w.id === id ? updated : w)));
+    },
+    []
+  );
+
+  const removeSymbolFromCustomWatchlist = useCallback(
+    async (id: number, symbol: string) => {
+      const updated = await apiRemoveSymbol(id, symbol);
+      setCustomWatchlists((prev) => prev.map((w) => (w.id === id ? updated : w)));
+    },
+    []
+  );
+
+  // Quick Favorite Helper
+  const defaultWatchlist = useMemo(
+    () => customWatchlists.find((w) => w.is_default),
+    [customWatchlists]
+  );
+
+  const isFavorite = useCallback(
+    (symbol: string): boolean => {
+      if (!defaultWatchlist) return false;
+      const s = symbol.toUpperCase();
+      return defaultWatchlist.symbols.some((sym) => sym.toUpperCase() === s);
+    },
+    [defaultWatchlist]
+  );
+
+  const toggleFavorite = useCallback(
+    async (symbol: string) => {
+      if (!defaultWatchlist) return;
+      const s = symbol.toUpperCase();
+      const isFav = defaultWatchlist.symbols.some((sym) => sym.toUpperCase() === s);
+      if (isFav) {
+        await removeSymbolFromCustomWatchlist(defaultWatchlist.id, s);
+      } else {
+        await addSymbolToCustomWatchlist(defaultWatchlist.id, s);
+      }
+    },
+    [defaultWatchlist, addSymbolToCustomWatchlist, removeSymbolFromCustomWatchlist]
+  );
+
+  // 3. UI Panels with F5 Persistence
   const [showSubChart, setShowSubChartState] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('market_show_subchart');
@@ -298,12 +454,43 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const openSearch = useCallback(() => setIsSearchOpen(true), []);
   const closeSearch = useCallback(() => setIsSearchOpen(false), []);
 
-  // Filter Catalog Helper
+  // Filter Catalog Helper (Aware of active custom watchlist!)
   const filterInstruments = useCallback(
     (query: string, filterType: AssetCategoryFilter): InstrumentItem[] => {
       const q = query.toLowerCase().trim();
 
-      return instruments.filter((item) => {
+      // 1. Determine base pool of instruments
+      let baseList = instruments;
+      if (activeWatchlistId !== 'all') {
+        const targetId = parseInt(activeWatchlistId, 10);
+        const selectedWl = customWatchlists.find((w) => w.id === targetId);
+        if (selectedWl) {
+          const instMap = new Map<string, InstrumentItem>();
+          instruments.forEach((inst) => instMap.set(inst.symbol.toUpperCase(), inst));
+
+          baseList = [];
+          selectedWl.symbols.forEach((sym) => {
+            const upper = sym.toUpperCase();
+            const found = instMap.get(upper);
+            if (found) {
+              baseList.push(found);
+            } else {
+              // Synthetic minimal item if not in memory cache yet
+              baseList.push({
+                symbol: upper,
+                category: 'linear',
+                contract_type: 'LinearPerpetual',
+                status: 'Trading',
+                base_coin: upper.replace('USDT', ''),
+                quote_coin: 'USDT',
+              });
+            }
+          });
+        }
+      }
+
+      // 2. Apply query and category filters
+      return baseList.filter((item) => {
         const matchesQuery =
           !q ||
           item.symbol.toLowerCase().includes(q) ||
@@ -311,6 +498,9 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
           (item.display_name && item.display_name.toLowerCase().includes(q));
 
         if (!matchesQuery) return false;
+
+        // If inside a custom watchlist and filter is 'all', show everything in that watchlist
+        if (activeWatchlistId !== 'all' && filterType === 'all') return true;
 
         const symType = item.symbol_type?.toLowerCase() || '';
         switch (filterType) {
@@ -328,7 +518,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         }
       });
     },
-    [instruments]
+    [instruments, activeWatchlistId, customWatchlists]
   );
 
   // Solo Mode Toggle
@@ -452,6 +642,17 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     [instruments]
   );
 
+  const applySymbolsPreset = useCallback((symbols: string[]) => {
+    setSoloSymbol(null);
+    const selected = symbols.slice(0, 15).map((sym, index) => ({
+      symbol: sym.toUpperCase(),
+      color: OVERLAY_LINE_COLORS[index % OVERLAY_LINE_COLORS.length],
+      visible: true,
+    }));
+    persistCompareItems(selected);
+    setFocusedSymbol(selected.length > 0 ? selected[0].symbol : null);
+  }, []);
+
   const clearCompare = useCallback(() => {
     persistCompareItems([]);
     setFocusedSymbol(null);
@@ -467,6 +668,21 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       activeInstrument,
       instruments,
       loadingInstruments,
+
+      // Custom Watchlists
+      customWatchlists,
+      activeWatchlistId,
+      loadingWatchlists,
+      setActiveWatchlistId,
+      createCustomWatchlist,
+      updateCustomWatchlist,
+      deleteCustomWatchlist,
+      addSymbolToCustomWatchlist,
+      addSymbolsBatchToCustomWatchlist,
+      removeSymbolFromCustomWatchlist,
+      toggleFavorite,
+      isFavorite,
+      refreshWatchlists,
 
       showSubChart,
       subChartHeight,
@@ -496,6 +712,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       toggleCompareVisibility,
       setAllCompareVisibility,
       applyCategoryPreset,
+      applySymbolsPreset,
       clearCompare,
     }),
     [
@@ -506,6 +723,19 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       activeInstrument,
       instruments,
       loadingInstruments,
+      customWatchlists,
+      activeWatchlistId,
+      loadingWatchlists,
+      setActiveWatchlistId,
+      createCustomWatchlist,
+      updateCustomWatchlist,
+      deleteCustomWatchlist,
+      addSymbolToCustomWatchlist,
+      addSymbolsBatchToCustomWatchlist,
+      removeSymbolFromCustomWatchlist,
+      toggleFavorite,
+      isFavorite,
+      refreshWatchlists,
       showSubChart,
       subChartHeight,
       showWatchlist,
@@ -530,6 +760,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       toggleCompareVisibility,
       setAllCompareVisibility,
       applyCategoryPreset,
+      applySymbolsPreset,
       clearCompare,
     ]
   );

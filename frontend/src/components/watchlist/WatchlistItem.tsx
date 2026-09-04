@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Star, X, FolderPlus } from 'lucide-react';
+import { useMarket } from '../../context/MarketContext';
 import type { InstrumentItem } from '../../types';
 
 interface WatchlistItemProps {
@@ -7,6 +8,7 @@ interface WatchlistItemProps {
   isActive: boolean;
   onSelect: (symbol: string) => void;
   onAddToCompare?: (symbol: string) => void;
+  onOpenAddToList?: (symbol: string) => void;
 }
 
 export const WatchlistItem: React.FC<WatchlistItemProps> = ({
@@ -14,8 +16,19 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
   isActive,
   onSelect,
   onAddToCompare,
+  onOpenAddToList,
 }) => {
   const rowRef = useRef<HTMLDivElement>(null);
+  const {
+    isFavorite,
+    toggleFavorite,
+    activeWatchlistId,
+    removeSymbolFromCustomWatchlist,
+  } = useMarket();
+
+  const isFav = isFavorite(item.symbol);
+  const isCustomListActive = activeWatchlistId !== 'all';
+  const activeCustomWlId = isCustomListActive ? parseInt(activeWatchlistId, 10) : null;
 
   // Auto-scroll the active item into view when navigating with keyboard arrows
   useEffect(() => {
@@ -30,6 +43,13 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
     e.dataTransfer.effectAllowed = 'copyMove';
   };
 
+  const handleRemoveFromCurrentList = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (activeCustomWlId) {
+      removeSymbolFromCustomWatchlist(activeCustomWlId, item.symbol);
+    }
+  };
+
   return (
     <div
       ref={rowRef}
@@ -39,6 +59,22 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
       onDragStart={handleDragStart}
       title={`Arrastra ${item.symbol} hacia el gráfico o comparador`}
     >
+      {/* Star Favorite Button */}
+      <button
+        className={`watchlist-star-btn ${isFav ? 'is-fav' : ''}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          toggleFavorite(item.symbol);
+        }}
+        title={isFav ? 'Quitar de Favoritos' : 'Agregar a Favoritos'}
+      >
+        <Star
+          size={13}
+          color={isFav ? '#F59E0B' : 'var(--text-muted)'}
+          fill={isFav ? '#F59E0B' : 'none'}
+        />
+      </button>
+
       <div className="col-symbol">
         <span className="sym-name">{item.symbol}</span>
         <span className="sym-type">{item.display_name || item.base_coin}</span>
@@ -51,20 +87,44 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
       </div>
 
       <div className="col-change">
-        {onAddToCompare ? (
-          <button
-            className="watchlist-add-compare-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onAddToCompare(item.symbol);
-            }}
-            title={`Agregar ${item.symbol} al Comparador de Funding`}
-          >
-            <Plus size={12} />
-          </button>
-        ) : (
-          <span className="badge-tag badge-cat">{item.category}</span>
-        )}
+        {/* Action buttons on row */}
+        <div className="watchlist-item-actions">
+          {onOpenAddToList && (
+            <button
+              className="watchlist-action-mini-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenAddToList(item.symbol);
+              }}
+              title={`Asignar ${item.symbol} a listas personalizadas`}
+            >
+              <FolderPlus size={12} />
+            </button>
+          )}
+
+          {onAddToCompare && (
+            <button
+              className="watchlist-add-compare-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                onAddToCompare(item.symbol);
+              }}
+              title={`Agregar ${item.symbol} al Comparador de Funding`}
+            >
+              <Plus size={12} />
+            </button>
+          )}
+
+          {isCustomListActive && (
+            <button
+              className="watchlist-action-mini-btn danger"
+              onClick={handleRemoveFromCurrentList}
+              title={`Quitar ${item.symbol} de esta lista`}
+            >
+              <X size={12} />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

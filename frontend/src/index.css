@@ -595,12 +595,13 @@ html, body, #root {
 
 .watchlist-table-header {
   display: grid;
-  grid-template-columns: 1fr 70px 45px;
+  grid-template-columns: 20px 1fr 65px 55px;
   padding: 8px 12px;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
   border-bottom: 1px solid rgba(42, 46, 57, 0.4);
+  align-items: center;
 }
 
 .watchlist-list {
@@ -612,8 +613,8 @@ html, body, #root {
 
 .watchlist-row {
   display: grid;
-  grid-template-columns: 1fr 70px 45px;
-  padding: 8px 12px;
+  grid-template-columns: 20px 1fr 65px 55px;
+  padding: 7px 12px;
   border-bottom: 1px solid rgba(42, 46, 57, 0.25);
   cursor: grab;
   align-items: center;
@@ -2174,3 +2175,530 @@ html, body, #root {
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* ==========================================================================
+   Custom Watchlists & Multi-List Manager Styles
+   ========================================================================== */
+
+.watchlist-star-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: all 0.12s ease;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.watchlist-star-btn:hover {
+  transform: scale(1.18);
+  color: #F59E0B;
+}
+
+.watchlist-star-btn.is-fav {
+  color: #F59E0B;
+}
+
+.watchlist-item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.watchlist-action-mini-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.6;
+  transition: all 0.12s ease;
+}
+
+.watchlist-row:hover .watchlist-action-mini-btn {
+  opacity: 1;
+}
+
+.watchlist-action-mini-btn:hover {
+  color: var(--text-bright);
+  background-color: var(--bg-surface-hover);
+}
+
+.watchlist-action-mini-btn.danger:hover {
+  color: var(--bear-red);
+}
+
+/* Watchlist Selector Dropdown */
+.watchlist-dropdown-container {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.watchlist-selector-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--text-bright);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+  transition: all 0.12s ease;
+}
+
+.watchlist-selector-btn:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-surface-hover);
+}
+
+.watchlist-active-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.watchlist-active-count {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.dropdown-arrow {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+  color: var(--text-muted);
+}
+
+.dropdown-arrow.open {
+  transform: rotate(180deg);
+}
+
+.watchlist-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 260px;
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  z-index: 100;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: modalFadeIn 0.12s ease-out;
+}
+
+.dropdown-menu-header {
+  padding: 6px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.1s ease;
+}
+
+.dropdown-item:hover {
+  background-color: var(--bg-surface);
+  color: var(--text-bright);
+}
+
+.dropdown-item.active {
+  background-color: var(--bg-active-subtle);
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.dropdown-item-title {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dropdown-item-badge {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.dropdown-item.action {
+  color: var(--accent-blue);
+  font-weight: 500;
+}
+
+.dropdown-divider {
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin: 3px 0;
+}
+
+/* Modals: Add to List & Watchlist Manager */
+.add-to-list-modal,
+.watchlist-manager-modal {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  width: 100%;
+  max-width: 500px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  animation: modalFadeIn 0.15s ease-out;
+}
+
+.watchlist-manager-modal {
+  max-width: 620px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal-header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-subtle);
+  background-color: rgba(0, 0, 0, 0.15);
+}
+
+.modal-footer-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* List Assignment Grid */
+.lists-assignment-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.list-assign-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.list-assign-item:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+}
+
+.list-assign-item.assigned {
+  background-color: var(--bg-active-subtle);
+  border-color: rgba(41, 98, 255, 0.4);
+}
+
+.list-assign-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.list-icon-pill {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.list-assign-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.list-assign-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+.list-assign-count {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.assign-checkbox {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s ease;
+}
+
+.assign-checkbox.checked {
+  background-color: var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+
+/* Inline Create List */
+.create-list-inline-form,
+.create-list-form-row {
+  display: flex;
+  gap: 8px;
+}
+
+.create-list-input {
+  flex: 1;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  padding: 7px 12px;
+  color: var(--text-bright);
+  font-size: 12px;
+  outline: none;
+}
+
+.create-list-input:focus {
+  border-color: var(--accent-blue);
+}
+
+/* Manager Table */
+.manager-lists-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.manager-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+}
+
+.manager-lists-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.manager-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  gap: 10px;
+}
+
+.manager-list-col-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.manager-list-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-bright);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.default-pill {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #F59E0B;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+
+.manager-edit-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+
+.manager-edit-input {
+  background-color: var(--bg-root);
+  border: 1px solid var(--accent-blue);
+  border-radius: 3px;
+  padding: 3px 6px;
+  font-size: 12px;
+  color: var(--text-bright);
+  outline: none;
+  flex: 1;
+}
+
+.manager-list-col-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Paste Tickers */
+.paste-tickers-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+
+.paste-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-bright);
+}
+
+.paste-textarea {
+  width: 100%;
+  background-color: var(--bg-root);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-bright);
+  resize: vertical;
+  outline: none;
+}
+
+.paste-textarea:focus {
+  border-color: var(--accent-blue);
+}
+
+.paste-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.import-success-pill {
+  font-size: 11px;
+  color: var(--bull-green);
+  font-weight: 600;
+}
+
+.manager-backup-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.primary-btn {
+  background-color: var(--accent-blue) !important;
+  color: #ffffff !important;
+  border-color: var(--accent-blue) !important;
+}
+
+.primary-btn:hover {
+  background-color: #1e53e5 !important;
+}
+
+.list-assign-btn-row {
+  opacity: 0.4;
+  transition: opacity 0.12s ease;
+  margin-left: 4px;
+}
+
+.screener-row:hover .list-assign-btn-row {
+  opacity: 1;
+}
+
+.empty-custom-list-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+

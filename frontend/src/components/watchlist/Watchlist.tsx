@@ -1,9 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Bookmark, X } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Search,
+  X,
+  ChevronDown,
+  Globe,
+  Star,
+  Folder,
+  Plus,
+  Sliders,
+} from 'lucide-react';
 import { CATEGORY_FILTERS, type AssetCategoryFilter } from '../../constants/categories';
 import { useMarket } from '../../context/MarketContext';
 import { WatchlistItem } from './WatchlistItem';
 import { AssetDetailsCard } from './AssetDetailsCard';
+import { WatchlistManagerModal } from './WatchlistManagerModal';
+import { AddToListModal } from './AddToListModal';
 
 export const Watchlist: React.FC = () => {
   const {
@@ -14,6 +25,9 @@ export const Watchlist: React.FC = () => {
     loadingInstruments,
     toggleWatchlist,
     addCompareSymbol,
+    customWatchlists,
+    activeWatchlistId,
+    setActiveWatchlistId,
   } = useMarket();
 
   const [filterType, setFilterTypeState] = useState<AssetCategoryFilter>(() => {
@@ -25,6 +39,13 @@ export const Watchlist: React.FC = () => {
   });
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Dropdown & Modal states
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isManagerOpen, setIsManagerOpen] = useState(false);
+  const [addToListSymbol, setAddToListSymbol] = useState<string | null>(null);
+
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
   const setFilterType = (filter: AssetCategoryFilter) => {
     setFilterTypeState(filter);
     try {
@@ -32,12 +53,30 @@ export const Watchlist: React.FC = () => {
     } catch (e) {}
   };
 
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    if (isDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isDropdownOpen]);
+
   const filtered = filterInstruments(searchQuery, filterType);
+
+  // Active list representation
+  const activeListObj =
+    activeWatchlistId === 'all'
+      ? null
+      : customWatchlists.find((w) => w.id === parseInt(activeWatchlistId, 10));
 
   // Keyboard navigation through the watchlist (ArrowUp / ArrowDown) like TradingView
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if user is currently typing inside an input, textarea or search modal
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -71,13 +110,118 @@ export const Watchlist: React.FC = () => {
   return (
     <aside className="watchlist-sidebar">
       <div className="watchlist-header">
+        {/* Top bar: Watchlist Selector Dropdown + Manager button + Close button */}
         <div className="watchlist-title-row">
-          <div className="watchlist-title">
-            <Bookmark size={15} color="var(--accent-blue)" />
-            <span>Lista de Seguimiento</span>
+          <div className="watchlist-dropdown-container" ref={dropdownRef}>
+            <button
+              className="watchlist-selector-btn"
+              onClick={() => setIsDropdownOpen((prev) => !prev)}
+              title="Cambiar lista de seguimiento activa"
+            >
+              {activeWatchlistId === 'all' ? (
+                <Globe size={14} color="var(--accent-blue)" />
+              ) : activeListObj?.is_default ? (
+                <Star size={14} color="#F59E0B" fill="#F59E0B" />
+              ) : (
+                <Folder size={14} color="var(--accent-cyan)" />
+              )}
+
+              <span className="watchlist-active-name">
+                {activeWatchlistId === 'all'
+                  ? 'Todos los Activos'
+                  : activeListObj?.name || 'Lista'}
+              </span>
+
+              <span className="watchlist-active-count">
+                ({filtered.length})
+              </span>
+
+              <ChevronDown
+                size={13}
+                className={`dropdown-arrow ${isDropdownOpen ? 'open' : ''}`}
+              />
+            </button>
+
+            {/* Dropdown Menu */}
+            {isDropdownOpen && (
+              <div className="watchlist-dropdown-menu">
+                <div className="dropdown-menu-header">
+                  <span>Seleccionar Lista</span>
+                </div>
+
+                {/* All Instruments Option */}
+                <button
+                  className={`dropdown-item ${activeWatchlistId === 'all' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveWatchlistId('all');
+                    setIsDropdownOpen(false);
+                  }}
+                >
+                  <Globe size={14} color="var(--accent-blue)" />
+                  <span className="dropdown-item-title">Todos los Activos (Catálogo)</span>
+                </button>
+
+                <div className="dropdown-divider" />
+
+                {/* Custom Database Watchlists */}
+                {customWatchlists.map((wl) => {
+                  const isCurrent = activeWatchlistId === String(wl.id);
+                  return (
+                    <button
+                      key={wl.id}
+                      className={`dropdown-item ${isCurrent ? 'active' : ''}`}
+                      onClick={() => {
+                        setActiveWatchlistId(String(wl.id));
+                        setIsDropdownOpen(false);
+                      }}
+                    >
+                      {wl.is_default ? (
+                        <Star size={14} color="#F59E0B" fill="#F59E0B" />
+                      ) : (
+                        <Folder size={14} color="var(--accent-cyan)" />
+                      )}
+                      <span className="dropdown-item-title">{wl.name}</span>
+                      <span className="dropdown-item-badge">{wl.count}</span>
+                    </button>
+                  );
+                })}
+
+                <div className="dropdown-divider" />
+
+                {/* Action items */}
+                <button
+                  className="dropdown-item action"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    setIsManagerOpen(true);
+                  }}
+                >
+                  <Plus size={13} />
+                  <span>Crear nueva lista...</span>
+                </button>
+
+                <button
+                  className="dropdown-item action"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    setIsManagerOpen(true);
+                  }}
+                >
+                  <Sliders size={13} />
+                  <span>Gestionar listas...</span>
+                </button>
+              </div>
+            )}
           </div>
+
           <div className="watchlist-header-actions">
-            <span className="watchlist-count">{filtered.length} activos</span>
+            <button
+              className="icon-btn"
+              onClick={() => setIsManagerOpen(true)}
+              title="Administrar listas de seguimiento"
+            >
+              <Sliders size={14} />
+            </button>
             <button
               className="icon-btn"
               onClick={toggleWatchlist}
@@ -98,9 +242,14 @@ export const Watchlist: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
+          {searchQuery && (
+            <button className="icon-btn" onClick={() => setSearchQuery('')}>
+              <X size={12} />
+            </button>
+          )}
         </div>
 
-        {/* Category Filter Chips including ETF */}
+        {/* Category Filter Chips */}
         <div className="category-filter-chips">
           {CATEGORY_FILTERS.map((cat) => (
             <button
@@ -128,7 +277,22 @@ export const Watchlist: React.FC = () => {
             <div className="spinner" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="empty-state-message">No se encontraron activos</div>
+          <div className="empty-state-message">
+            {activeWatchlistId !== 'all' ? (
+              <div className="empty-custom-list-hint">
+                <p>Esta lista no tiene activos todavía.</p>
+                <button
+                  className="chip-btn active"
+                  onClick={() => setIsManagerOpen(true)}
+                >
+                  <Plus size={12} />
+                  <span>Agregar activos</span>
+                </button>
+              </div>
+            ) : (
+              'No se encontraron activos'
+            )}
+          </div>
         ) : (
           filtered.map((item) => (
             <WatchlistItem
@@ -137,13 +301,32 @@ export const Watchlist: React.FC = () => {
               isActive={item.symbol === activeSymbol}
               onSelect={setActiveSymbol}
               onAddToCompare={addCompareSymbol}
+              onOpenAddToList={(sym) => setAddToListSymbol(sym)}
             />
           ))
         )}
       </div>
 
       {/* Bottom Selected Asset Details */}
-      <AssetDetailsCard instrument={activeInstrument} currentSymbol={activeSymbol} />
+      {activeInstrument && (
+        <AssetDetailsCard
+          instrument={activeInstrument}
+          currentSymbol={activeSymbol}
+        />
+      )}
+
+      {/* Watchlist Manager Modal */}
+      <WatchlistManagerModal
+        isOpen={isManagerOpen}
+        onClose={() => setIsManagerOpen(false)}
+      />
+
+      {/* Add Symbol to List Modal */}
+      <AddToListModal
+        symbol={addToListSymbol}
+        isOpen={!!addToListSymbol}
+        onClose={() => setAddToListSymbol(null)}
+      />
     </aside>
   );
 };

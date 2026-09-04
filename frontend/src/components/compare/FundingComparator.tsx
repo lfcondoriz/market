@@ -26,6 +26,8 @@ import {
   Target,
   Zap,
   Radio,
+  Star,
+  Folder,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { useMultiFundingRates } from '../../hooks/useMultiFundingRates';
@@ -61,8 +63,10 @@ export const FundingComparator: React.FC = () => {
     toggleCompareVisibility,
     setAllCompareVisibility,
     applyCategoryPreset,
+    applySymbolsPreset,
     clearCompare,
     filterInstruments,
+    customWatchlists,
   } = useMarket();
 
   // Display & UI state
@@ -538,6 +542,31 @@ export const FundingComparator: React.FC = () => {
                 Stocks
               </button>
             </div>
+
+            {/* Custom Watchlist Presets */}
+            {customWatchlists.length > 0 && (
+              <div className="preset-group">
+                <span className="preset-label">Mis Listas:</span>
+                {customWatchlists.map((wl) => (
+                  <button
+                    key={wl.id}
+                    className="chip-btn"
+                    onClick={() => applySymbolsPreset(wl.symbols)}
+                    title={`Cargar y comparar todos los activos de la lista ${wl.name}`}
+                    disabled={wl.symbols.length === 0}
+                  >
+                    {wl.is_default ? (
+                      <Star size={11} color="#F59E0B" fill="#F59E0B" />
+                    ) : (
+                      <Folder size={11} color="var(--accent-cyan)" />
+                    )}
+                    <span>
+                      {wl.name} ({wl.count})
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Mass visibility toggle */}
             <button
