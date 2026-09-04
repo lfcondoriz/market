@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   TrendingUp,
   TrendingDown,
@@ -154,21 +154,25 @@ export const FundingScanner: React.FC = () => {
     }
   };
 
-  const loadData = async () => {
+  const loadData = async (isBackground = false) => {
     try {
-      setLoading(true);
+      if (!isBackground) setLoading(true);
       setError(null);
       const data = await fetchMarketSummary('linear');
       setSummary(data);
     } catch (err: any) {
-      setError(err.message || 'Error cargando resumen de funding');
+      if (!isBackground) setError(err.message || 'Error cargando resumen de funding');
     } finally {
-      setLoading(false);
+      if (!isBackground) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadData();
+    const interval = window.setInterval(() => {
+      loadData(true);
+    }, 45000);
+    return () => window.clearInterval(interval);
   }, []);
 
   // Filter items based on category, watchlist, and search
@@ -213,25 +217,11 @@ export const FundingScanner: React.FC = () => {
     });
   }, [summary, categoryFilter, searchQuery, selectedWatchlistFilter, customWatchlists]);
 
-  // Connect WebSocket for active visible symbols (top 50)
-  const symbolsToSubscribe = useMemo(
-    () => filteredBaseItems.slice(0, 50).map((i) => i.symbol),
-    [filteredBaseItems]
-  );
-
-  const { isConnected, tickerMap, countdown } = useBybitMultiTickers({
-    symbols: symbolsToSubscribe,
-    enabled: true,
-  });
-
-  // Sort and apply strategy filters dynamically with live WebSocket data
-  const processedItems = useMemo(() => {
+  // 1. Stable sorting and strategy filtering computed on snapshot
+  const sortedItems = useMemo(() => {
     return filteredBaseItems
       .filter((item) => {
-        const liveT = tickerMap.get(item.symbol);
-        const effectiveApr =
-          liveT?.aprEstimate ?? item.live_annualized_apr_pct ?? item.annualized_apr_pct;
-
+        const effectiveApr = item.live_annualized_apr_pct ?? item.annualized_apr_pct ?? 0;
         if (strategyFilter === 'high_positive') {
           if (effectiveApr < 15) return false;
         } else if (strategyFilter === 'negative') {
@@ -242,18 +232,6 @@ export const FundingScanner: React.FC = () => {
         return true;
       })
       .sort((a, b) => {
-        const liveRateA =
-          tickerMap.get(a.symbol)?.fundingRatePct ??
-          a.live_funding_rate_pct ??
-          a.latest_funding_rate_pct;
-        const liveRateB =
-          tickerMap.get(b.symbol)?.fundingRatePct ??
-          b.live_funding_rate_pct ??
-          b.latest_funding_rate_pct;
-
-        const livePriceA = tickerMap.get(a.symbol)?.lastPrice ?? a.last_price ?? 0;
-        const livePriceB = tickerMap.get(b.symbol)?.lastPrice ?? b.last_price ?? 0;
-
         let valA = 0;
         let valB = 0;
 
@@ -264,8 +242,8 @@ export const FundingScanner: React.FC = () => {
               : a.symbol.localeCompare(b.symbol);
 
           case 'last_price':
-            valA = livePriceA;
-            valB = livePriceB;
+            valA = a.last_price ?? 0;
+            valB = b.last_price ?? 0;
             break;
 
           case 'price_24h_pct':
@@ -274,13 +252,13 @@ export const FundingScanner: React.FC = () => {
             break;
 
           case 'live_rate':
-            valA = liveRateA;
-            valB = liveRateB;
+            valA = a.live_funding_rate_pct ?? a.latest_funding_rate_pct ?? 0;
+            valB = b.live_funding_rate_pct ?? b.latest_funding_rate_pct ?? 0;
             break;
 
           case 'settled_rate':
-            valA = a.settled_funding_rate_pct ?? a.latest_funding_rate_pct;
-            valB = b.settled_funding_rate_pct ?? b.latest_funding_rate_pct;
+            valA = a.settled_funding_rate_pct ?? a.latest_funding_rate_pct ?? 0;
+            valB = b.settled_funding_rate_pct ?? b.latest_funding_rate_pct ?? 0;
             break;
 
           case 'turnover_24h':
@@ -364,8 +342,8 @@ export const FundingScanner: React.FC = () => {
             break;
 
           default:
-            valA = liveRateA;
-            valB = liveRateB;
+            valA = a.live_funding_rate_pct ?? 0;
+            valB = b.live_funding_rate_pct ?? 0;
         }
 
         let comp = valA - valB;
@@ -375,7 +353,45 @@ export const FundingScanner: React.FC = () => {
 
         return sortDirection === 'desc' ? -comp : comp;
       });
-  }, [filteredBaseItems, tickerMap, strategyFilter, sortColumn, sortDirection]);
+  }, [filteredBaseItems, strategyFilter, sortColumn, sortDirection]);
+
+  // 2. Viewport-Aware Lazy WebSocket Subscriptions (Selective live streaming for ~35 visible items)
+  const [scrollIndex, setScrollIndex] = useState(0);
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+  const scrollTimeoutRef = useRef<number | null>(null);
+
+  const handleTableScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const target = e.currentTarget;
+    if (scrollTimeoutRef.current) {
+      window.clearTimeout(scrollTimeoutRef.current);
+    }
+    scrollTimeoutRef.current = window.setTimeout(() => {
+      const rowHeight = 48;
+      const newIndex = Math.floor(target.scrollTop / rowHeight);
+      setScrollIndex((prev) => {
+        if (Math.abs(prev - newIndex) >= 4) {
+          return newIndex;
+        }
+        return prev;
+      });
+    }, 100);
+  }, []);
+
+  const WINDOW_SIZE = 35;
+  const symbolsToSubscribe = useMemo(() => {
+    if (sortedItems.length === 0) return [];
+    if (sortedItems.length <= WINDOW_SIZE) {
+      return sortedItems.map((i) => i.symbol);
+    }
+    const start = Math.max(0, scrollIndex - 5);
+    const end = Math.min(sortedItems.length, start + WINDOW_SIZE);
+    return sortedItems.slice(start, end).map((i) => i.symbol);
+  }, [sortedItems, scrollIndex]);
+
+  const { isConnected, tickerMap, countdown } = useBybitMultiTickers({
+    symbols: symbolsToSubscribe,
+    enabled: true,
+  });
 
   const handleSort = (col: ScreenerColumnId) => {
     if (sortColumn === col) {
@@ -386,12 +402,16 @@ export const FundingScanner: React.FC = () => {
       } catch (e) {}
     } else {
       setSortColumnState(col);
-      setSortDirectionState('desc');
+      const defaultDir = col === 'symbol' || col === 'break_even_days' ? 'asc' : 'desc';
+      setSortDirectionState(defaultDir);
       try {
         localStorage.setItem('market_scanner_sort_col', col);
-        localStorage.setItem('market_scanner_sort_dir', 'desc');
+        localStorage.setItem('market_scanner_sort_dir', defaultDir);
       } catch (e) {}
     }
+    // Scroll back to top so user sees the newly sorted leaders
+    tableScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    setScrollIndex(0);
   };
 
   const handleOpenChart = useCallback(
@@ -477,7 +497,7 @@ export const FundingScanner: React.FC = () => {
               <span>Columnas ({visibleColumns.length})</span>
             </button>
 
-            <button className="chip-btn active" onClick={loadData} title="Recargar datos">
+            <button className="chip-btn active" onClick={() => loadData(false)} title="Recargar datos">
               <RefreshCw size={14} className={loading ? 'spinner' : ''} />
               <span>Actualizar</span>
             </button>
@@ -687,7 +707,7 @@ export const FundingScanner: React.FC = () => {
           <div className="scanner-table-card">
             <div className="scanner-table-meta">
               <span className="scanner-results-count">
-                Mostrando {processedItems.length} de {summary?.total_symbols || 0} activos ({visibleColumns.length} columnas)
+                Mostrando {sortedItems.length} de {summary?.total_symbols || 0} activos ({visibleColumns.length} columnas)
               </span>
               <button
                 className="column-customizer-trigger"
@@ -698,8 +718,12 @@ export const FundingScanner: React.FC = () => {
               </button>
             </div>
 
-            {/* Scrollable Container with Always-Visible Scrollbars and Pinned Columns */}
-            <div className="scanner-table-scroll-container">
+            {/* Scrollable Container with Always-Visible Scrollbars, Lazy Viewport Subscriptions, and Pinned Columns */}
+            <div
+              className="scanner-table-scroll-container"
+              ref={tableScrollRef}
+              onScroll={handleTableScroll}
+            >
               <div className="scanner-main-table">
                 {/* Sticky Header */}
                 <div
@@ -741,12 +765,12 @@ export const FundingScanner: React.FC = () => {
 
                 {/* Table Body */}
                 <div className="screener-tbody">
-                  {processedItems.length === 0 ? (
+                  {sortedItems.length === 0 ? (
                     <div className="empty-state-message">
                       No se encontraron activos que coincidan con los filtros seleccionados.
                     </div>
                   ) : (
-                    processedItems.map((item, idx) => {
+                    sortedItems.map((item, idx) => {
                       const liveT = tickerMap.get(item.symbol);
                       const isWsLive = liveT?.fundingRatePct !== undefined;
 
