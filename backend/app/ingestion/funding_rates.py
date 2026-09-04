@@ -189,6 +189,14 @@ def ingest_funding_rates(
             reset_history=reset_history,
         )
 
+    try:
+        from app.services.funding_rate_service import refresh_funding_metrics_summary
+        logger.info("Updating precomputed funding_metrics_summary table...")
+        cnt = refresh_funding_metrics_summary(category=category)
+        logger.info("Successfully updated funding_metrics_summary for %d symbols", cnt)
+    except Exception as e:
+        logger.warning("Could not refresh funding_metrics_summary: %s", e)
+
 
 def main() -> None:
     ingest_funding_rates()

@@ -25,6 +25,17 @@ def get_market_summary(
     )
 
 
+@router.post("/summary/refresh")
+def refresh_market_summary(
+    category: str = Query("linear", description="Bybit category"),
+):
+    """
+    Manually trigger recomputation and storage of historical funding metrics in PostgreSQL.
+    """
+    count = funding_rate_service.refresh_funding_metrics_summary(category=category)
+    return {"status": "success", "category": category, "updated_symbols": count}
+
+
 @router.get("/{symbol}", response_model=FundingRateHistoryResponse)
 def get_symbol_funding_history(
     symbol: str,
