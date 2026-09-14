@@ -1,25 +1,70 @@
-# market
+# Market Analytics & Funding Screener Platform
 
-# Base de datos
-## Docker Compose
+Plataforma integral de análisis cuantitativo, screener institucional de tasas de fondeo (*Funding Rates*) y visualización de gráficos de mercado (TradingView Lightweight Charts) con persistencia en **TimescaleDB / PostgreSQL**, backend en **FastAPI** y frontend en **React 19 + Vite**.
 
-Instalar dependencias y levantar el proyecto con:
+---
 
-```bash
-docker compose up --build
-```
+## 🚀 Inicio Rápido (Docker Compose)
 
-Borrar la base de datos:
+Levantar la plataforma completa (**Base de Datos**, **Backend** y **Frontend**) con un único comando:
 
 ```bash
-docker compose down -v
+docker compose up -d --build
 ```
 
-Conectar a la base de datos:
+### URLs de Acceso
+
+| Servicio | URL | Descripción |
+| :--- | :--- | :--- |
+| **Frontend Web** | [http://localhost:5173](http://localhost:5173) | Screener institucional, gráficos multitemporales y comparador |
+| **API REST (Swagger)** | [http://localhost:8001/docs](http://localhost:8001/docs) | Documentación interactiva OpenAPI |
+| **API Health Check** | [http://localhost:8001/api/v1/health](http://localhost:8001/api/v1/health) | Verificación de estado y conectividad con la BD |
+| **PostgreSQL / TimescaleDB** | `localhost:5432` | Conexión directa para DBeaver o herramientas SQL |
+
+---
+
+## 💻 Comandos Útiles
+
+### Gestión de Contenedores
+
+```bash
+# Ver estado de los contenedores y healthchecks
+docker compose ps
+
+# Ver logs en vivo de todos los servicios
+docker compose logs -f
+
+# Detener los servicios
+docker compose down
+```
+
+### Ingesta y Sincronización de Datos (CLI)
+
+Ejecutar procesos de descarga y sincronización dentro del contenedor backend:
+
+```bash
+# 1. Actualizar catálogo de instrumentos (contratos perpetuos)
+docker compose exec backend python -m app.cli instruments --category linear
+
+# 2. Sincronizar tasas de fondeo para activos específicos
+docker compose exec backend python -m app.cli funding --category linear --symbol BTCUSDT ETHUSDT SOLUSDT
+
+# 3. Sincronizar tasas de fondeo de todo el universo de mercado
+docker compose exec backend python -m app.cli funding --category linear --all
+
+# 4. Sincronizar velas (Klines) en intervalo de 1 hora
+docker compose exec backend python -m app.cli klines --category linear --symbol BTCUSDT --interval 60
+
+# 5. Recalcular métricas analíticas acumuladas (30D, 180D, 1Y, Sharpe ratio)
+curl -X POST http://localhost:8001/api/v1/funding-rates/summary/refresh
+```
+
+### Conexión Directa a la Base de Datos
 
 ```bash
 docker exec -it market-database psql -U fernk -d market
 ```
+Comandos útiles en psql:
 - `\dt`: Listar tablas
-- `\d <table_name>`: Ver detalles de una tabla
-- `\q`: Salir de psql
+- `SELECT count(*) FROM funding_rates;`: Conteo de tasas de fondeo
+- `\q`: Salir

@@ -66,14 +66,22 @@ uv sync
 
 El CLI permite ejecutar procesos de sincronización histórica (*backfill*) e incremental de forma automatizada o manual.
 
+> **Modos de ejecución:**
+> - **Con Docker Compose (Recomendado):** `docker compose exec backend python -m app.cli <subcomando>`
+> - **En entorno local del host:** `uv run market <subcomando>`
+
+---
+
 ### 1. Instrumentos (Catálogo de Mercado)
 Actualiza especificaciones de contratos, reglas de apalancamiento y tamaños de orden.
 
 ```bash
-# Sincronizar instrumentos lineales (USDT Perpetuals)
-uv run market instruments --category linear
+# Con Docker Compose (Recomendado)
+docker compose exec backend python -m app.cli instruments --category linear
+docker compose exec backend python -m app.cli instruments --category spot
 
-# Sincronizar mercado Spot
+# En entorno local con uv
+uv run market instruments --category linear
 uv run market instruments --category spot
 ```
 
@@ -83,24 +91,30 @@ uv run market instruments --category spot
 
 #### Sincronización por símbolo
 ```bash
-# Símbolo individual
-uv run market funding --category linear --symbol BTCUSDT
+# Con Docker Compose
+docker compose exec backend python -m app.cli funding --category linear --symbol BTCUSDT
+docker compose exec backend python -m app.cli funding --category linear --symbol BTCUSDT ETHUSDT SOLUSDT
 
-# Múltiples símbolos
+# En entorno local con uv
+uv run market funding --category linear --symbol BTCUSDT
 uv run market funding --category linear --symbol BTCUSDT ETHUSDT SOLUSDT
 ```
 
 #### Sincronización masiva y filtros
 ```bash
-# Todos los instrumentos registrados
-uv run market funding --category linear --all
+# Todos los instrumentos registrados (con Docker Compose)
+docker compose exec backend python -m app.cli funding --category linear --all
 
-# Filtrados por tipo de activo
-uv run market funding --category linear --all --symbol-type stock
+# Filtrados por tipo de activo (acciones/commodities/cripto)
+docker compose exec backend python -m app.cli funding --category linear --all --symbol-type stock
 ```
 
 #### Recarga histórica forzada (`--reset-history`)
 ```bash
+# Con Docker Compose
+docker compose exec backend python -m app.cli funding --category linear --symbol BTCUSDT --reset-history
+
+# En entorno local con uv
 uv run market funding --category linear --symbol BTCUSDT --reset-history
 ```
 
@@ -112,32 +126,25 @@ Permite descargar datos multitemporales de velas japonesas (*OHLCV + Turnover*) 
 
 #### Sincronización por símbolo e intervalo
 ```bash
-# Intervalo de 1 minuto (por defecto: 1)
-uv run market klines --category linear --symbol BTCUSDT
-
-# Intervalos intradiarios / swing (ej. 15m, 1h, 4h, 1D, 1W)
-uv run market klines --category linear --symbol BTCUSDT --interval 15
-uv run market klines --category linear --symbol BTCUSDT --interval 60
-uv run market klines --category linear --symbol BTCUSDT --interval 240
-uv run market klines --category linear --symbol BTCUSDT --interval D
-uv run market klines --category linear --symbol BTCUSDT --interval W
+# Con Docker Compose (ejemplos: 1m, 15m, 1h, 4h, 1D)
+docker compose exec backend python -m app.cli klines --category linear --symbol BTCUSDT
+docker compose exec backend python -m app.cli klines --category linear --symbol BTCUSDT --interval 15
+docker compose exec backend python -m app.cli klines --category linear --symbol BTCUSDT --interval 60
+docker compose exec backend python -m app.cli klines --category linear --symbol BTCUSDT --interval 240
+docker compose exec backend python -m app.cli klines --category linear --symbol BTCUSDT --interval D
 ```
 
-#### Sincronización múltiple y masiva
+#### Sincronización masiva
 ```bash
-# Varios símbolos en simultáneo
-uv run market klines --category linear --symbol BTCUSDT ETHUSDT SOLUSDT --interval 60
-
-# Todo el universo de mercado en velas diarias
-uv run market klines --category linear --all --interval D
-
-# Filtrado por tipo de símbolo en velas de 1 hora
-uv run market klines --category linear --all --symbol-type stock --interval 60
+# Con Docker Compose
+docker compose exec backend python -m app.cli klines --category linear --symbol BTCUSDT ETHUSDT SOLUSDT --interval 60
+docker compose exec backend python -m app.cli klines --category linear --all --interval D
+docker compose exec backend python -m app.cli klines --category linear --all --symbol-type stock --interval 60
 ```
 
 #### Recarga histórica forzada
 ```bash
-uv run market klines --category linear --symbol BTCUSDT --interval 60 --reset-history
+docker compose exec backend python -m app.cli klines --category linear --symbol BTCUSDT --interval 60 --reset-history
 ```
 
 ---
@@ -145,13 +152,18 @@ uv run market klines --category linear --symbol BTCUSDT --interval 60 --reset-hi
 ## 🌐 API REST (FastAPI)
 
 ### Iniciar el Servidor
+
 ```bash
-uv run uvicorn app.api.main:app --reload
+# Opción 1: Con Docker Compose (Toda la plataforma: BD + Backend + Frontend)
+docker compose up -d
+
+# Opción 2: Solo Backend en entorno local (Host)
+uv run uvicorn app.api.main:app --port 8001 --reload
 ```
 
-- **Swagger UI (Docs)**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **ReDoc**: [http://localhost:8000/redoc](http://localhost:8000/redoc)
-- **Health Check**: [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health)
+- **Swagger UI (Docs)**: [http://localhost:8001/docs](http://localhost:8001/docs)
+- **ReDoc**: [http://localhost:8001/redoc](http://localhost:8001/redoc)
+- **Health Check**: [http://localhost:8001/api/v1/health](http://localhost:8001/api/v1/health)
 
 ### Catálogo de Endpoints
 
@@ -161,8 +173,11 @@ uv run uvicorn app.api.main:app --reload
 | `GET` | `/api/v1/instruments` | Lista paginada con filtros (`category`, `symbol_type`, `search`) |
 | `GET` | `/api/v1/instruments/{symbol}` | Especificaciones técnicas y metadatos del contrato |
 | `GET` | `/api/v1/funding-rates/summary` | Resumen de mercado: Top tasas positivas/negativas y APR estimado |
+| `POST`| `/api/v1/funding-rates/summary/refresh` | Recomputa y persiste resumen analítico de fondeo en PostgreSQL |
 | `GET` | `/api/v1/funding-rates/{symbol}` | Histórico de tasas de fondeo formateado para gráficos |
 | `GET` | `/api/v1/klines/{symbol}` | Histórico de velas (OHLCV) formateado para gráficos por intervalo |
+| `GET` | `/api/v1/watchlists` | Obtener todas las listas de seguimiento personalizadas |
+| `POST`| `/api/v1/watchlists` | Crear una nueva lista de seguimiento |
 
 ---
 
