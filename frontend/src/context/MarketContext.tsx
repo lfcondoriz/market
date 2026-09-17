@@ -137,9 +137,9 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const fromUrl = urlParams.get('tab') as ActiveTabMode;
-      if (fromUrl && ['chart', 'compare', 'scanner'].includes(fromUrl)) return fromUrl;
+      if (fromUrl && ['chart', 'compare', 'scanner', 'dividends'].includes(fromUrl)) return fromUrl;
       const saved = localStorage.getItem('market_active_tab') as ActiveTabMode;
-      if (saved && ['chart', 'compare', 'scanner'].includes(saved)) return saved;
+      if (saved && ['chart', 'compare', 'scanner', 'dividends'].includes(saved)) return saved;
     } catch (e) {}
     return 'chart';
   });

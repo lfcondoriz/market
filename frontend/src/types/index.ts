@@ -129,7 +129,7 @@ export interface CompareSeriesItem {
   latestApr?: number;
 }
 
-export type ActiveTabMode = 'chart' | 'compare' | 'scanner';
+export type ActiveTabMode = 'chart' | 'compare' | 'scanner' | 'dividends';
 
 export type ScreenerColumnId =
   | 'symbol'

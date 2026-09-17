@@ -1,0 +1,62 @@
+from datetime import date
+from pydantic import BaseModel, ConfigDict
+
+
+class DividendItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    symbol: str
+    company_name: str | None = None
+    bybit_symbol: str | None = None
+    asset_type: str = "stock"
+    dividend_type: str = "Cash"
+    amount: float
+    currency: str = "USD"
+    ex_dividend_date: date
+    record_date: date | None = None
+    payment_date: date | None = None
+    announcement_date: date | None = None
+    indicated_annual_dividend: float | None = None
+    dividend_yield_pct: float | None = None
+    frequency: str | None = None
+
+
+class DividendCalendarResponse(BaseModel):
+    start_date: str
+    end_date: str
+    total_events: int
+    bybit_events_count: int
+    events: list[DividendItemResponse]
+    by_date: dict[str, list[DividendItemResponse]]
+
+
+class DividendHistoryItem(BaseModel):
+    ex_dividend_date: date
+    record_date: date | None = None
+    payment_date: date | None = None
+    announcement_date: date | None = None
+    amount: float
+    dividend_type: str = "Cash"
+    currency: str = "USD"
+    yield_pct: float | None = None
+
+
+class DividendHistoryResponse(BaseModel):
+    symbol: str
+    bybit_symbol: str | None = None
+    company_name: str | None = None
+    current_yield_pct: float | None = None
+    annualized_amount: float | None = None
+    frequency: str | None = None
+    total_recorded_payments: int
+    history: list[DividendHistoryItem]
+
+
+class DividendSyncResponse(BaseModel):
+    status: str
+    month: str | None = None
+    start_date: str
+    end_date: str
+    synced_days: int
+    total_events_saved: int

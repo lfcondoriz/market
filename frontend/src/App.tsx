@@ -7,6 +7,7 @@ import { SubChartPane } from './components/chart/SubChartPane';
 import { Watchlist } from './components/watchlist/Watchlist';
 import { FundingScanner } from './components/scanner/FundingScanner';
 import { FundingComparator } from './components/compare/FundingComparator';
+import { DividendCalendarPage } from './components/dividends/DividendCalendarPage';
 import { useKlines } from './hooks/useKlines';
 import { useFundingRates } from './hooks/useFundingRates';
 
@@ -52,6 +53,9 @@ const MainWorkspace: React.FC = () => {
 
         {/* Market Screener View */}
         {activeTab === 'scanner' && <FundingScanner />}
+
+        {/* Institutional Dividend Calendar & History (Thinkorswim Style) */}
+        {activeTab === 'dividends' && <DividendCalendarPage />}
 
         {/* Right Watchlist Sidebar (with ETF support, quick add, & drag-and-drop) */}
         {showWatchlist && <Watchlist />}

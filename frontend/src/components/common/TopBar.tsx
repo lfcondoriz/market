@@ -7,6 +7,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Activity,
+  Calendar,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { TIMEFRAME_OPTIONS } from '../../constants/timeframes';
@@ -102,6 +103,15 @@ export const TopBar: React.FC = () => {
           >
             <TableProperties size={14} />
             <span>Funding Scanner</span>
+          </button>
+
+          <button
+            className={`tab-btn ${activeTab === 'dividends' ? 'active' : ''}`}
+            onClick={() => setActiveTab('dividends')}
+            title="Calendario e histórico institucional de dividendos (estilo Thinkorswim)"
+          >
+            <Calendar size={14} />
+            <span>Dividendos</span>
           </button>
         </nav>
 
