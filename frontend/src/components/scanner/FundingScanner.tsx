@@ -541,7 +541,7 @@ export const FundingScanner: React.FC = () => {
                     <span className="kpi-sym-badge">{topPos.symbol}</span>
                   </div>
                   <span className="kpi-value price-up">
-                    +{(topPos.live_annualized_apr_pct ?? topPos.annualized_apr_pct).toFixed(2)}% APR
+                    +{((topPos.live_annualized_apr_pct ?? topPos.annualized_apr_pct) || 0).toFixed(2)}% APR
                   </span>
                   <span className="kpi-sub">
                     Tasa 8h: {formatFundingPct(topPos.live_funding_rate_pct ?? topPos.latest_funding_rate_pct)}
@@ -566,7 +566,7 @@ export const FundingScanner: React.FC = () => {
                     <span className="kpi-sym-badge">{topNeg.symbol}</span>
                   </div>
                   <span className="kpi-value price-down">
-                    {(topNeg.live_annualized_apr_pct ?? topNeg.annualized_apr_pct).toFixed(2)}% APR
+                    {((topNeg.live_annualized_apr_pct ?? topNeg.annualized_apr_pct) || 0).toFixed(2)}% APR
                   </span>
                   <span className="kpi-sub">
                     Tasa 8h: {formatFundingPct(topNeg.live_funding_rate_pct ?? topNeg.latest_funding_rate_pct)}

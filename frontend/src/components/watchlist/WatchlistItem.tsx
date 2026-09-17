@@ -37,7 +37,7 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
 
   // Auto-scroll the active item into view when navigating with keyboard arrows
   useEffect(() => {
-    if (isActive && rowRef.current) {
+    if (isActive && rowRef.current && typeof rowRef.current.scrollIntoView === 'function') {
       rowRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   }, [isActive]);
@@ -58,9 +58,22 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
   const prevPriceRef = useRef<number | undefined>(undefined);
   const [flashClass, setFlashClass] = useState<'flash-up' | 'flash-down' | ''>('');
 
-  const baseline = marketPriceMap.get(item.symbol.toUpperCase());
-  const lastPrice = liveTicker?.lastPrice !== undefined ? liveTicker.lastPrice : baseline?.last_price;
-  const changePct = liveTicker?.price24hPct !== undefined ? liveTicker.price24hPct : baseline?.price_24h_pct;
+  const baseline = item?.symbol ? marketPriceMap?.get(item.symbol.toUpperCase()) : undefined;
+  const lastPrice =
+    liveTicker?.lastPrice !== undefined && liveTicker.lastPrice !== null
+      ? liveTicker.lastPrice
+      : baseline?.last_price != null
+      ? baseline.last_price
+      : undefined;
+
+  const rawChangePct =
+    liveTicker?.price24hPct !== undefined && liveTicker.price24hPct !== null
+      ? liveTicker.price24hPct
+      : baseline?.price_24h_pct != null
+      ? baseline.price_24h_pct
+      : undefined;
+
+  const changePct = typeof rawChangePct === 'number' && !isNaN(rawChangePct) ? rawChangePct : undefined;
 
   // Flash animation when price updates
   useEffect(() => {

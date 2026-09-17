@@ -16,9 +16,22 @@ export const AssetDetailsCard: React.FC<AssetDetailsCardProps> = ({
   liveTicker,
 }) => {
   const { marketPriceMap } = useMarket();
-  const baseline = marketPriceMap.get(currentSymbol.toUpperCase());
-  const lastPrice = liveTicker?.lastPrice !== undefined ? liveTicker.lastPrice : baseline?.last_price;
-  const changePct = liveTicker?.price24hPct !== undefined ? liveTicker.price24hPct : baseline?.price_24h_pct;
+  const baseline = currentSymbol ? marketPriceMap?.get(currentSymbol.toUpperCase()) : undefined;
+  const lastPrice =
+    liveTicker?.lastPrice !== undefined && liveTicker.lastPrice !== null
+      ? liveTicker.lastPrice
+      : baseline?.last_price != null
+      ? baseline.last_price
+      : undefined;
+
+  const rawChangePct =
+    liveTicker?.price24hPct !== undefined && liveTicker.price24hPct !== null
+      ? liveTicker.price24hPct
+      : baseline?.price_24h_pct != null
+      ? baseline.price_24h_pct
+      : undefined;
+
+  const changePct = typeof rawChangePct === 'number' && !isNaN(rawChangePct) ? rawChangePct : undefined;
 
   return (
     <div className="asset-details-card">

@@ -22,6 +22,7 @@ export function useBybitMultiTickers({
 }: UseBybitMultiTickersOptions) {
   const [isConnected, setIsConnected] = useState(false);
   const [tickerMap, setTickerMap] = useState<Map<string, LiveTickerData>>(new Map());
+  const tickerMapRef = useRef<Map<string, LiveTickerData>>(new Map());
   const [nextFundingTimeMs, setNextFundingTimeMs] = useState<number | null>(null);
   const [countdown, setCountdown] = useState<string>('--:--:--');
 
@@ -143,31 +144,26 @@ export function useBybitMultiTickers({
                   setNextFundingTimeMs(nextTime);
                 }
 
-                let mergedItem: LiveTickerData | null = null;
+                const existing = tickerMapRef.current.get(sym);
+                const merged: LiveTickerData = {
+                  symbol: sym,
+                  lastPrice: lastPrice !== undefined ? lastPrice : existing?.lastPrice,
+                  markPrice: markPrice !== undefined ? markPrice : existing?.markPrice,
+                  price24hPct: price24hPct !== undefined ? price24hPct : existing?.price24hPct,
+                  fundingRate: fRate !== undefined ? fRate : existing?.fundingRate,
+                  fundingRatePct: fRatePct !== undefined ? fRatePct : existing?.fundingRatePct,
+                  nextFundingTimeMs: nextTime !== undefined ? nextTime : existing?.nextFundingTimeMs,
+                  aprEstimate: apr !== undefined ? apr : existing?.aprEstimate,
+                };
 
+                tickerMapRef.current.set(sym, merged);
                 setTickerMap((prev) => {
                   const copy = new Map(prev);
-                  const existing = copy.get(sym);
-
-                  const merged: LiveTickerData = {
-                    symbol: sym,
-                    lastPrice: lastPrice !== undefined ? lastPrice : existing?.lastPrice,
-                    markPrice: markPrice !== undefined ? markPrice : existing?.markPrice,
-                    price24hPct: price24hPct !== undefined ? price24hPct : existing?.price24hPct,
-                    fundingRate: fRate !== undefined ? fRate : existing?.fundingRate,
-                    fundingRatePct: fRatePct !== undefined ? fRatePct : existing?.fundingRatePct,
-                    nextFundingTimeMs: nextTime !== undefined ? nextTime : existing?.nextFundingTimeMs,
-                    aprEstimate: apr !== undefined ? apr : existing?.aprEstimate,
-                  };
-
-                  mergedItem = merged;
                   copy.set(sym, merged);
                   return copy;
                 });
 
-                if (mergedItem) {
-                  onTickerUpdate?.(sym, mergedItem);
-                }
+                onTickerUpdate?.(sym, merged);
               }
             }
           } catch (err) {

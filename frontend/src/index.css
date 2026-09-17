@@ -3588,4 +3588,121 @@ html, body, #root {
   max-height: 200px;
 }
 
+/* ==========================================================================
+   Error Boundary Fallback UI
+   ========================================================================== */
+
+.app-error-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  width: 100vw;
+  background-color: var(--bg-root);
+  padding: 24px;
+}
+
+.app-error-card {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 32px;
+  max-width: 580px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.app-error-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: rgba(242, 54, 69, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-error-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.app-error-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.app-error-details {
+  width: 100%;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 11px;
+}
+
+.app-error-details .error-message {
+  color: var(--bear-red);
+  font-weight: 600;
+  margin-bottom: 6px;
+  word-break: break-all;
+}
+
+.app-error-details .error-stack {
+  color: var(--text-muted);
+  font-size: 10px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-x: auto;
+}
+
+.app-error-actions {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.error-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: none;
+}
+
+.error-action-btn.primary {
+  background-color: var(--accent-blue);
+  color: #fff;
+}
+
+.error-action-btn.primary:hover {
+  background-color: #1e54e0;
+}
+
+.error-action-btn.secondary {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.error-action-btn.secondary:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+
 

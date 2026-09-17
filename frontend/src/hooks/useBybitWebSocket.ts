@@ -31,6 +31,7 @@ export function useBybitWebSocket({
 }: UseBybitWebSocketOptions) {
   const [isConnected, setIsConnected] = useState(false);
   const [liveTicker, setLiveTicker] = useState<LiveTickerData | null>(null);
+  const liveTickerRef = useRef<LiveTickerData | null>(null);
   const [countdown, setCountdown] = useState<string>('--:--:--');
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -136,20 +137,20 @@ export function useBybitWebSocket({
                     ? parseFloat(data.price24hPcnt) * 100
                     : undefined;
 
-                setLiveTicker((prev) => {
-                  const merged: LiveTickerData = {
-                    symbol: data.symbol || prev?.symbol || symbol,
-                    lastPrice: lastPrice !== undefined ? lastPrice : prev?.lastPrice,
-                    markPrice: markPrice !== undefined ? markPrice : prev?.markPrice,
-                    price24hPct: price24hPct !== undefined ? price24hPct : prev?.price24hPct,
-                    fundingRate: fRate !== undefined ? fRate : prev?.fundingRate,
-                    fundingRatePct: fRatePct !== undefined ? fRatePct : prev?.fundingRatePct,
-                    nextFundingTimeMs: nextTime !== undefined ? nextTime : prev?.nextFundingTimeMs,
-                    aprEstimate: apr !== undefined ? apr : prev?.aprEstimate,
-                  };
-                  onTickerUpdate?.(merged);
-                  return merged;
-                });
+                const prev = liveTickerRef.current;
+                const merged: LiveTickerData = {
+                  symbol: data.symbol || prev?.symbol || symbol,
+                  lastPrice: lastPrice !== undefined ? lastPrice : prev?.lastPrice,
+                  markPrice: markPrice !== undefined ? markPrice : prev?.markPrice,
+                  price24hPct: price24hPct !== undefined ? price24hPct : prev?.price24hPct,
+                  fundingRate: fRate !== undefined ? fRate : prev?.fundingRate,
+                  fundingRatePct: fRatePct !== undefined ? fRatePct : prev?.fundingRatePct,
+                  nextFundingTimeMs: nextTime !== undefined ? nextTime : prev?.nextFundingTimeMs,
+                  aprEstimate: apr !== undefined ? apr : prev?.aprEstimate,
+                };
+                liveTickerRef.current = merged;
+                setLiveTicker(merged);
+                onTickerUpdate?.(merged);
               }
             }
 

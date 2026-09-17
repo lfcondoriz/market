@@ -246,12 +246,20 @@ export const DividendCalendarPage: React.FC = () => {
   }>(() => {
     const total = filteredEvents.length;
     const bybitCount = filteredEvents.filter((e) => !!e.bybit_symbol).length;
-    const sumAmount = filteredEvents.reduce((acc, e) => acc + (e.amount || 0), 0);
+    const sumAmount = filteredEvents.reduce(
+      (acc, e) => acc + (typeof e.amount === 'number' && !isNaN(e.amount) ? e.amount : 0),
+      0
+    );
     const avgAmount = total > 0 ? sumAmount / total : 0;
 
     let topDividend: DividendItem | null = null;
     filteredEvents.forEach((e) => {
-      if (!topDividend || e.amount > topDividend.amount) {
+      const eAmt = typeof e.amount === 'number' && !isNaN(e.amount) ? e.amount : 0;
+      const topAmt =
+        topDividend && typeof topDividend.amount === 'number' && !isNaN(topDividend.amount)
+          ? topDividend.amount
+          : -1;
+      if (!topDividend || eAmt > topAmt) {
         topDividend = e;
       }
     });
@@ -444,7 +452,7 @@ export const DividendCalendarPage: React.FC = () => {
                       {stats.topDividend.symbol}
                     </span>
                     <span className="featured-amt font-mono text-green">
-                      ${stats.topDividend.amount.toFixed(2)}
+                      ${typeof stats.topDividend.amount === 'number' ? stats.topDividend.amount.toFixed(2) : '0.00'}
                     </span>
                   </div>
                   <span className="featured-date text-muted">
@@ -541,9 +549,9 @@ export const DividendCalendarPage: React.FC = () => {
                                   e.stopPropagation();
                                   setModalSymbol(ev.symbol);
                                 }}
-                                title={`${ev.symbol} (${ev.company_name || 'Stock'})\nMonto: $${ev.amount.toFixed(
-                                  3
-                                )}\nEx-Date: ${ev.ex_dividend_date}\nPay Date: ${
+                                title={`${ev.symbol} (${ev.company_name || 'Stock'})\nMonto: $${
+                                  typeof ev.amount === 'number' ? ev.amount.toFixed(3) : '-'
+                                }\nEx-Date: ${ev.ex_dividend_date}\nPay Date: ${
                                   ev.payment_date || '-'
                                 }${ev.bybit_symbol ? '\nOperable en Bybit: ' + ev.bybit_symbol : ''}`}
                               >
@@ -646,7 +654,7 @@ export const DividendCalendarPage: React.FC = () => {
                             </td>
 
                             <td className="font-mono font-bold text-green">
-                              ${item.amount.toFixed(4)}
+                              ${typeof item.amount === 'number' ? item.amount.toFixed(4) : '-'}
                             </td>
 
                             <td className="font-mono text-muted">
@@ -666,11 +674,10 @@ export const DividendCalendarPage: React.FC = () => {
                             </td>
 
                             <td className="font-mono text-yellow">
-                              {item.dividend_yield_pct !== null &&
-                              item.dividend_yield_pct !== undefined
-                                ? `${item.dividend_yield_pct.toFixed(2)}%`
-                                : item.indicated_annual_dividend
-                                ? `$${item.indicated_annual_dividend.toFixed(2)} / año`
+                              {item.dividend_yield_pct != null
+                                ? `${Number(item.dividend_yield_pct).toFixed(2)}%`
+                                : item.indicated_annual_dividend != null
+                                ? `$${Number(item.indicated_annual_dividend).toFixed(2)} / año`
                                 : '-'}
                             </td>
 

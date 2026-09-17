@@ -187,8 +187,8 @@ export const DividendHistoryModal: React.FC<DividendHistoryModalProps> = ({
                       const yearLabel = h.ex_dividend_date.substring(2, 7);
 
                       return (
-                        <div key={i} className="div-bar-col" title={`Ex: ${h.ex_dividend_date} | Monto: $${h.amount.toFixed(3)}`}>
-                          <span className="div-bar-amt">${h.amount.toFixed(2)}</span>
+                        <div key={i} className="div-bar-col" title={`Ex: ${h.ex_dividend_date} | Monto: $${typeof h.amount === 'number' ? h.amount.toFixed(3) : '-'}`}>
+                          <span className="div-bar-amt">${typeof h.amount === 'number' ? h.amount.toFixed(2) : '-'}</span>
                           <div className="div-bar-track">
                             <div
                               className="div-bar-fill"
@@ -225,7 +225,7 @@ export const DividendHistoryModal: React.FC<DividendHistoryModalProps> = ({
                         <tr key={idx}>
                           <td className="font-mono highlight">{row.ex_dividend_date}</td>
                           <td className="font-mono text-green font-bold">
-                            ${row.amount.toFixed(4)}
+                            ${typeof row.amount === 'number' ? row.amount.toFixed(4) : '-'}
                           </td>
                           <td>
                             <span className="badge-tag badge-cat">{row.dividend_type}</span>
