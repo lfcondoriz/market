@@ -1,0 +1,174 @@
+import React from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Search,
+  RefreshCw,
+  DollarSign,
+  Globe,
+} from 'lucide-react';
+import { MONTH_NAMES } from './constants';
+import type {
+  DividendCalendarResponse,
+  DividendScopeFilter,
+  DividendViewMode,
+} from '../../types/dividend';
+
+interface DividendTopBarProps {
+  scopeFilter: DividendScopeFilter;
+  onScopeChange: (scope: DividendScopeFilter) => void;
+  calendarData: DividendCalendarResponse | null;
+  currentYear: number;
+  currentMonth: number;
+  onPrevYear: () => void;
+  onPrevMonth: () => void;
+  onNextMonth: () => void;
+  onNextYear: () => void;
+  onToday: () => void;
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
+  viewMode: DividendViewMode;
+  onViewModeChange: (mode: DividendViewMode) => void;
+  syncing: boolean;
+  onSyncMonth: () => void;
+}
+
+export const DividendTopBar: React.FC<DividendTopBarProps> = ({
+  scopeFilter,
+  onScopeChange,
+  calendarData,
+  currentYear,
+  currentMonth,
+  onPrevYear,
+  onPrevMonth,
+  onNextMonth,
+  onNextYear,
+  onToday,
+  searchQuery,
+  onSearchChange,
+  viewMode,
+  onViewModeChange,
+  syncing,
+  onSyncMonth,
+}) => {
+  return (
+    <div className="dividend-topbar">
+      <div className="dividend-topbar-left">
+        {/* Watchlist / Scope Selector */}
+        <div className="dividend-scope-selector">
+          <button
+            className={`scope-btn ${scopeFilter === 'bybit' ? 'active' : ''}`}
+            onClick={() => onScopeChange('bybit')}
+            title="Mostrar solo activos disponibles en Bybit (Perpetuos)"
+          >
+            <DollarSign size={13} color="#10B981" />
+            <span>Bybit</span>
+            {calendarData && (
+              <span className="count-pill">{calendarData.bybit_events_count}</span>
+            )}
+          </button>
+
+          <button
+            className={`scope-btn ${scopeFilter === 'bingx' ? 'active' : ''}`}
+            onClick={() => onScopeChange('bingx')}
+            title="Mostrar solo activos disponibles en BingX (Swap TradFi)"
+          >
+            <DollarSign size={13} color="#60A5FA" />
+            <span>BingX</span>
+            {calendarData && (
+              <span className="count-pill">{calendarData.bingx_events_count}</span>
+            )}
+          </button>
+
+          <button
+            className={`scope-btn ${scopeFilter === 'all' ? 'active' : ''}`}
+            onClick={() => onScopeChange('all')}
+            title="Mostrar todos los activos de Wall Street (Acciones y ETFs de EE.UU.)"
+          >
+            <Globe size={13} color="var(--accent-blue)" />
+            <span>Todos</span>
+            {calendarData && (
+              <span className="count-pill">{calendarData.total_events}</span>
+            )}
+          </button>
+        </div>
+
+        <div className="topbar-divider" />
+
+        {/* Month Navigation */}
+        <div className="dividend-month-nav">
+          <button className="icon-btn" onClick={onPrevYear} title="Año anterior">
+            <ChevronsLeft size={15} />
+          </button>
+          <button className="icon-btn" onClick={onPrevMonth} title="Mes anterior">
+            <ChevronLeft size={15} />
+          </button>
+
+          <button className="dividend-today-btn" onClick={onToday} title="Ir a hoy">
+            Hoy
+          </button>
+
+          <span className="dividend-current-month">
+            {MONTH_NAMES[currentMonth - 1]} {currentYear}
+          </span>
+
+          <button className="icon-btn" onClick={onNextMonth} title="Mes siguiente">
+            <ChevronRight size={15} />
+          </button>
+          <button className="icon-btn" onClick={onNextYear} title="Año siguiente">
+            <ChevronsRight size={15} />
+          </button>
+        </div>
+      </div>
+
+      {/* Topbar Right: Search + View Modes + Sync */}
+      <div className="dividend-topbar-right">
+        {/* Search box */}
+        <div className="dividend-search-box">
+          <Search size={13} color="var(--text-secondary)" />
+          <input
+            type="text"
+            className="dividend-search-input"
+            placeholder="Buscar símbolo (ej. AAPL, AVGO, META)..."
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+          />
+          {searchQuery && (
+            <button className="icon-btn" onClick={() => onSearchChange('')}>
+              ✕
+            </button>
+          )}
+        </div>
+
+        {/* View Modes */}
+        <div className="dividend-view-tabs">
+          <button
+            className={`view-tab-btn ${viewMode === 'month' ? 'active' : ''}`}
+            onClick={() => onViewModeChange('month')}
+          >
+            Mes
+          </button>
+          <button
+            className={`view-tab-btn ${viewMode === 'list' ? 'active' : ''}`}
+            onClick={() => onViewModeChange('list')}
+          >
+            Lista
+          </button>
+        </div>
+
+        {/* Manual Sync Button */}
+        <button
+          className={`dividend-sync-btn ${syncing ? 'syncing' : ''}`}
+          onClick={onSyncMonth}
+          disabled={syncing}
+          title="Sincronizar eventos de este mes desde Nasdaq"
+        >
+          <RefreshCw size={13} className={syncing ? 'spin' : ''} />
+          <span>{syncing ? 'Sincronizando...' : 'Sincronizar Mes'}</span>
+        </button>
+      </div>
+    </div>
+  );
+};
