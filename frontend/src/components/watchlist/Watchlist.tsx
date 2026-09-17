@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   Search,
   X,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { CATEGORY_FILTERS, type AssetCategoryFilter } from '../../constants/categories';
 import { useMarket } from '../../context/MarketContext';
+import { useBybitMultiTickers } from '../../hooks/useBybitMultiTickers';
 import { WatchlistItem } from './WatchlistItem';
 import { AssetDetailsCard } from './AssetDetailsCard';
 import { WatchlistManagerModal } from './WatchlistManagerModal';
@@ -73,6 +74,45 @@ export const Watchlist: React.FC = () => {
     activeWatchlistId === 'all'
       ? null
       : customWatchlists.find((w) => w.id === parseInt(activeWatchlistId, 10));
+
+  // Viewport-aware scroll window for WebSocket subscriptions
+  const [scrollIndex, setScrollIndex] = useState(0);
+  const scrollTimeoutRef = useRef<number | null>(null);
+
+  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const target = e.currentTarget;
+    if (scrollTimeoutRef.current) {
+      window.clearTimeout(scrollTimeoutRef.current);
+    }
+    scrollTimeoutRef.current = window.setTimeout(() => {
+      const rowHeight = 42;
+      const newIndex = Math.floor(target.scrollTop / rowHeight);
+      setScrollIndex((prev) => {
+        if (Math.abs(prev - newIndex) >= 4) {
+          return newIndex;
+        }
+        return prev;
+      });
+    }, 100);
+  }, []);
+
+  const WINDOW_SIZE = 35;
+  const symbolsToSubscribe = useMemo(() => {
+    if (filtered.length === 0) return activeSymbol ? [activeSymbol] : [];
+    if (filtered.length <= WINDOW_SIZE) {
+      return filtered.map((i) => i.symbol);
+    }
+    const start = Math.max(0, scrollIndex - 5);
+    const end = Math.min(filtered.length, start + WINDOW_SIZE);
+    const set = new Set(filtered.slice(start, end).map((i) => i.symbol));
+    if (activeSymbol) set.add(activeSymbol);
+    return Array.from(set);
+  }, [filtered, scrollIndex, activeSymbol]);
+
+  const { tickerMap } = useBybitMultiTickers({
+    symbols: symbolsToSubscribe,
+    enabled: true,
+  });
 
   // Keyboard navigation through the watchlist (ArrowUp / ArrowDown) like TradingView
   useEffect(() => {
@@ -266,12 +306,12 @@ export const Watchlist: React.FC = () => {
       {/* Table Header */}
       <div className="watchlist-table-header">
         <span>SÍMBOLO</span>
-        <span className="text-right">TIPO</span>
-        <span className="text-right">ACCIÓN</span>
+        <span className="text-right">PRECIO</span>
+        <span className="text-right">24H / ACCIÓN</span>
       </div>
 
       {/* Symbol List */}
-      <div className="watchlist-list">
+      <div className="watchlist-list" onScroll={handleScroll}>
         {loadingInstruments ? (
           <div className="state-center">
             <div className="spinner" />
@@ -299,6 +339,7 @@ export const Watchlist: React.FC = () => {
               key={item.symbol}
               item={item}
               isActive={item.symbol === activeSymbol}
+              liveTicker={tickerMap.get(item.symbol.toUpperCase())}
               onSelect={setActiveSymbol}
               onAddToCompare={addCompareSymbol}
               onOpenAddToList={(sym) => setAddToListSymbol(sym)}
@@ -312,6 +353,7 @@ export const Watchlist: React.FC = () => {
         <AssetDetailsCard
           instrument={activeInstrument}
           currentSymbol={activeSymbol}
+          liveTicker={tickerMap.get(activeSymbol.toUpperCase())}
         />
       )}
 

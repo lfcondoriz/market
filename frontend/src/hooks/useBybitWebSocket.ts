@@ -5,6 +5,7 @@ export interface LiveTickerData {
   symbol: string;
   lastPrice?: number;
   markPrice?: number;
+  price24hPct?: number;
   fundingRate?: number;
   fundingRatePct?: number;
   nextFundingTimeMs?: number;
@@ -124,11 +125,13 @@ export function useBybitWebSocket({
                 const nextTime = data.nextFundingTime ? parseInt(data.nextFundingTime, 10) : undefined;
                 const lastPrice = data.lastPrice ? parseFloat(data.lastPrice) : undefined;
                 const markPrice = data.markPrice ? parseFloat(data.markPrice) : undefined;
+                const price24hPct = data.price24hPcnt !== undefined ? parseFloat(data.price24hPcnt) * 100 : undefined;
 
                 const tickerData: LiveTickerData = {
                   symbol: data.symbol || symbol,
                   lastPrice,
                   markPrice,
+                  price24hPct,
                   fundingRate: fRate,
                   fundingRatePct: fRatePct,
                   nextFundingTimeMs: nextTime,
@@ -138,6 +141,7 @@ export function useBybitWebSocket({
                 setLiveTicker((prev) => ({
                   ...prev,
                   ...tickerData,
+                  price24hPct: price24hPct !== undefined ? price24hPct : prev?.price24hPct,
                   fundingRatePct: fRatePct !== undefined ? fRatePct : prev?.fundingRatePct,
                   nextFundingTimeMs: nextTime !== undefined ? nextTime : prev?.nextFundingTimeMs,
                 }));

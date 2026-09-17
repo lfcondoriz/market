@@ -595,7 +595,7 @@ html, body, #root {
 
 .watchlist-table-header {
   display: grid;
-  grid-template-columns: 20px 1fr 65px 55px;
+  grid-template-columns: 20px 1fr 85px 50px;
   padding: 8px 12px;
   font-size: 11px;
   font-weight: 600;
@@ -613,7 +613,7 @@ html, body, #root {
 
 .watchlist-row {
   display: grid;
-  grid-template-columns: 20px 1fr 65px 55px;
+  grid-template-columns: 20px 1fr 85px 50px;
   padding: 7px 12px;
   border-bottom: 1px solid rgba(42, 46, 57, 0.25);
   cursor: grab;
@@ -675,6 +675,40 @@ html, body, #root {
   font-size: 12px;
   font-weight: 500;
   color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1px;
+}
+
+.live-price {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-bright);
+  transition: color 0.3s ease;
+}
+
+.live-price.flash-up {
+  color: var(--bull-green) !important;
+}
+
+.live-price.flash-down {
+  color: var(--bear-red) !important;
+}
+
+.live-change {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.live-change.pos {
+  color: var(--bull-green);
+}
+
+.live-change.neg {
+  color: var(--bear-red);
 }
 
 .col-change {
@@ -727,6 +761,39 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.card-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-header-price-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.card-live-price {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.card-live-change {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.card-live-change.pos {
+  color: var(--bull-green);
+}
+
+.card-live-change.neg {
+  color: var(--bear-red);
 }
 
 .card-symbol {

@@ -1,11 +1,14 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Star, X, FolderPlus } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
+import { formatPrice } from '../../utils/formatters';
 import type { InstrumentItem } from '../../types';
+import type { LiveTickerData } from '../../hooks/useBybitWebSocket';
 
 interface WatchlistItemProps {
   item: InstrumentItem;
   isActive: boolean;
+  liveTicker?: LiveTickerData;
   onSelect: (symbol: string) => void;
   onAddToCompare?: (symbol: string) => void;
   onOpenAddToList?: (symbol: string) => void;
@@ -14,6 +17,7 @@ interface WatchlistItemProps {
 export const WatchlistItem: React.FC<WatchlistItemProps> = ({
   item,
   isActive,
+  liveTicker,
   onSelect,
   onAddToCompare,
   onOpenAddToList,
@@ -50,6 +54,26 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
     }
   };
 
+  const prevPriceRef = useRef<number | undefined>(undefined);
+  const [flashClass, setFlashClass] = useState<'flash-up' | 'flash-down' | ''>('');
+
+  const lastPrice = liveTicker?.lastPrice;
+  const changePct = liveTicker?.price24hPct;
+
+  // Flash animation when price updates
+  useEffect(() => {
+    if (lastPrice !== undefined && prevPriceRef.current !== undefined) {
+      if (lastPrice > prevPriceRef.current) {
+        setFlashClass('flash-up');
+      } else if (lastPrice < prevPriceRef.current) {
+        setFlashClass('flash-down');
+      }
+      const timer = window.setTimeout(() => setFlashClass(''), 800);
+      return () => window.clearTimeout(timer);
+    }
+    prevPriceRef.current = lastPrice;
+  }, [lastPrice]);
+
   return (
     <div
       ref={rowRef}
@@ -81,9 +105,18 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
       </div>
 
       <div className="col-price">
-        <span className={`badge-type-label ${item.symbol_type ? item.symbol_type.toLowerCase() : ''}`}>
-          {item.symbol_type || 'Crypto'}
+        <span className={`live-price ${flashClass}`}>
+          {lastPrice !== undefined ? formatPrice(lastPrice) : '-'}
         </span>
+        {changePct !== undefined ? (
+          <span className={`live-change ${changePct >= 0 ? 'pos' : 'neg'}`}>
+            {changePct > 0 ? '+' : ''}{changePct.toFixed(2)}%
+          </span>
+        ) : (
+          <span className={`badge-type-label ${item.symbol_type ? item.symbol_type.toLowerCase() : ''}`}>
+            {item.symbol_type || 'Crypto'}
+          </span>
+        )}
       </div>
 
       <div className="col-change">

@@ -124,6 +124,7 @@ export function useBybitMultiTickers({
                   : undefined;
                 const lastPrice = data.lastPrice ? parseFloat(data.lastPrice) : undefined;
                 const markPrice = data.markPrice ? parseFloat(data.markPrice) : undefined;
+                const price24hPct = data.price24hPcnt !== undefined ? parseFloat(data.price24hPcnt) * 100 : undefined;
 
                 if (nextTime && (!nextFundingTimeMs || nextTime > Date.now())) {
                   setNextFundingTimeMs(nextTime);
@@ -133,6 +134,7 @@ export function useBybitMultiTickers({
                   symbol: sym,
                   lastPrice,
                   markPrice,
+                  price24hPct,
                   fundingRate: fRate,
                   fundingRatePct: fRatePct,
                   nextFundingTimeMs: nextTime,
@@ -145,6 +147,8 @@ export function useBybitMultiTickers({
                   copy.set(sym, {
                     ...existing,
                     ...tickerData,
+                    price24hPct:
+                      price24hPct !== undefined ? price24hPct : existing?.price24hPct,
                     fundingRatePct:
                       fRatePct !== undefined ? fRatePct : existing?.fundingRatePct,
                     aprEstimate: apr !== undefined ? apr : existing?.aprEstimate,
