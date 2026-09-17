@@ -1,4 +1,5 @@
 import React from 'react';
+import { useMarket } from '../../context/MarketContext';
 import { formatPrice } from '../../utils/formatters';
 import type { InstrumentItem } from '../../types';
 import type { LiveTickerData } from '../../hooks/useBybitWebSocket';
@@ -14,8 +15,10 @@ export const AssetDetailsCard: React.FC<AssetDetailsCardProps> = ({
   currentSymbol,
   liveTicker,
 }) => {
-  const lastPrice = liveTicker?.lastPrice;
-  const changePct = liveTicker?.price24hPct;
+  const { marketPriceMap } = useMarket();
+  const baseline = marketPriceMap.get(currentSymbol.toUpperCase());
+  const lastPrice = liveTicker?.lastPrice !== undefined ? liveTicker.lastPrice : baseline?.last_price;
+  const changePct = liveTicker?.price24hPct !== undefined ? liveTicker.price24hPct : baseline?.price_24h_pct;
 
   return (
     <div className="asset-details-card">

@@ -123,30 +123,33 @@ export function useBybitWebSocket({
                 const fRatePct = fRate !== undefined ? fRate * 100 : undefined;
                 const apr = fRatePct !== undefined ? fRatePct * 3 * 365 : undefined;
                 const nextTime = data.nextFundingTime ? parseInt(data.nextFundingTime, 10) : undefined;
-                const lastPrice = data.lastPrice ? parseFloat(data.lastPrice) : undefined;
-                const markPrice = data.markPrice ? parseFloat(data.markPrice) : undefined;
-                const price24hPct = data.price24hPcnt !== undefined ? parseFloat(data.price24hPcnt) * 100 : undefined;
+                const lastPrice =
+                  data.lastPrice !== undefined && data.lastPrice !== ''
+                    ? parseFloat(data.lastPrice)
+                    : undefined;
+                const markPrice =
+                  data.markPrice !== undefined && data.markPrice !== ''
+                    ? parseFloat(data.markPrice)
+                    : undefined;
+                const price24hPct =
+                  data.price24hPcnt !== undefined && data.price24hPcnt !== ''
+                    ? parseFloat(data.price24hPcnt) * 100
+                    : undefined;
 
-                const tickerData: LiveTickerData = {
-                  symbol: data.symbol || symbol,
-                  lastPrice,
-                  markPrice,
-                  price24hPct,
-                  fundingRate: fRate,
-                  fundingRatePct: fRatePct,
-                  nextFundingTimeMs: nextTime,
-                  aprEstimate: apr,
-                };
-
-                setLiveTicker((prev) => ({
-                  ...prev,
-                  ...tickerData,
-                  price24hPct: price24hPct !== undefined ? price24hPct : prev?.price24hPct,
-                  fundingRatePct: fRatePct !== undefined ? fRatePct : prev?.fundingRatePct,
-                  nextFundingTimeMs: nextTime !== undefined ? nextTime : prev?.nextFundingTimeMs,
-                }));
-
-                onTickerUpdate?.(tickerData);
+                setLiveTicker((prev) => {
+                  const merged: LiveTickerData = {
+                    symbol: data.symbol || prev?.symbol || symbol,
+                    lastPrice: lastPrice !== undefined ? lastPrice : prev?.lastPrice,
+                    markPrice: markPrice !== undefined ? markPrice : prev?.markPrice,
+                    price24hPct: price24hPct !== undefined ? price24hPct : prev?.price24hPct,
+                    fundingRate: fRate !== undefined ? fRate : prev?.fundingRate,
+                    fundingRatePct: fRatePct !== undefined ? fRatePct : prev?.fundingRatePct,
+                    nextFundingTimeMs: nextTime !== undefined ? nextTime : prev?.nextFundingTimeMs,
+                    aprEstimate: apr !== undefined ? apr : prev?.aprEstimate,
+                  };
+                  onTickerUpdate?.(merged);
+                  return merged;
+                });
               }
             }
 

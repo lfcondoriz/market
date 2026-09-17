@@ -305,9 +305,10 @@ export const Watchlist: React.FC = () => {
 
       {/* Table Header */}
       <div className="watchlist-table-header">
+        <span></span>
         <span>SÍMBOLO</span>
         <span className="text-right">PRECIO</span>
-        <span className="text-right">24H / ACCIÓN</span>
+        <span className="text-right">ACCIÓN</span>
       </div>
 
       {/* Symbol List */}

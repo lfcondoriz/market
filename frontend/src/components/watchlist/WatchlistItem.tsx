@@ -28,6 +28,7 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
     toggleFavorite,
     activeWatchlistId,
     removeSymbolFromCustomWatchlist,
+    marketPriceMap,
   } = useMarket();
 
   const isFav = isFavorite(item.symbol);
@@ -57,8 +58,9 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
   const prevPriceRef = useRef<number | undefined>(undefined);
   const [flashClass, setFlashClass] = useState<'flash-up' | 'flash-down' | ''>('');
 
-  const lastPrice = liveTicker?.lastPrice;
-  const changePct = liveTicker?.price24hPct;
+  const baseline = marketPriceMap.get(item.symbol.toUpperCase());
+  const lastPrice = liveTicker?.lastPrice !== undefined ? liveTicker.lastPrice : baseline?.last_price;
+  const changePct = liveTicker?.price24hPct !== undefined ? liveTicker.price24hPct : baseline?.price_24h_pct;
 
   // Flash animation when price updates
   useEffect(() => {

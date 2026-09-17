@@ -11,6 +11,7 @@ import React, {
 import {
   fetchInstruments,
   fetchInstrumentDetail,
+  fetchMarketSummary,
   fetchWatchlists,
   createWatchlist as apiCreateWatchlist,
   updateWatchlist as apiUpdateWatchlist,
@@ -30,6 +31,11 @@ import type {
   Timeframe,
 } from '../types';
 
+export interface MarketPriceSnapshot {
+  last_price?: number;
+  price_24h_pct?: number;
+}
+
 interface MarketContextType {
   // Active Navigation & Market
   activeSymbol: string;
@@ -39,6 +45,7 @@ interface MarketContextType {
   activeInstrument: InstrumentItem | null;
   instruments: InstrumentItem[];
   loadingInstruments: boolean;
+  marketPriceMap: Map<string, MarketPriceSnapshot>;
 
   // Custom Watchlists (Database Backed)
   customWatchlists: CustomWatchlist[];
@@ -386,6 +393,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [instruments, setInstruments] = useState<InstrumentItem[]>([]);
   const [activeInstrument, setActiveInstrument] = useState<InstrumentItem | null>(null);
   const [loadingInstruments, setLoadingInstruments] = useState<boolean>(true);
+  const [marketPriceMap, setMarketPriceMap] = useState<Map<string, MarketPriceSnapshot>>(new Map());
 
   // Persistent Comparison State
   const [compareItems, setCompareItems] = useState<CompareItemState[]>(() => {
@@ -410,16 +418,36 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }
   };
 
-  // Load instruments catalog
+  // Load instruments catalog and baseline market summary prices
   useEffect(() => {
     let isMounted = true;
     const load = async () => {
       try {
         setLoadingInstruments(true);
-        const list = await fetchInstruments(category, undefined, undefined, 2000);
-        if (isMounted) setInstruments(list);
+        const [instrumentsRes, summaryRes] = await Promise.allSettled([
+          fetchInstruments(category, undefined, undefined, 2000),
+          fetchMarketSummary(category),
+        ]);
+
+        if (isMounted) {
+          if (instrumentsRes.status === 'fulfilled') {
+            setInstruments(instrumentsRes.value);
+          }
+          if (summaryRes.status === 'fulfilled' && summaryRes.value?.items) {
+            const priceMap = new Map<string, MarketPriceSnapshot>();
+            for (const item of summaryRes.value.items) {
+              if (item.symbol) {
+                priceMap.set(item.symbol.toUpperCase(), {
+                  last_price: item.last_price,
+                  price_24h_pct: item.price_24h_pct,
+                });
+              }
+            }
+            setMarketPriceMap(priceMap);
+          }
+        }
       } catch (err) {
-        console.error('Error loading instruments:', err);
+        console.error('Error loading instruments/prices:', err);
       } finally {
         if (isMounted) setLoadingInstruments(false);
       }
@@ -668,6 +696,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       activeInstrument,
       instruments,
       loadingInstruments,
+      marketPriceMap,
 
       // Custom Watchlists
       customWatchlists,
@@ -723,6 +752,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       activeInstrument,
       instruments,
       loadingInstruments,
+      marketPriceMap,
       customWatchlists,
       activeWatchlistId,
       loadingWatchlists,

@@ -77,6 +77,15 @@ export function useBybitMultiTickers({
 
     const desiredTopics = new Set(symbols.map((s) => `tickers.${s.toUpperCase()}`));
 
+    const sendInBatches = (ws: WebSocket, op: 'subscribe' | 'unsubscribe', topics: string[]) => {
+      for (let i = 0; i < topics.length; i += 10) {
+        const chunk = topics.slice(i, i + 10);
+        if (chunk.length > 0 && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ op, args: chunk }));
+        }
+      }
+    };
+
     const connect = () => {
       try {
         const ws = new WebSocket(wsUrl);
@@ -88,12 +97,7 @@ export function useBybitMultiTickers({
 
           const topicsArray = Array.from(desiredTopics);
           if (topicsArray.length > 0) {
-            ws.send(
-              JSON.stringify({
-                op: 'subscribe',
-                args: topicsArray,
-              })
-            );
+            sendInBatches(ws, 'subscribe', topicsArray);
             subscribedTopicsRef.current = new Set(topicsArray);
           }
 
@@ -122,41 +126,48 @@ export function useBybitMultiTickers({
                 const nextTime = data.nextFundingTime
                   ? parseInt(data.nextFundingTime, 10)
                   : undefined;
-                const lastPrice = data.lastPrice ? parseFloat(data.lastPrice) : undefined;
-                const markPrice = data.markPrice ? parseFloat(data.markPrice) : undefined;
-                const price24hPct = data.price24hPcnt !== undefined ? parseFloat(data.price24hPcnt) * 100 : undefined;
+                const lastPrice =
+                  data.lastPrice !== undefined && data.lastPrice !== ''
+                    ? parseFloat(data.lastPrice)
+                    : undefined;
+                const markPrice =
+                  data.markPrice !== undefined && data.markPrice !== ''
+                    ? parseFloat(data.markPrice)
+                    : undefined;
+                const price24hPct =
+                  data.price24hPcnt !== undefined && data.price24hPcnt !== ''
+                    ? parseFloat(data.price24hPcnt) * 100
+                    : undefined;
 
                 if (nextTime && (!nextFundingTimeMs || nextTime > Date.now())) {
                   setNextFundingTimeMs(nextTime);
                 }
 
-                const tickerData: LiveTickerData = {
-                  symbol: sym,
-                  lastPrice,
-                  markPrice,
-                  price24hPct,
-                  fundingRate: fRate,
-                  fundingRatePct: fRatePct,
-                  nextFundingTimeMs: nextTime,
-                  aprEstimate: apr,
-                };
+                let mergedItem: LiveTickerData | null = null;
 
                 setTickerMap((prev) => {
                   const copy = new Map(prev);
                   const existing = copy.get(sym);
-                  copy.set(sym, {
-                    ...existing,
-                    ...tickerData,
-                    price24hPct:
-                      price24hPct !== undefined ? price24hPct : existing?.price24hPct,
-                    fundingRatePct:
-                      fRatePct !== undefined ? fRatePct : existing?.fundingRatePct,
+
+                  const merged: LiveTickerData = {
+                    symbol: sym,
+                    lastPrice: lastPrice !== undefined ? lastPrice : existing?.lastPrice,
+                    markPrice: markPrice !== undefined ? markPrice : existing?.markPrice,
+                    price24hPct: price24hPct !== undefined ? price24hPct : existing?.price24hPct,
+                    fundingRate: fRate !== undefined ? fRate : existing?.fundingRate,
+                    fundingRatePct: fRatePct !== undefined ? fRatePct : existing?.fundingRatePct,
+                    nextFundingTimeMs: nextTime !== undefined ? nextTime : existing?.nextFundingTimeMs,
                     aprEstimate: apr !== undefined ? apr : existing?.aprEstimate,
-                  });
+                  };
+
+                  mergedItem = merged;
+                  copy.set(sym, merged);
                   return copy;
                 });
 
-                onTickerUpdate?.(sym, tickerData);
+                if (mergedItem) {
+                  onTickerUpdate?.(sym, mergedItem);
+                }
               }
             }
           } catch (err) {
@@ -190,10 +201,10 @@ export function useBybitMultiTickers({
       const toUnsubscribe = Array.from(current).filter((t) => !desiredTopics.has(t));
 
       if (toSubscribe.length > 0) {
-        wsRef.current.send(JSON.stringify({ op: 'subscribe', args: toSubscribe }));
+        sendInBatches(wsRef.current, 'subscribe', toSubscribe);
       }
       if (toUnsubscribe.length > 0) {
-        wsRef.current.send(JSON.stringify({ op: 'unsubscribe', args: toUnsubscribe }));
+        sendInBatches(wsRef.current, 'unsubscribe', toUnsubscribe);
       }
       subscribedTopicsRef.current = desiredTopics;
     } else if (!wsRef.current || wsRef.current.readyState === WebSocket.CLOSED) {
