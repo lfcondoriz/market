@@ -78,6 +78,7 @@ export const DividendCalendarPage: React.FC = () => {
   // Data states
   const [calendarData, setCalendarData] = useState<DividendCalendarResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isSlowLoading, setIsSlowLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,6 +109,18 @@ export const DividendCalendarPage: React.FC = () => {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    let timer: number | null = null;
+    if (loading) {
+      timer = window.setTimeout(() => setIsSlowLoading(true), 1200);
+    } else {
+      setIsSlowLoading(false);
+    }
+    return () => {
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [loading]);
 
   const handleSyncMonth = async () => {
     try {
@@ -479,9 +492,18 @@ export const DividendCalendarPage: React.FC = () => {
         {/* Central Content Area: Calendar Grid + Detailed Table */}
         <div className="dividend-content-area">
           {loading ? (
-            <div className="state-center">
+            <div className="state-center" style={{ gap: '10px' }}>
               <div className="spinner" />
-              <span>Cargando calendario institucional de dividendos...</span>
+              <span style={{ fontWeight: 600, color: 'var(--text-bright)' }}>
+                {isSlowLoading
+                  ? 'Sincronizando mes desde Nasdaq y guardando en base de datos local...'
+                  : 'Cargando calendario institucional de dividendos...'}
+              </span>
+              {isSlowLoading && (
+                <span className="text-muted" style={{ fontSize: '11px', maxWidth: '420px', textAlign: 'center' }}>
+                  La primera descarga de un mes nuevo toma unos segundos para registrar todos los eventos en TimescaleDB. Los accesos siguientes se cargarán al instante.
+                </span>
+              )}
             </div>
           ) : error ? (
             <div className="state-center text-error">

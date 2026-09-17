@@ -1,4 +1,5 @@
 import calendar
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 import json
 import logging
@@ -73,6 +74,9 @@ def get_bybit_stock_map(session: Session) -> dict[str, tuple[str, str]]:
     return mapping
 
 
+_SYNCED_RANGES_CACHE: dict[str, datetime] = {}
+
+
 def fetch_nasdaq_calendar_day(target_date: date) -> list[dict]:
     """
     Fetch dividend calendar from Nasdaq for a single date.
@@ -82,13 +86,15 @@ def fetch_nasdaq_calendar_day(target_date: date) -> list[dict]:
     req = urllib.request.Request(url, headers=NASDAQ_HEADERS)
 
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            calendar_data = data.get("data", {}).get("calendar", {})
-            rows = calendar_data.get("rows", [])
-            return rows or []
+            if not data:
+                return []
+            calendar_data = (data.get("data") or {}).get("calendar") or {}
+            rows = calendar_data.get("rows") or []
+            return rows
     except Exception as err:
-        logger.warning("Nasdaq calendar fetch error for date %s: %s", date_str, err)
+        logger.debug("Nasdaq calendar fetch error for date %s: %s", date_str, err)
         return []
 
 
@@ -172,27 +178,34 @@ def save_nasdaq_rows(session: Session, rows: list[dict], bybit_map: dict[str, tu
 
 def sync_date_range(start_date: date, end_date: date) -> tuple[int, int]:
     """
-    Sync all weekdays between start_date and end_date.
+    Sync all weekdays between start_date and end_date concurrently using ThreadPoolExecutor.
     """
-    with Session(engine) as session:
-        bybit_map = get_bybit_stock_map(session)
+    cache_key = f"{start_date}_{end_date}"
+    _SYNCED_RANGES_CACHE[cache_key] = datetime.utcnow()
 
-    total_events = 0
-    synced_days = 0
+    weekdays: list[date] = []
     curr = start_date
-
     while curr <= end_date:
-        # Weekdays: Mon=0, Fri=4
         if curr.weekday() < 5:
-            rows = fetch_nasdaq_calendar_day(curr)
-            if rows:
-                with Session(engine) as session:
-                    saved = save_nasdaq_rows(session, rows, bybit_map)
-                    total_events += saved
-            synced_days += 1
+            weekdays.append(curr)
         curr += timedelta(days=1)
 
-    return synced_days, total_events
+    if not weekdays:
+        return 0, 0
+
+    all_rows: list[dict] = []
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        for day_rows in executor.map(fetch_nasdaq_calendar_day, weekdays):
+            if day_rows:
+                all_rows.extend(day_rows)
+
+    total_saved = 0
+    if all_rows:
+        with Session(engine) as session:
+            bybit_map = get_bybit_stock_map(session)
+            total_saved = save_nasdaq_rows(session, all_rows, bybit_map)
+
+    return len(weekdays), total_saved
 
 
 def sync_month_dividends(year: int, month: int) -> tuple[int, int]:
@@ -216,6 +229,13 @@ def get_calendar_events(
     """
     Retrieve dividend events for the date range, grouping by date for calendar rendering.
     """
+    cache_key = f"{start_date}_{end_date}"
+    recently_synced = False
+    if cache_key in _SYNCED_RANGES_CACHE:
+        diff_sec = (datetime.utcnow() - _SYNCED_RANGES_CACHE[cache_key]).total_seconds()
+        if diff_sec < 7200:  # 2 hours cache for empty/synced ranges
+            recently_synced = True
+
     with Session(engine) as session:
         # Check if we have events stored in this range
         count_stmt = select(Dividend.id).where(
@@ -223,8 +243,8 @@ def get_calendar_events(
         )
         existing_count = len(session.execute(count_stmt).scalars().all())
 
-    # Auto-sync on first visit if no events in range
-    if existing_count == 0 and auto_sync:
+    # Auto-sync on first visit if no events in range and not recently checked
+    if existing_count == 0 and auto_sync and not recently_synced:
         try:
             sync_date_range(start_date, end_date)
         except Exception as err:
