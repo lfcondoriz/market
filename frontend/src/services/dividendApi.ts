@@ -10,6 +10,7 @@ export interface DividendCalendarFilterParams {
   start_date?: string; // YYYY-MM-DD
   end_date?: string; // YYYY-MM-DD
   only_bybit?: boolean;
+  exchange?: string; // 'all' | 'bybit' | 'bingx'
   asset_type?: string;
   search?: string;
 }
@@ -22,7 +23,8 @@ export async function fetchDividendCalendar(
   if (params.month) query.append('month', params.month);
   if (params.start_date) query.append('start_date', params.start_date);
   if (params.end_date) query.append('end_date', params.end_date);
-  if (params.only_bybit !== undefined) query.append('only_bybit', String(params.only_bybit));
+  if (params.exchange) query.append('exchange', params.exchange);
+  else if (params.only_bybit !== undefined) query.append('only_bybit', String(params.only_bybit));
   if (params.asset_type && params.asset_type !== 'all') query.append('asset_type', params.asset_type);
   if (params.search && params.search.trim()) query.append('search', params.search.trim());
 

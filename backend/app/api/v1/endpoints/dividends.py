@@ -18,7 +18,8 @@ def get_dividend_calendar(
     month: str | None = Query(None, description="Month filter in YYYY-MM format (e.g. 2026-09)"),
     start_date: date | None = Query(None, description="Custom start date filter"),
     end_date: date | None = Query(None, description="Custom end date filter"),
-    only_bybit: bool = Query(False, description="Show only instruments tradable on Bybit"),
+    only_bybit: bool = Query(False, description="Show only instruments tradable on Bybit (deprecated, use exchange)"),
+    exchange: str | None = Query("all", description="Filter by exchange: 'all', 'bybit', 'bingx'"),
     asset_type: str | None = Query(None, description="Filter by asset type (stock, etf, all)"),
     search: str | None = Query(None, description="Search query for ticker or company name"),
 ):
@@ -49,6 +50,7 @@ def get_dividend_calendar(
         start_date=start_date,
         end_date=end_date,
         only_bybit=only_bybit,
+        exchange=exchange,
         asset_type=asset_type,
         search=search,
     )
@@ -92,3 +94,62 @@ def sync_dividends(
         )
     except Exception as err:
         raise HTTPException(status_code=500, detail=f"Failed to sync dividends for month '{month}': {err}")
+
+
+@router.post("/sync-all-history")
+def sync_all_history(workers: int = Query(8, ge=1, le=16)):
+    """
+    Trigger full historical dividend ingestion for all Bybit stocks and ETFs.
+    """
+    try:
+        return dividend_service.sync_all_bybit_history(max_workers=workers)
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"Failed to sync history: {err}")
+
+
+@router.post("/sync-upcoming")
+def sync_upcoming(months_ahead: int = Query(3, ge=1, le=12)):
+    """
+    Sync upcoming dividend announcements for the next N months.
+    """
+    try:
+        return dividend_service.sync_upcoming_announcements(months_ahead=months_ahead)
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"Failed to sync upcoming: {err}")
+
+
+@router.post("/clean-invalid")
+def clean_invalid():
+    """
+    Purge any non-equity (e.g. commodities like BZUSDT) from the bybit_symbol field in dividends.
+    """
+    try:
+        cleaned = dividend_service.clean_invalid_dividend_mappings()
+        return {"status": "success", "cleaned_records": cleaned}
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"Failed to clean invalid records: {err}")
+
+
+@router.post("/sync-all-bingx-history")
+def sync_all_bingx_history(workers: int = Query(8, ge=1, le=16)):
+    """
+    Trigger full historical dividend ingestion for all BingX stocks and ETFs.
+    """
+    try:
+        return dividend_service.sync_all_bingx_history(max_workers=workers)
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"Failed to sync BingX history: {err}")
+
+
+@router.post("/link-bingx")
+def link_bingx():
+    """
+    Link existing dividend records to BingX contract symbols.
+    """
+    try:
+        linked = dividend_service.link_existing_dividends_to_bingx()
+        return {"status": "success", "linked_records": linked}
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"Failed to link BingX records: {err}")
+
+

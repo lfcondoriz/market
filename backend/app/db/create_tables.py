@@ -1,5 +1,7 @@
 import logging
 
+from sqlalchemy import text
+
 from app.db.connection import engine
 from app.models.base import Base
 from app.models.dividend import Dividend  # noqa: F401
@@ -17,6 +19,14 @@ def ensure_tables_exist() -> None:
     Ensure that all declared SQLAlchemy tables and indices exist in the database.
     """
     Base.metadata.create_all(bind=engine, checkfirst=True)
+    with engine.connect() as conn:
+        conn.execute(
+            text(
+                "ALTER TABLE dividends ADD COLUMN IF NOT EXISTS bingx_symbol VARCHAR(60);"
+                "CREATE INDEX IF NOT EXISTS ix_dividends_bingx_symbol ON dividends (bingx_symbol);"
+            )
+        )
+        conn.commit()
     logger.info("Database schema check finished")
 
 

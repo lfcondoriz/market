@@ -66,7 +66,16 @@ export const DividendCalendarPage: React.FC = () => {
   });
 
   const [viewMode, setViewMode] = useState<DividendViewMode>('month');
-  const [scopeFilter, setScopeFilter] = useState<DividendScopeFilter>('bybit');
+  const [scopeFilter, setScopeFilter] = useState<DividendScopeFilter>(() => {
+    const saved = localStorage.getItem('dividend_scope_filter');
+    return (saved === 'bybit' || saved === 'bingx' || saved === 'all') ? (saved as DividendScopeFilter) : 'all';
+  });
+
+  const handleScopeChange = (newScope: DividendScopeFilter) => {
+    setScopeFilter(newScope);
+    localStorage.setItem('dividend_scope_filter', newScope);
+  };
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
@@ -74,6 +83,7 @@ export const DividendCalendarPage: React.FC = () => {
   const [filterCash, setFilterCash] = useState(true);
   const [filterETF, setFilterETF] = useState(true);
   const [filterSpecial, setFilterSpecial] = useState(true);
+  const [filterProjected, setFilterProjected] = useState(true);
 
   // Data states
   const [calendarData, setCalendarData] = useState<DividendCalendarResponse | null>(null);
@@ -95,7 +105,7 @@ export const DividendCalendarPage: React.FC = () => {
       setError(null);
       const res = await fetchDividendCalendar({
         month: monthString,
-        only_bybit: scopeFilter === 'bybit',
+        exchange: scopeFilter,
         search: searchQuery,
       });
       setCalendarData(res);
@@ -165,16 +175,17 @@ export const DividendCalendarPage: React.FC = () => {
     if (!calendarData?.events) return [];
 
     return calendarData.events.filter((item) => {
+      if (item.is_projected && !filterProjected) return false;
       const typeLower = (item.dividend_type || 'cash').toLowerCase();
       const assetLower = (item.asset_type || 'stock').toLowerCase();
 
       if (assetLower === 'etf' && !filterETF) return false;
       if (typeLower.includes('special') && !filterSpecial) return false;
-      if (!typeLower.includes('special') && assetLower !== 'etf' && !filterCash) return false;
+      if (!typeLower.includes('special') && !item.is_projected && assetLower !== 'etf' && !filterCash) return false;
 
       return true;
     });
-  }, [calendarData, filterCash, filterETF, filterSpecial]);
+  }, [calendarData, filterCash, filterETF, filterSpecial, filterProjected]);
 
   // Group filtered events by date
   const eventsByDate = useMemo(() => {
@@ -254,11 +265,15 @@ export const DividendCalendarPage: React.FC = () => {
   const stats = useMemo<{
     total: number;
     bybitCount: number;
+    bingxCount: number;
+    projectedCount: number;
     avgAmount: number;
     topDividend: DividendItem | null;
   }>(() => {
     const total = filteredEvents.length;
     const bybitCount = filteredEvents.filter((e) => !!e.bybit_symbol).length;
+    const bingxCount = filteredEvents.filter((e) => !!e.bingx_symbol).length;
+    const projectedCount = filteredEvents.filter((e) => !!e.is_projected).length;
     const sumAmount = filteredEvents.reduce(
       (acc, e) => acc + (typeof e.amount === 'number' && !isNaN(e.amount) ? e.amount : 0),
       0
@@ -277,7 +292,7 @@ export const DividendCalendarPage: React.FC = () => {
       }
     });
 
-    return { total, bybitCount, avgAmount, topDividend };
+    return { total, bybitCount, bingxCount, projectedCount, avgAmount, topDividend };
   }, [filteredEvents]);
 
   return (
@@ -289,23 +304,35 @@ export const DividendCalendarPage: React.FC = () => {
           <div className="dividend-scope-selector">
             <button
               className={`scope-btn ${scopeFilter === 'bybit' ? 'active' : ''}`}
-              onClick={() => setScopeFilter('bybit')}
+              onClick={() => handleScopeChange('bybit')}
               title="Mostrar solo activos disponibles en Bybit (Perpetuos)"
             >
               <DollarSign size={13} color="#10B981" />
-              <span>Bybit Stocks</span>
+              <span>Bybit</span>
               {calendarData && (
                 <span className="count-pill">{calendarData.bybit_events_count}</span>
               )}
             </button>
 
             <button
+              className={`scope-btn ${scopeFilter === 'bingx' ? 'active' : ''}`}
+              onClick={() => handleScopeChange('bingx')}
+              title="Mostrar solo activos disponibles en BingX (Swap TradFi)"
+            >
+              <DollarSign size={13} color="#60A5FA" />
+              <span>BingX</span>
+              {calendarData && (
+                <span className="count-pill">{calendarData.bingx_events_count}</span>
+              )}
+            </button>
+
+            <button
               className={`scope-btn ${scopeFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setScopeFilter('all')}
+              onClick={() => handleScopeChange('all')}
               title="Mostrar todos los activos de Wall Street (Acciones y ETFs de EE.UU.)"
             >
               <Globe size={13} color="var(--accent-blue)" />
-              <span>Todo el Mercado</span>
+              <span>Todos</span>
               {calendarData && (
                 <span className="count-pill">{calendarData.total_events}</span>
               )}
@@ -430,6 +457,16 @@ export const DividendCalendarPage: React.FC = () => {
                 <span className="check-badge badge-special">★</span>
                 <span className="check-label">Dividendos Especiales</span>
               </label>
+
+              <label className="checklist-item">
+                <input
+                  type="checkbox"
+                  checked={filterProjected}
+                  onChange={(e) => setFilterProjected(e.target.checked)}
+                />
+                <span className="check-badge badge-projected">~P</span>
+                <span className="check-label">Estimados / Proyectados</span>
+              </label>
             </div>
           </div>
 
@@ -452,6 +489,18 @@ export const DividendCalendarPage: React.FC = () => {
                 </span>
               </div>
               <div className="stat-row">
+                <span className="stat-name">Activos en BingX:</span>
+                <span className="stat-val font-mono font-bold" style={{ color: '#60A5FA' }}>
+                  {stats.bingxCount}
+                </span>
+              </div>
+              <div className="stat-row">
+                <span className="stat-name">Proyectados (Est.):</span>
+                <span className="stat-val font-mono font-bold" style={{ color: '#F59E0B' }}>
+                  {stats.projectedCount}
+                </span>
+              </div>
+              <div className="stat-row">
                 <span className="stat-name">Monto Promedio:</span>
                 <span className="stat-val font-mono">
                   ${stats.avgAmount.toFixed(2)}
@@ -464,49 +513,32 @@ export const DividendCalendarPage: React.FC = () => {
                     <span className="featured-sym font-bold">
                       {stats.topDividend.symbol}
                     </span>
-                    <span className="featured-amt font-mono text-green">
-                      ${typeof stats.topDividend.amount === 'number' ? stats.topDividend.amount.toFixed(2) : '0.00'}
+                    <span className="featured-amt font-mono font-bold text-green">
+                      ${typeof stats.topDividend.amount === 'number' ? stats.topDividend.amount.toFixed(2) : '-'}
                     </span>
                   </div>
-                  <span className="featured-date text-muted">
+                  <span className="featured-sub">
                     Ex-Date: {stats.topDividend.ex_dividend_date}
                   </span>
                 </div>
               )}
             </div>
           </div>
-
-          {/* Quick instructions / Help */}
-          <div className="dividend-sidebar-section hint">
-            <div className="hint-header">
-              <Info size={13} color="var(--accent-cyan)" />
-              <span>Impacto en Trading</span>
-            </div>
-            <p className="hint-text">
-              En la fecha <strong>Ex-Dividendo</strong>, el precio spot de la acción descuenta el monto del dividendo.
-              En futuros perpetuos de Bybit, se ajusta el contrato para preservar el valor económico.
-            </p>
-          </div>
         </aside>
 
-        {/* Central Content Area: Calendar Grid + Detailed Table */}
-        <div className="dividend-content-area">
-          {loading ? (
-            <div className="state-center" style={{ gap: '10px' }}>
-              <div className="spinner" />
-              <span style={{ fontWeight: 600, color: 'var(--text-bright)' }}>
+        {/* Central Content Area: Calendar or Table */}
+        <main className="dividend-main-content">
+          {loading && !calendarData ? (
+            <div className="dividend-loading-box">
+              <div className="spinner-large" />
+              <span>
                 {isSlowLoading
                   ? 'Sincronizando mes desde Nasdaq y guardando en base de datos local...'
                   : 'Cargando calendario institucional de dividendos...'}
               </span>
-              {isSlowLoading && (
-                <span className="text-muted" style={{ fontSize: '11px', maxWidth: '420px', textAlign: 'center' }}>
-                  La primera descarga de un mes nuevo toma unos segundos para registrar todos los eventos en TimescaleDB. Los accesos siguientes se cargarán al instante.
-                </span>
-              )}
             </div>
           ) : error ? (
-            <div className="state-center text-error">
+            <div className="dividend-loading-box text-error">
               <p>{error}</p>
               <button className="chip-btn active" onClick={loadData}>
                 Reintentar
@@ -514,7 +546,72 @@ export const DividendCalendarPage: React.FC = () => {
             </div>
           ) : (
             <>
-              {/* Calendar Grid Mode */}
+              {/* Searched Asset Summary Card (Thinkorswim Info Card) */}
+              {calendarData?.search_asset_summary && (
+                <div className="dividend-search-summary-card">
+                  <div className="search-summary-left">
+                    <div className="search-summary-header">
+                      <span className="search-summary-symbol">
+                        {calendarData.search_asset_summary.symbol}
+                      </span>
+                      {calendarData.search_asset_summary.company_name && (
+                        <span className="search-summary-name">
+                          {calendarData.search_asset_summary.company_name}
+                        </span>
+                      )}
+                      <div className="search-summary-badges">
+                        {calendarData.search_asset_summary.bybit_symbol && (
+                          <span className="badge-exchange-bybit">
+                            Bybit: {calendarData.search_asset_summary.bybit_symbol}
+                          </span>
+                        )}
+                        {calendarData.search_asset_summary.bingx_symbol && (
+                          <span className="badge-exchange-bingx">
+                            BingX: {calendarData.search_asset_summary.bingx_symbol}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="search-summary-note">
+                      <Info size={13} color="#60a5fa" style={{ flexShrink: 0, marginTop: 1 }} />
+                      <span className="summary-note-text">
+                        {calendarData.search_asset_summary.status_note}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="search-summary-right">
+                    <div className="search-summary-metrics">
+                      <div className="metric-pill">
+                        <span className="metric-lbl">Historial</span>
+                        <span className="metric-val">
+                          {calendarData.search_asset_summary.total_recorded_payments} pagos
+                        </span>
+                      </div>
+                      {calendarData.search_asset_summary.latest_dividend_amount != null && (
+                        <div className="metric-pill">
+                          <span className="metric-lbl">Último Pago</span>
+                          <span className="metric-val text-green">
+                            ${calendarData.search_asset_summary.latest_dividend_amount.toFixed(3)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      className="summary-history-btn"
+                      onClick={() => setModalSymbol(calendarData.search_asset_summary!.symbol)}
+                      title="Ver todos los dividendos históricos registrados en la base de datos"
+                    >
+                      <ExternalLink size={13} />
+                      <span>Ver Historial Completo</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Calendar Grid View */}
               {viewMode === 'month' && (
                 <div className="dividend-calendar-wrapper">
                   {/* Day Headers (Sun - Sat) */}
@@ -565,20 +662,36 @@ export const DividendCalendarPage: React.FC = () => {
                               <div
                                 key={ev.id}
                                 className={`event-badge ${
-                                  ev.bybit_symbol ? 'is-bybit' : ''
+                                  ev.is_projected
+                                    ? 'is-projected'
+                                    : ev.bybit_symbol && ev.bingx_symbol
+                                    ? 'is-both'
+                                    : ev.bybit_symbol
+                                    ? 'is-bybit'
+                                    : ev.bingx_symbol
+                                    ? 'is-bingx'
+                                    : ''
                                 }`}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setModalSymbol(ev.symbol);
                                 }}
-                                title={`${ev.symbol} (${ev.company_name || 'Stock'})\nMonto: $${
+                                title={`${ev.is_projected ? '[PROYECTADO] ' : ''}${ev.symbol} (${ev.company_name || 'Stock'})\nMonto: $${
                                   typeof ev.amount === 'number' ? ev.amount.toFixed(3) : '-'
-                                }\nEx-Date: ${ev.ex_dividend_date}\nPay Date: ${
+                                } ${ev.is_projected ? '(Estimado)' : ''}\nEx-Date: ${ev.ex_dividend_date}\nPay Date: ${
                                   ev.payment_date || '-'
-                                }${ev.bybit_symbol ? '\nOperable en Bybit: ' + ev.bybit_symbol : ''}`}
+                                }${ev.bybit_symbol ? '\nBybit: ' + ev.bybit_symbol : ''}${
+                                  ev.bingx_symbol ? '\nBingX: ' + ev.bingx_symbol : ''
+                                }`}
                               >
-                                <span className="badge-dollar-icon">$</span>
+                                <span className="badge-dollar-icon">{ev.is_projected ? '~' : '$'}</span>
                                 <span className="badge-sym-text">{ev.symbol}</span>
+                                {ev.is_projected && (
+                                  <span className="badge-projected-tag">Est.</span>
+                                )}
+                                {ev.bingx_symbol && !ev.bybit_symbol && !ev.is_projected && (
+                                  <span className="badge-tiny-tag">BX</span>
+                                )}
                               </div>
                             ))}
 
@@ -602,165 +715,199 @@ export const DividendCalendarPage: React.FC = () => {
               )}
 
               {/* Bottom Table: Thinkorswim Details Table */}
-              <div className="dividend-table-section">
-                <div className="dividend-table-header-row">
-                  <div className="table-title-box">
-                    <span className="table-title">
-                      {selectedDay
-                        ? `Eventos del Día: ${selectedDay}`
-                        : `Todos los Dividendos de ${MONTH_NAMES[month - 1]} ${year}`}
-                    </span>
-                    <span className="table-count-badge">
-                      ({tableEvents.length} eventos)
-                    </span>
+              {viewMode === 'list' || selectedDay ? (
+                <div
+                  className={`dividend-table-section ${
+                    viewMode === 'month' ? 'day-inspector' : 'full-list'
+                  }`}
+                >
+                  <div className="dividend-table-header-row">
+                    <div className="table-title-box">
+                      <span className="table-title">
+                        {selectedDay
+                          ? `Detalle del Día: ${selectedDay}`
+                          : `Todos los Dividendos de ${MONTH_NAMES[month - 1]} ${year}`}
+                      </span>
+                      <span className="table-count-badge">
+                        ({tableEvents.length} eventos)
+                      </span>
+                    </div>
+
+                    {selectedDay && (
+                      <button
+                        className="chip-btn"
+                        onClick={() => setSelectedDay(null)}
+                        title="Cerrar detalle del día y expandir calendario completo"
+                      >
+                        ✕ Cerrar Detalle
+                      </button>
+                    )}
                   </div>
 
-                  {selectedDay && (
-                    <button
-                      className="chip-btn"
-                      onClick={() => setSelectedDay(null)}
-                      title="Ver todos los dividendos del mes"
-                    >
-                      Ver todo el mes
-                    </button>
-                  )}
-                </div>
-
-                {tableEvents.length === 0 ? (
-                  <div className="empty-state-message">
-                    No hay dividendos programados para este periodo o filtro.
-                  </div>
-                ) : (
-                  <div className="dividend-table-wrapper">
-                    <table className="dividend-data-table main-table">
-                      <thead>
-                        <tr>
-                          <th>Símbolo</th>
-                          <th>Monto Dividendo</th>
-                          <th>Fecha Anuncio</th>
-                          <th>Fecha Ex-Div</th>
-                          <th>Fecha Registro</th>
-                          <th>Fecha Pago</th>
-                          <th>Yield Est.</th>
-                          <th>Bybit Perp</th>
-                          <th className="text-right">Acciones</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {tableEvents.map((item) => (
-                          <tr
-                            key={item.id}
-                            className="dividend-row"
-                            onClick={() => setModalSymbol(item.symbol)}
-                          >
-                            <td className="symbol-cell">
-                              <div className="symbol-name-col">
-                                <div className="sym-line">
-                                  <span className="sym-code font-bold">
-                                    {item.symbol}
-                                  </span>
-                                  <span
-                                    className={`badge-tag ${
-                                      item.asset_type === 'etf'
-                                        ? 'badge-etf'
-                                        : 'badge-cat'
-                                    }`}
-                                  >
-                                    {item.asset_type.toUpperCase()}
+                  {tableEvents.length === 0 ? (
+                    <div className="empty-state-message">
+                      No hay dividendos programados para este periodo o filtro.
+                    </div>
+                  ) : (
+                    <div className="dividend-table-wrapper">
+                      <table className="dividend-data-table main-table">
+                        <thead>
+                          <tr>
+                            <th>Símbolo</th>
+                            <th>Monto Dividendo</th>
+                            <th>Fecha Anuncio</th>
+                            <th>Fecha Ex-Div</th>
+                            <th>Fecha Registro</th>
+                            <th>Fecha Pago</th>
+                            <th>Yield Est.</th>
+                            <th>Exchanges</th>
+                            <th className="text-right">Acciones</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {tableEvents.map((item) => (
+                            <tr
+                              key={item.id}
+                              className="dividend-row"
+                              onClick={() => setModalSymbol(item.symbol)}
+                            >
+                              <td className="symbol-cell">
+                                <div className="symbol-name-col">
+                                  <div className="sym-line">
+                                    <span className="sym-code font-bold">
+                                      {item.symbol}
+                                    </span>
+                                    <span
+                                      className={`badge-tag ${
+                                        item.asset_type === 'etf'
+                                          ? 'badge-etf'
+                                          : 'badge-cat'
+                                      }`}
+                                    >
+                                      {item.asset_type.toUpperCase()}
+                                    </span>
+                                    {item.is_projected && (
+                                      <span className="badge-tag badge-projected-tag">
+                                        PROYECTADO
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="comp-name text-muted">
+                                    {item.company_name || '-'}
                                   </span>
                                 </div>
-                                <span className="comp-name text-muted">
-                                  {item.company_name || '-'}
-                                </span>
-                              </div>
-                            </td>
+                              </td>
 
-                            <td className="font-mono font-bold text-green">
-                              ${typeof item.amount === 'number' ? item.amount.toFixed(4) : '-'}
-                            </td>
-
-                            <td className="font-mono text-muted">
-                              {item.announcement_date || '-'}
-                            </td>
-
-                            <td className="font-mono font-bold highlight">
-                              {item.ex_dividend_date}
-                            </td>
-
-                            <td className="font-mono text-muted">
-                              {item.record_date || '-'}
-                            </td>
-
-                            <td className="font-mono text-muted">
-                              {item.payment_date || '-'}
-                            </td>
-
-                            <td className="font-mono text-yellow">
-                              {item.dividend_yield_pct != null
-                                ? `${Number(item.dividend_yield_pct).toFixed(2)}%`
-                                : item.indicated_annual_dividend != null
-                                ? `$${Number(item.indicated_annual_dividend).toFixed(2)} / año`
-                                : '-'}
-                            </td>
-
-                            <td>
-                              {item.bybit_symbol ? (
-                                <span className="badge-bybit-live">
-                                  {item.bybit_symbol}
-                                </span>
-                              ) : (
-                                <span className="text-muted">-</span>
-                              )}
-                            </td>
-
-                            <td className="text-right">
-                              <div
-                                className="row-actions"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                {item.bybit_symbol ? (
-                                  <>
-                                    <button
-                                      className="watchlist-action-mini-btn"
-                                      onClick={() =>
-                                        addCompareSymbol(item.bybit_symbol!)
-                                      }
-                                      title="Agregar al Comparador de Funding"
-                                    >
-                                      <Plus size={12} />
-                                    </button>
-                                    <button
-                                      className="watchlist-action-mini-btn"
-                                      onClick={() => {
-                                        setActiveSymbol(item.bybit_symbol!);
-                                        setActiveTab('chart');
-                                      }}
-                                      title="Ver gráfico interactivo"
-                                    >
-                                      <ExternalLink size={12} />
-                                    </button>
-                                  </>
-                                ) : (
-                                  <button
-                                    className="watchlist-action-mini-btn"
-                                    onClick={() => setModalSymbol(item.symbol)}
-                                    title="Ver historial de dividendos"
+                              <td className="font-mono font-bold text-green">
+                                ${typeof item.amount === 'number' ? item.amount.toFixed(4) : '-'}
+                                {item.is_projected && (
+                                  <span
+                                    className="badge-projected-pill"
+                                    title="Monto y fecha proyectados según periodicidad histórica del fondo"
                                   >
-                                    <TrendingUp size={12} />
-                                  </button>
+                                    Est.
+                                  </span>
                                 )}
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
+                              </td>
+
+                              <td className="font-mono text-muted">
+                                {item.announcement_date || '-'}
+                              </td>
+
+                              <td className="font-mono font-bold highlight">
+                                {item.ex_dividend_date}
+                              </td>
+
+                              <td className="font-mono text-muted">
+                                {item.record_date || '-'}
+                              </td>
+
+                              <td className="font-mono text-muted">
+                                {item.payment_date || '-'}
+                              </td>
+
+                              <td className="font-mono text-yellow">
+                                {item.dividend_yield_pct != null
+                                  ? `${Number(item.dividend_yield_pct).toFixed(2)}%`
+                                  : item.indicated_annual_dividend != null
+                                  ? `$${Number(item.indicated_annual_dividend).toFixed(2)} / año`
+                                  : '-'}
+                              </td>
+
+                              <td>
+                                <div className="exchange-badges-col">
+                                  {item.bybit_symbol && (
+                                    <span className="badge-bybit-live" title={`Bybit: ${item.bybit_symbol}`}>
+                                      {item.bybit_symbol}
+                                    </span>
+                                  )}
+                                  {item.bingx_symbol && (
+                                    <span className="badge-bingx-live" title={`BingX: ${item.bingx_symbol}`}>
+                                      {item.bingx_symbol}
+                                    </span>
+                                  )}
+                                  {!item.bybit_symbol && !item.bingx_symbol && (
+                                    <span className="text-muted">-</span>
+                                  )}
+                                </div>
+                              </td>
+
+                              <td className="text-right">
+                                <div
+                                  className="row-actions"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {item.bybit_symbol ? (
+                                    <>
+                                      <button
+                                        className="watchlist-action-mini-btn"
+                                        onClick={() =>
+                                          addCompareSymbol(item.bybit_symbol!)
+                                        }
+                                        title="Agregar a comparador"
+                                      >
+                                        <Plus size={12} />
+                                      </button>
+                                      <button
+                                        className="watchlist-action-mini-btn"
+                                        onClick={() => {
+                                          setActiveSymbol(item.bybit_symbol!);
+                                          setActiveTab('chart');
+                                        }}
+                                        title="Ver gráfico interactivo"
+                                      >
+                                        <ExternalLink size={12} />
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <button
+                                      className="watchlist-action-mini-btn"
+                                      onClick={() => setModalSymbol(item.symbol)}
+                                      title="Ver historial de dividendos"
+                                    >
+                                      <TrendingUp size={12} />
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="dividend-calendar-hint-bar">
+                  <span>💡 Haz clic en cualquier día del calendario para ver el detalle de sus dividendos.</span>
+                  <button className="text-link-btn" onClick={() => setViewMode('list')}>
+                    Ver los {filteredEvents.length} eventos en vista Lista completa →
+                  </button>
+                </div>
+              )}
             </>
           )}
-        </div>
+        </main>
       </div>
 
       {/* Symbol Historical Dividend Detail Modal */}

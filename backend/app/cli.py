@@ -134,6 +134,51 @@ def build_parser() -> argparse.ArgumentParser:
         help="Force a full historical backfill for the selected kline symbols.",
     )
 
+    # ------------------------------------------------------------------
+    # Subcommand: dividends
+    # ------------------------------------------------------------------
+    parser_dividends = subparsers.add_parser(
+        "dividends",
+        help="Manage and sync dividend records.",
+    )
+    dividends_action_group = parser_dividends.add_mutually_exclusive_group(required=True)
+    dividends_action_group.add_argument(
+        "--sync-history",
+        action="store_true",
+        help="Download and store full historical dividend records for all Bybit stocks/ETFs.",
+    )
+    dividends_action_group.add_argument(
+        "--sync-upcoming",
+        action="store_true",
+        help="Sync current and upcoming dividend announcements to keep calendar zero-lag.",
+    )
+    dividends_action_group.add_argument(
+        "--clean",
+        action="store_true",
+        help="Purge invalid dividend associations (e.g. commodities like BZUSDT) and keep only Bybit equities.",
+    )
+    dividends_action_group.add_argument(
+        "--sync-bingx-history",
+        action="store_true",
+        help="Download and store full historical dividend records for all BingX stocks/ETFs.",
+    )
+    dividends_action_group.add_argument(
+        "--link-bingx",
+        action="store_true",
+        help="Link existing dividend records to BingX contract symbols.",
+    )
+    dividends_action_group.add_argument(
+        "--symbol",
+        type=str,
+        help="Sync dividend history for a specific symbol (e.g. AAPL or AAPLUSDT).",
+    )
+    parser_dividends.add_argument(
+        "--workers",
+        type=int,
+        default=8,
+        help="Concurrency workers for historical sync (default: 8).",
+    )
+
     return parser
 
 
@@ -214,6 +259,54 @@ def run_klines(args: argparse.Namespace) -> None:
     )
 
 
+def run_dividends(args: argparse.Namespace) -> None:
+    """
+    Handle dividend synchronization and cleanup commands.
+    """
+    from app.services.dividend_service import (
+        clean_invalid_dividend_mappings,
+        fetch_and_save_symbol_history,
+        link_existing_dividends_to_bingx,
+        sync_all_bingx_history,
+        sync_all_bybit_history,
+        sync_upcoming_announcements,
+    )
+
+    if args.clean:
+        logger.info("Cleaning invalid dividend mappings...")
+        cleaned = clean_invalid_dividend_mappings()
+        print(f"Cleaned {cleaned} invalid dividend associations.")
+    elif args.sync_history:
+        logger.info("Syncing full dividend history for all Bybit stocks/ETFs...")
+        result = sync_all_bybit_history(max_workers=args.workers)
+        print(
+            f"History sync finished: {result['synced_instruments']}/{result['total_instruments']} "
+            f"instruments synced, {result['total_records_saved']} records saved in {result['elapsed_seconds']}s."
+        )
+    elif args.sync_bingx_history:
+        logger.info("Syncing full dividend history for all BingX stocks/ETFs...")
+        result = sync_all_bingx_history(max_workers=args.workers)
+        print(
+            f"BingX history sync finished: {result['synced_instruments']}/{result['total_instruments']} "
+            f"instruments synced, {result['total_records_saved']} records saved in {result['elapsed_seconds']}s."
+        )
+    elif args.link_bingx:
+        logger.info("Linking existing dividends to BingX contract symbols...")
+        count = link_existing_dividends_to_bingx()
+        print(f"Linked {count} dividend records to BingX symbols.")
+    elif args.sync_upcoming:
+        logger.info("Syncing upcoming dividend announcements...")
+        result = sync_upcoming_announcements()
+        print(
+            f"Upcoming sync finished: {result['synced_days']} days processed, "
+            f"{result['events_saved']} events saved."
+        )
+    elif args.symbol:
+        logger.info("Syncing dividend history for symbol %s...", args.symbol)
+        count = fetch_and_save_symbol_history(args.symbol)
+        print(f"Synced {count} dividend records for {args.symbol}.")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -232,6 +325,10 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.command == "klines":
         run_klines(args)
+        return
+
+    if args.command == "dividends":
+        run_dividends(args)
         return
 
 

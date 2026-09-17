@@ -3,6 +3,7 @@ export interface DividendItem {
   symbol: string;
   company_name?: string;
   bybit_symbol?: string;
+  bingx_symbol?: string;
   asset_type: 'stock' | 'etf' | string;
   dividend_type: string;
   amount: number;
@@ -14,6 +15,21 @@ export interface DividendItem {
   indicated_annual_dividend?: number;
   dividend_yield_pct?: number;
   frequency?: string;
+  is_projected?: boolean;
+}
+
+export interface SearchedAssetSummary {
+  symbol: string;
+  company_name?: string;
+  bybit_symbol?: string;
+  bingx_symbol?: string;
+  total_recorded_payments: number;
+  latest_dividend_date?: string;
+  latest_dividend_amount?: number;
+  dividend_yield_pct?: number;
+  frequency?: string;
+  status_note?: string;
+  has_events_in_month: boolean;
 }
 
 export interface DividendCalendarResponse {
@@ -21,8 +37,11 @@ export interface DividendCalendarResponse {
   end_date: string;
   total_events: number;
   bybit_events_count: number;
+  bingx_events_count: number;
+  projected_events_count?: number;
   events: DividendItem[];
   by_date: Record<string, DividendItem[]>;
+  search_asset_summary?: SearchedAssetSummary;
 }
 
 export interface DividendHistoryItem {
@@ -39,6 +58,7 @@ export interface DividendHistoryItem {
 export interface DividendHistoryResponse {
   symbol: string;
   bybit_symbol?: string;
+  bingx_symbol?: string;
   company_name?: string;
   current_yield_pct?: number;
   annualized_amount?: number;
@@ -48,5 +68,5 @@ export interface DividendHistoryResponse {
 }
 
 export type DividendViewMode = 'month' | 'week' | 'day' | 'list';
-export type DividendScopeFilter = 'all' | 'bybit';
+export type DividendScopeFilter = 'all' | 'bybit' | 'bingx';
 export type DividendTypeFilter = 'all' | 'cash' | 'etf' | 'special';

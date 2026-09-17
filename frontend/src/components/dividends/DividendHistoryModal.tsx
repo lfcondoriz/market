@@ -76,8 +76,13 @@ export const DividendHistoryModal: React.FC<DividendHistoryModalProps> = ({
               <div className="div-title-row">
                 <span className="div-symbol">{symbol}</span>
                 {data?.bybit_symbol && (
-                  <span className="badge-tag badge-cat">
-                    Bybit Perp: {data.bybit_symbol}
+                  <span className="badge-bybit-live">
+                    Bybit: {data.bybit_symbol}
+                  </span>
+                )}
+                {data?.bingx_symbol && (
+                  <span className="badge-bingx-live">
+                    BingX: {data.bingx_symbol}
                   </span>
                 )}
               </div>

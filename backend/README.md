@@ -149,6 +149,54 @@ docker compose exec backend python -m app.cli klines --category linear --symbol 
 
 ---
 
+### 4. Dividendos (Calendario Institucional e Historial Thinkorswim)
+
+Permite sincronizar, consultar y mantener el historial completo de dividendos de los 238 contratos de acciones y ETFs soportados por Bybit con cero latencia.
+
+#### Sincronización histórica completa (10 años para todos los activos Bybit)
+```bash
+# Con Docker Compose
+docker compose exec backend python -m app.cli dividends --sync-history --workers 8
+
+# En entorno local con uv
+uv run market dividends --sync-history --workers 8
+```
+
+#### Sincronización histórica completa BingX (10 años para los 521 activos BingX)
+```bash
+# Con Docker Compose
+docker compose exec backend python -m app.cli dividends --sync-bingx-history --workers 8
+
+# En entorno local con uv
+uv run market dividends --sync-bingx-history --workers 8
+```
+
+#### Enlace rápido de dividendos existentes con contratos BingX
+```bash
+docker compose exec backend python -m app.cli dividends --link-bingx
+```
+
+#### Sincronización proactiva de próximos dividendos (Zero-Lag)
+```bash
+# Con Docker Compose
+docker compose exec backend python -m app.cli dividends --sync-upcoming
+
+# En entorno local con uv
+uv run market dividends --sync-upcoming
+```
+
+#### Limpieza de mapeos inválidos (ej. Commodities como BZUSDT)
+```bash
+docker compose exec backend python -m app.cli dividends --clean
+```
+
+#### Sincronización individual por símbolo
+```bash
+docker compose exec backend python -m app.cli dividends --symbol AAPL
+```
+
+---
+
 ## 🌐 API REST (FastAPI)
 
 ### Iniciar el Servidor
@@ -176,6 +224,14 @@ uv run uvicorn app.api.main:app --port 8001 --reload
 | `POST`| `/api/v1/funding-rates/summary/refresh` | Recomputa y persiste resumen analítico de fondeo en PostgreSQL |
 | `GET` | `/api/v1/funding-rates/{symbol}` | Histórico de tasas de fondeo formateado para gráficos |
 | `GET` | `/api/v1/klines/{symbol}` | Histórico de velas (OHLCV) formateado para gráficos por intervalo |
+| `GET` | `/api/v1/dividends/calendar` | Calendario institucional con filtros por exchange (`exchange=all\|bybit\|bingx`), tipos y fechas |
+| `GET` | `/api/v1/dividends/history/{symbol}` | Historial plurianual de pagos (soporta tickers Bybit y BingX `NCSK...`) |
+| `POST`| `/api/v1/dividends/sync` | Sincronización manual de un mes de calendario |
+| `POST`| `/api/v1/dividends/sync-all-history` | Ingesta masiva paralela de historial para las 238 acciones/ETFs Bybit |
+| `POST`| `/api/v1/dividends/sync-all-bingx-history` | Ingesta masiva paralela de historial para los 521 activos BingX |
+| `POST`| `/api/v1/dividends/link-bingx` | Vinculación de registros existentes con contratos BingX |
+| `POST`| `/api/v1/dividends/sync-upcoming` | Ingesta proactiva de anuncios de dividendos próximos (Zero-Lag) |
+| `POST`| `/api/v1/dividends/clean-invalid` | Purga asociaciones de activos no accionarios (ej. BZUSDT) |
 | `GET` | `/api/v1/watchlists` | Obtener todas las listas de seguimiento personalizadas |
 | `POST`| `/api/v1/watchlists` | Crear una nueva lista de seguimiento |
 
