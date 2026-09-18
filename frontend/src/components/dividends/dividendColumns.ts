@@ -16,6 +16,13 @@ export const DIVIDEND_COLUMNS: DividendColumnDef[] = [
     sortable: true,
   },
   {
+    id: 'volume_24h',
+    label: 'Volumen 24h',
+    description: 'Volumen negociado en 24h (turnover en USDT) del contrato en Bybit o BingX',
+    defaultVisible: true,
+    sortable: true,
+  },
+  {
     id: 'payout_per_investment',
     label: 'Pago / $10k USD',
     description: 'Dividendo en efectivo recibido al invertir $10,000 USD (Acciones = Capital / Precio, Pago = Acciones * Monto)',
@@ -118,6 +125,7 @@ export const DIVIDEND_COLUMNS: DividendColumnDef[] = [
 export const DEFAULT_DIVIDEND_COLUMNS: DividendColumnId[] = [
   'symbol',
   'current_price',
+  'volume_24h',
   'payout_per_investment',
   'amount',
   'announcement_date',

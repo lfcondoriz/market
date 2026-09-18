@@ -66,10 +66,18 @@ export const DividendCalendarPage: React.FC = () => {
           if (!cols.includes('current_price')) {
             cols.push('current_price');
           }
-          if (!cols.includes('payout_per_investment')) {
+          if (!cols.includes('volume_24h')) {
             const priceIdx = cols.indexOf('current_price');
             if (priceIdx !== -1) {
-              cols.splice(priceIdx + 1, 0, 'payout_per_investment');
+              cols.splice(priceIdx + 1, 0, 'volume_24h');
+            } else {
+              cols.push('volume_24h');
+            }
+          }
+          if (!cols.includes('payout_per_investment')) {
+            const volIdx = cols.indexOf('volume_24h');
+            if (volIdx !== -1) {
+              cols.splice(volIdx + 1, 0, 'payout_per_investment');
             } else {
               cols.push('payout_per_investment');
             }
@@ -96,10 +104,18 @@ export const DividendCalendarPage: React.FC = () => {
               cols.push('current_price');
             }
           }
-          if (!cols.includes('payout_per_investment')) {
+          if (!cols.includes('volume_24h')) {
             const priceIdx = cols.indexOf('current_price');
             if (priceIdx !== -1) {
-              cols.splice(priceIdx + 1, 0, 'payout_per_investment');
+              cols.splice(priceIdx + 1, 0, 'volume_24h');
+            } else {
+              cols.push('volume_24h');
+            }
+          }
+          if (!cols.includes('payout_per_investment')) {
+            const volIdx = cols.indexOf('volume_24h');
+            if (volIdx !== -1) {
+              cols.splice(volIdx + 1, 0, 'payout_per_investment');
             } else {
               cols.push('payout_per_investment');
             }
@@ -147,7 +163,7 @@ export const DividendCalendarPage: React.FC = () => {
       let nextDir: 'asc' | 'desc' = 'asc';
       if (prev.field === field) {
         nextDir = prev.direction === 'asc' ? 'desc' : 'asc';
-      } else if (['current_price', 'amount', 'dividend_yield_pct', 'indicated_annual_dividend'].includes(field)) {
+      } else if (['current_price', 'volume_24h', 'payout_per_investment', 'amount', 'dividend_yield_pct', 'indicated_annual_dividend'].includes(field)) {
         nextDir = 'desc';
       }
       const newConfig: DividendSortConfig = { field, direction: nextDir };

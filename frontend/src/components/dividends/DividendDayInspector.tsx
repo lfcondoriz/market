@@ -10,6 +10,7 @@ import {
   Calculator,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
+import { formatUsdCompact } from '../../utils/formatters';
 import { DIVIDEND_COLUMNS } from './dividendColumns';
 import type {
   DividendItem,
@@ -78,19 +79,23 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
   // Get target single exchange and live price according to active scope or asset exchange
   const getTargetExchangeAndPrice = useCallback(
     (item: DividendItem) => {
-      // Resolve Bybit price: live WebSocket tick takes priority, then backend snapshot
+      // Resolve Bybit price & volume: live WebSocket tick takes priority, then backend snapshot
       const bybitLive = item.bybit_symbol && bybitTickerMap ? bybitTickerMap.get(item.bybit_symbol) : undefined;
       const rawBybitPrice = bybitLive?.lastPrice ?? item.bybit_price;
       const bybitPrice = rawBybitPrice != null && !isNaN(rawBybitPrice) ? rawBybitPrice : undefined;
       const rawBybitPnl = bybitLive?.price24hPct ?? item.bybit_pnl_pct;
       const bybitPnl = rawBybitPnl != null && !isNaN(rawBybitPnl) ? rawBybitPnl : undefined;
+      const rawBybitVol = bybitLive?.turnover24h ?? item.bybit_volume_24h;
+      const bybitVolume = rawBybitVol != null && !isNaN(rawBybitVol) ? rawBybitVol : undefined;
 
-      // Resolve BingX price: live WebSocket tick takes priority, then backend snapshot
+      // Resolve BingX price & volume: live WebSocket tick takes priority, then backend snapshot
       const bingxLive = item.bingx_symbol && bingxTickerMap ? bingxTickerMap.get(item.bingx_symbol) : undefined;
       const rawBingxPrice = bingxLive?.lastPrice ?? item.bingx_price;
       const bingxPrice = rawBingxPrice != null && !isNaN(rawBingxPrice) ? rawBingxPrice : undefined;
       const rawBingxPnl = bingxLive?.price24hPct ?? item.bingx_pnl_pct;
       const bingxPnl = rawBingxPnl != null && !isNaN(rawBingxPnl) ? rawBingxPnl : undefined;
+      const rawBingxVol = bingxLive?.turnover ?? item.bingx_volume_24h;
+      const bingxVolume = rawBingxVol != null && !isNaN(rawBingxVol) ? rawBingxVol : undefined;
 
       if (scopeFilter === 'bingx') {
         if (item.bingx_symbol) {
@@ -99,6 +104,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
             symbol: item.bingx_symbol,
             price: bingxPrice,
             pnlPct: bingxPnl,
+            volume24h: bingxVolume,
           };
         }
         return null;
@@ -111,6 +117,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
             symbol: item.bybit_symbol,
             price: bybitPrice,
             pnlPct: bybitPnl,
+            volume24h: bybitVolume,
           };
         }
         return null;
@@ -124,6 +131,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
           symbol: item.bybit_symbol,
           price: bybitPrice,
           pnlPct: bybitPnl,
+          volume24h: bybitVolume,
         };
       }
 
@@ -134,6 +142,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
           symbol: item.bingx_symbol,
           price: bingxPrice,
           pnlPct: bingxPnl,
+          volume24h: bingxVolume,
         };
       }
 
@@ -144,6 +153,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
           symbol: item.bybit_symbol,
           price: undefined,
           pnlPct: undefined,
+          volume24h: bybitVolume,
         };
       }
 
@@ -153,6 +163,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
           symbol: item.bingx_symbol,
           price: undefined,
           pnlPct: undefined,
+          volume24h: bingxVolume,
         };
       }
 
@@ -238,6 +249,14 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
           const priceA = targetA?.price ?? -1;
           const priceB = targetB?.price ?? -1;
           return factor * (priceA - priceB);
+        }
+
+        case 'volume_24h': {
+          const targetA = getTargetExchangeAndPrice(a);
+          const targetB = getTargetExchangeAndPrice(b);
+          const volA = targetA?.volume24h ?? -1;
+          const volB = targetB?.volume24h ?? -1;
+          return factor * (volA - volB);
         }
 
         case 'payout_per_investment': {
@@ -333,6 +352,33 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
                   {target.pnlPct >= 0 ? '+' : ''}{target.pnlPct.toFixed(1)}%
                 </span>
               )}
+            </div>
+          </td>
+        );
+      }
+
+      case 'volume_24h': {
+        const target = getTargetExchangeAndPrice(item);
+        if (!target || target.volume24h == null || isNaN(target.volume24h)) {
+          return (
+            <td key={colId} className="volume-24h-cell">
+              <span className="text-muted font-mono">-</span>
+            </td>
+          );
+        }
+
+        return (
+          <td key={colId} className="volume-24h-cell font-mono">
+            <div
+              className="volume-24h-box"
+              title={`Volumen 24h (${target.exchange === 'bybit' ? 'Bybit' : 'BingX'}): $${target.volume24h.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`}
+            >
+              <span className={`live-exchange-pill ${target.exchange}`}>
+                {target.exchange === 'bybit' ? 'BYB' : 'BNG'}
+              </span>
+              <span className="volume-24h-val font-semibold">
+                {formatUsdCompact(target.volume24h)}
+              </span>
             </div>
           </td>
         );

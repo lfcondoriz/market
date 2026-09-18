@@ -1574,6 +1574,24 @@
   color: var(--text-muted);
 }
 
+/* Volume 24h Cell */
+.volume-24h-cell {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.volume-24h-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.volume-24h-val {
+  font-size: 11px;
+  color: var(--text-bright);
+}
+
 /* ==========================================================================
    Insights Sub-Navigation (Dividendos / Earnings / Datos Económicos)
    ========================================================================== */

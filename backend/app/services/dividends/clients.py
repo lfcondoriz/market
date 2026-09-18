@@ -125,14 +125,14 @@ def fetch_yahoo_finance_dividends(symbol: str) -> list[dict]:
         return []
 
 
-_EXCHANGE_PRICES_CACHE: tuple[dict[str, tuple[float, float | None]], dict[str, tuple[float, float | None]]] = ({}, {})
+_EXCHANGE_PRICES_CACHE: tuple[dict[str, tuple[float, float | None, float | None]], dict[str, tuple[float, float | None, float | None]]] = ({}, {})
 _EXCHANGE_PRICES_LAST_FETCH: datetime | None = None
 
 
-def get_live_exchange_prices() -> tuple[dict[str, tuple[float, float | None]], dict[str, tuple[float, float | None]]]:
+def get_live_exchange_prices() -> tuple[dict[str, tuple[float, float | None, float | None]], dict[str, tuple[float, float | None, float | None]]]:
     """
     Fetches bulk ticker quotes from Bybit and BingX public endpoints.
-    Returns (bybit_map, bingx_map), where mapping is: symbol -> (last_price, pnl_24h_pct).
+    Returns (bybit_map, bingx_map), where mapping is: symbol -> (last_price, pnl_24h_pct, turnover_24h).
     Caches for 45 seconds to prevent rate-limiting and guarantee instant calendar rendering.
     """
     global _EXCHANGE_PRICES_CACHE, _EXCHANGE_PRICES_LAST_FETCH
@@ -140,8 +140,8 @@ def get_live_exchange_prices() -> tuple[dict[str, tuple[float, float | None]], d
     if _EXCHANGE_PRICES_LAST_FETCH and (now - _EXCHANGE_PRICES_LAST_FETCH).total_seconds() < 45:
         return _EXCHANGE_PRICES_CACHE
 
-    bybit_map: dict[str, tuple[float, float | None]] = {}
-    bingx_map: dict[str, tuple[float, float | None]] = {}
+    bybit_map: dict[str, tuple[float, float | None, float | None]] = {}
+    bingx_map: dict[str, tuple[float, float | None, float | None]] = {}
 
     # 1. Fetch Bybit linear tickers
     try:
@@ -155,7 +155,9 @@ def get_live_exchange_prices() -> tuple[dict[str, tuple[float, float | None]], d
                 if sym and lp:
                     try:
                         pnl = float(item.get("price24hPcnt", 0)) * 100 if item.get("price24hPcnt") else None
-                        bybit_map[sym.upper()] = (float(lp), pnl)
+                        to_val = item.get("turnover24h")
+                        turnover = float(to_val) if to_val else None
+                        bybit_map[sym.upper()] = (float(lp), pnl, turnover)
                     except ValueError:
                         pass
     except Exception as err:
@@ -173,7 +175,9 @@ def get_live_exchange_prices() -> tuple[dict[str, tuple[float, float | None]], d
                 if sym and lp:
                     try:
                         pnl = float(item.get("priceChangePercent", 0)) if item.get("priceChangePercent") else None
-                        bingx_map[sym] = (float(lp), pnl)
+                        qv_val = item.get("quoteVolume")
+                        turnover = float(qv_val) if qv_val else None
+                        bingx_map[sym] = (float(lp), pnl, turnover)
                     except ValueError:
                         pass
     except Exception as err:

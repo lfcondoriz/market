@@ -24,8 +24,10 @@ class DividendItemResponse(BaseModel):
     is_projected: bool = False
     bybit_price: float | None = None
     bybit_pnl_pct: float | None = None
+    bybit_volume_24h: float | None = None
     bingx_price: float | None = None
     bingx_pnl_pct: float | None = None
+    bingx_volume_24h: float | None = None
 
 
 class SearchedAssetSummary(BaseModel):

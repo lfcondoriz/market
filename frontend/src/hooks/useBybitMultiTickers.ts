@@ -139,6 +139,14 @@ export function useBybitMultiTickers({
                   data.price24hPcnt !== undefined && data.price24hPcnt !== ''
                     ? parseFloat(data.price24hPcnt) * 100
                     : undefined;
+                const turnover24h =
+                  data.turnover24h !== undefined && data.turnover24h !== ''
+                    ? parseFloat(data.turnover24h)
+                    : undefined;
+                const volume24h =
+                  data.volume24h !== undefined && data.volume24h !== ''
+                    ? parseFloat(data.volume24h)
+                    : undefined;
 
                 if (nextTime && (!nextFundingTimeMs || nextTime > Date.now())) {
                   setNextFundingTimeMs(nextTime);
@@ -154,6 +162,8 @@ export function useBybitMultiTickers({
                   fundingRatePct: fRatePct !== undefined ? fRatePct : existing?.fundingRatePct,
                   nextFundingTimeMs: nextTime !== undefined ? nextTime : existing?.nextFundingTimeMs,
                   aprEstimate: apr !== undefined ? apr : existing?.aprEstimate,
+                  turnover24h: turnover24h !== undefined ? turnover24h : existing?.turnover24h,
+                  volume24h: volume24h !== undefined ? volume24h : existing?.volume24h,
                 };
 
                 tickerMapRef.current.set(sym, merged);

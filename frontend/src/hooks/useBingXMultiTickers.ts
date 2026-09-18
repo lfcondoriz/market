@@ -7,6 +7,7 @@ export interface BingXLiveTickerData {
   highPrice?: number;
   lowPrice?: number;
   volume?: number;
+  turnover?: number;
 }
 
 interface UseBingXMultiTickersOptions {
@@ -108,6 +109,14 @@ export function useBingXMultiTickers({
                 json.data.l !== undefined && json.data.l !== ''
                   ? parseFloat(json.data.l)
                   : undefined;
+              const volume =
+                json.data.v !== undefined && json.data.v !== ''
+                  ? parseFloat(json.data.v)
+                  : undefined;
+              const turnover =
+                json.data.q !== undefined && json.data.q !== ''
+                  ? parseFloat(json.data.q)
+                  : undefined;
 
               const existing = tickerMapRef.current.get(sym);
               const merged: BingXLiveTickerData = {
@@ -128,6 +137,14 @@ export function useBingXMultiTickers({
                   lowPrice !== undefined && !isNaN(lowPrice)
                     ? lowPrice
                     : existing?.lowPrice,
+                volume:
+                  volume !== undefined && !isNaN(volume)
+                    ? volume
+                    : existing?.volume,
+                turnover:
+                  turnover !== undefined && !isNaN(turnover)
+                    ? turnover
+                    : existing?.turnover,
               };
 
               tickerMapRef.current.set(sym, merged);

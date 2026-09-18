@@ -18,8 +18,10 @@ export interface DividendItem {
   is_projected?: boolean;
   bybit_price?: number;
   bybit_pnl_pct?: number;
+  bybit_volume_24h?: number;
   bingx_price?: number;
   bingx_pnl_pct?: number;
+  bingx_volume_24h?: number;
 }
 
 export interface SearchedAssetSummary {
@@ -78,6 +80,7 @@ export type DividendTypeFilter = 'all' | 'cash' | 'etf' | 'special';
 export type DividendColumnId =
   | 'symbol'
   | 'current_price'
+  | 'volume_24h'
   | 'payout_per_investment'
   | 'company_name'
   | 'amount'

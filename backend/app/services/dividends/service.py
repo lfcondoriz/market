@@ -228,8 +228,10 @@ def get_calendar_events(
                 frequency=row.frequency,
                 bybit_price=b_info[0] if b_info else None,
                 bybit_pnl_pct=b_info[1] if b_info else None,
+                bybit_volume_24h=b_info[2] if b_info else None,
                 bingx_price=bx_info[0] if bx_info else None,
                 bingx_pnl_pct=bx_info[1] if bx_info else None,
+                bingx_volume_24h=bx_info[2] if bx_info else None,
             )
             events_list.append(item)
             if item.bybit_symbol:
@@ -261,8 +263,10 @@ def get_calendar_events(
             p_bx_info = bingx_prices.get(p_item.bingx_symbol) if p_item.bingx_symbol else None
             p_item.bybit_price = p_b_info[0] if p_b_info else None
             p_item.bybit_pnl_pct = p_b_info[1] if p_b_info else None
+            p_item.bybit_volume_24h = p_b_info[2] if p_b_info else None
             p_item.bingx_price = p_bx_info[0] if p_bx_info else None
             p_item.bingx_pnl_pct = p_bx_info[1] if p_bx_info else None
+            p_item.bingx_volume_24h = p_bx_info[2] if p_bx_info else None
 
             events_list.append(p_item)
             if p_item.bybit_symbol:

@@ -10,6 +10,8 @@ export interface LiveTickerData {
   fundingRatePct?: number;
   nextFundingTimeMs?: number;
   aprEstimate?: number;
+  turnover24h?: number;
+  volume24h?: number;
 }
 
 interface UseBybitWebSocketOptions {
@@ -136,6 +138,14 @@ export function useBybitWebSocket({
                   data.price24hPcnt !== undefined && data.price24hPcnt !== ''
                     ? parseFloat(data.price24hPcnt) * 100
                     : undefined;
+                const turnover24h =
+                  data.turnover24h !== undefined && data.turnover24h !== ''
+                    ? parseFloat(data.turnover24h)
+                    : undefined;
+                const volume24h =
+                  data.volume24h !== undefined && data.volume24h !== ''
+                    ? parseFloat(data.volume24h)
+                    : undefined;
 
                 const prev = liveTickerRef.current;
                 const merged: LiveTickerData = {
@@ -147,6 +157,8 @@ export function useBybitWebSocket({
                   fundingRatePct: fRatePct !== undefined ? fRatePct : prev?.fundingRatePct,
                   nextFundingTimeMs: nextTime !== undefined ? nextTime : prev?.nextFundingTimeMs,
                   aprEstimate: apr !== undefined ? apr : prev?.aprEstimate,
+                  turnover24h: turnover24h !== undefined ? turnover24h : prev?.turnover24h,
+                  volume24h: volume24h !== undefined ? volume24h : prev?.volume24h,
                 };
                 liveTickerRef.current = merged;
                 setLiveTicker(merged);
