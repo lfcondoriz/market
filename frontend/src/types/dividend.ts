@@ -70,3 +70,35 @@ export interface DividendHistoryResponse {
 export type DividendViewMode = 'month' | 'week' | 'day' | 'list';
 export type DividendScopeFilter = 'all' | 'bybit' | 'bingx';
 export type DividendTypeFilter = 'all' | 'cash' | 'etf' | 'special';
+
+export type DividendColumnId =
+  | 'symbol'
+  | 'company_name'
+  | 'amount'
+  | 'dividend_yield_pct'
+  | 'indicated_annual_dividend'
+  | 'ex_dividend_date'
+  | 'announcement_date'
+  | 'record_date'
+  | 'payment_date'
+  | 'frequency'
+  | 'asset_type'
+  | 'dividend_type'
+  | 'exchanges'
+  | 'actions';
+
+export interface DividendColumnDef {
+  id: DividendColumnId;
+  label: string;
+  description?: string;
+  defaultVisible: boolean;
+  sortable?: boolean;
+}
+
+export type SortDirection = 'asc' | 'desc';
+
+export interface DividendSortConfig {
+  field: DividendColumnId;
+  direction: SortDirection;
+}
+

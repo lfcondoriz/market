@@ -11,11 +11,18 @@ import { DividendSearchBanner } from './DividendSearchBanner';
 import { DividendGrid } from './DividendGrid';
 import { DividendDayInspector } from './DividendDayInspector';
 import { DividendHistoryModal } from './DividendHistoryModal';
+import { DividendColumnSettingsModal } from './DividendColumnSettingsModal';
+import {
+  DIVIDEND_COLUMNS,
+  DEFAULT_DIVIDEND_COLUMNS,
+} from './dividendColumns';
 import type {
   DividendCalendarResponse,
   DividendItem,
   DividendViewMode,
   DividendScopeFilter,
+  DividendColumnId,
+  DividendSortConfig,
 } from '../../types/dividend';
 import type { CalendarDayData } from './DividendDayCell';
 
@@ -37,6 +44,74 @@ export const DividendCalendarPage: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+
+  // Column customization and sorting state (Persisted in localStorage)
+  const [visibleColumns, setVisibleColumns] = useState<DividendColumnId[]>(() => {
+    const saved = localStorage.getItem('dividend_visible_columns');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
+    }
+    return DEFAULT_DIVIDEND_COLUMNS;
+  });
+
+  const [columnOrder, setColumnOrder] = useState<DividendColumnId[]>(() => {
+    const saved = localStorage.getItem('dividend_column_order');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
+    }
+    return DIVIDEND_COLUMNS.map((c) => c.id);
+  });
+
+  const [sortConfig, setSortConfig] = useState<DividendSortConfig>(() => {
+    const saved = localStorage.getItem('dividend_sort_config');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed?.field) return parsed;
+      } catch (e) {}
+    }
+    return { field: 'ex_dividend_date', direction: 'asc' };
+  });
+
+  const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
+
+  const handleToggleColumn = (colId: DividendColumnId) => {
+    const updated = visibleColumns.includes(colId)
+      ? visibleColumns.filter((c) => c !== colId)
+      : [...visibleColumns, colId];
+    setVisibleColumns(updated);
+    localStorage.setItem('dividend_visible_columns', JSON.stringify(updated));
+  };
+
+  const handleSetVisibleColumns = (cols: DividendColumnId[]) => {
+    setVisibleColumns(cols);
+    localStorage.setItem('dividend_visible_columns', JSON.stringify(cols));
+  };
+
+  const handleSetColumnOrder = (order: DividendColumnId[]) => {
+    setColumnOrder(order);
+    localStorage.setItem('dividend_column_order', JSON.stringify(order));
+  };
+
+  const handleSortChange = (field: DividendColumnId) => {
+    setSortConfig((prev) => {
+      let nextDir: 'asc' | 'desc' = 'asc';
+      if (prev.field === field) {
+        nextDir = prev.direction === 'asc' ? 'desc' : 'asc';
+      } else if (['amount', 'dividend_yield_pct', 'indicated_annual_dividend'].includes(field)) {
+        nextDir = 'desc';
+      }
+      const newConfig: DividendSortConfig = { field, direction: nextDir };
+      localStorage.setItem('dividend_sort_config', JSON.stringify(newConfig));
+      return newConfig;
+    });
+  };
 
   // Dividend type filters (Checklist like Thinkorswim)
   const [filterCash, setFilterCash] = useState(true);
@@ -328,6 +403,11 @@ export const DividendCalendarPage: React.FC = () => {
                   viewMode={viewMode}
                   currentMonthName={MONTH_NAMES[month - 1]}
                   currentYear={year}
+                  visibleColumns={visibleColumns}
+                  columnOrder={columnOrder}
+                  sortConfig={sortConfig}
+                  onSortChange={handleSortChange}
+                  onOpenColumnSettings={() => setIsColumnModalOpen(true)}
                 />
               ) : (
                 <div className="dividend-calendar-hint-bar">
@@ -346,6 +426,17 @@ export const DividendCalendarPage: React.FC = () => {
       <DividendHistoryModal
         symbol={modalSymbol}
         onClose={() => setModalSymbol(null)}
+      />
+
+      {/* Column Customization and Reordering Modal */}
+      <DividendColumnSettingsModal
+        isOpen={isColumnModalOpen}
+        onClose={() => setIsColumnModalOpen(false)}
+        columnOrder={columnOrder}
+        onSetColumnOrder={handleSetColumnOrder}
+        visibleColumns={visibleColumns}
+        onToggleColumn={handleToggleColumn}
+        onSetVisibleColumns={handleSetVisibleColumns}
       />
     </div>
   );
