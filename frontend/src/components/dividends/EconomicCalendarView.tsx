@@ -182,12 +182,12 @@ export const EconomicCalendarView: React.FC = () => {
                 <table className="economic-table">
                   <thead>
                     <tr>
-                      <th>País</th>
-                      <th>Hora (UTC)</th>
-                      <th>Indicador Macroeconómico</th>
-                      <th className="text-right">Pronóstico</th>
-                      <th className="text-right">Anterior</th>
-                      <th className="text-center">Unidad</th>
+                      <th className="col-country">País</th>
+                      <th className="col-time">Hora (UTC)</th>
+                      <th className="col-indicator">Indicador Macroeconómico</th>
+                      <th className="col-forecast text-right">Pronóstico</th>
+                      <th className="col-prev text-right">Anterior</th>
+                      <th className="col-unit text-center">Unidad</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -203,24 +203,26 @@ export const EconomicCalendarView: React.FC = () => {
 
                       return (
                         <tr key={ev.id} className="economic-row">
-                          <td className="country-cell">
-                            <span className="country-flag">{flag}</span>
-                            <span className="country-name font-medium">{ev.country}</span>
-                            <span className="country-iso text-muted font-mono">{ev.countryCodeIso}</span>
+                          <td className="col-country country-cell">
+                            <div className="country-box">
+                              <span className="country-flag">{flag}</span>
+                              <span className="country-name font-medium">{ev.country}</span>
+                              <span className="country-iso text-muted font-mono">{ev.countryCodeIso}</span>
+                            </div>
                           </td>
-                          <td className="time-cell font-mono text-muted">
+                          <td className="col-time time-cell font-mono text-muted">
                             {timeStr} UTC
                           </td>
-                          <td className="event-cell font-semibold text-primary">
+                          <td className="col-indicator event-cell font-semibold text-primary">
                             {ev.event}
                           </td>
-                          <td className="text-right font-mono font-bold text-accent">
+                          <td className="col-forecast text-right font-mono font-bold text-accent">
                             {ev.estimate != null ? `${ev.estimate} ${ev.unit || ''}` : '-'}
                           </td>
-                          <td className="text-right font-mono text-secondary">
+                          <td className="col-prev text-right font-mono text-secondary">
                             {ev.prev != null ? `${ev.prev} ${ev.unit || ''}` : '-'}
                           </td>
-                          <td className="text-center">
+                          <td className="col-unit text-center">
                             <span className="unit-badge">{ev.unit || '-'}</span>
                           </td>
                         </tr>

@@ -1768,37 +1768,122 @@
 .economic-table,
 .earnings-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 12px;
 }
 
+.earnings-table {
+  min-width: 820px;
+}
+
+.economic-table {
+  min-width: 860px;
+}
+
 .economic-table th,
 .earnings-table th {
-  padding: 8px 14px;
-  text-align: left;
+  padding: 9px 14px;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-subtle);
-  background-color: rgba(0, 0, 0, 0.15);
+  background-color: rgba(0, 0, 0, 0.22);
+  vertical-align: middle;
+  letter-spacing: 0.3px;
 }
 
 .economic-table td,
 .earnings-table td {
   padding: 10px 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  vertical-align: middle;
 }
 
 .economic-row:hover,
 .earnings-row:hover {
-  background-color: rgba(255, 255, 255, 0.02);
+  background-color: rgba(255, 255, 255, 0.025);
+}
+
+/* Specific Column Widths & Strict Alignments for Earnings Table */
+.earnings-table .col-symbol {
+  width: 20%;
+  text-align: left;
+}
+
+.earnings-table .col-time {
+  width: 24%;
+  text-align: left;
+}
+
+.earnings-table .col-estimate {
+  width: 15%;
+  text-align: right;
+}
+
+.earnings-table .col-actual {
+  width: 15%;
+  text-align: right;
+}
+
+.earnings-table .col-diff {
+  width: 16%;
+  text-align: right;
+}
+
+.earnings-table .col-currency {
+  width: 10%;
+  text-align: center;
+}
+
+/* Specific Column Widths & Strict Alignments for Economic Table */
+.economic-table .col-country {
+  width: 20%;
+  text-align: left;
+}
+
+.economic-table .col-time {
+  width: 13%;
+  text-align: left;
+}
+
+.economic-table .col-indicator {
+  width: 37%;
+  text-align: left;
+}
+
+.economic-table .col-forecast {
+  width: 12%;
+  text-align: right;
+}
+
+.economic-table .col-prev {
+  width: 12%;
+  text-align: right;
+}
+
+.economic-table .col-unit {
+  width: 6%;
+  text-align: center;
 }
 
 .country-cell {
-  display: flex;
+  vertical-align: middle;
+}
+
+.country-box {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
+}
+
+.time-cell-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 .country-flag {
@@ -1819,17 +1904,25 @@
 
 .event-cell {
   color: var(--text-bright);
+  font-weight: 500;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.35;
 }
 
 .time-cell {
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .unit-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 10px;
   font-family: var(--font-mono);
   background-color: rgba(255, 255, 255, 0.06);
-  padding: 2px 6px;
+  padding: 2px 8px;
   border-radius: 4px;
   color: var(--text-secondary);
 }
@@ -1873,10 +1966,14 @@
 }
 
 .diff-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 10px;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 2px 8px;
   border-radius: 4px;
+  min-width: 56px;
 }
 
 .diff-pill.up {
@@ -1890,11 +1987,15 @@
 }
 
 .currency-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 10px;
   background-color: rgba(255, 255, 255, 0.08);
-  padding: 2px 6px;
+  padding: 2px 8px;
   border-radius: 4px;
   color: var(--text-secondary);
+  min-width: 44px;
 }
 
 .economic-error-banner,

@@ -148,12 +148,12 @@ export const EarningsCalendarView: React.FC = () => {
                 <table className="earnings-table">
                   <thead>
                     <tr>
-                      <th>Símbolo</th>
-                      <th>Horario de Publicación</th>
-                      <th className="text-right">Pronóstico BPA (EPS)</th>
-                      <th className="text-right">BPA Real</th>
-                      <th className="text-right">Sorpresa / Desvío</th>
-                      <th className="text-center">Moneda</th>
+                      <th className="col-symbol">Símbolo</th>
+                      <th className="col-time">Horario de Publicación</th>
+                      <th className="col-estimate text-right">Pronóstico BPA (EPS)</th>
+                      <th className="col-actual text-right">BPA Real</th>
+                      <th className="col-diff text-right">Sorpresa / Desvío</th>
+                      <th className="col-currency text-center">Moneda</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -165,7 +165,7 @@ export const EarningsCalendarView: React.FC = () => {
 
                       return (
                         <tr key={ev.id} className="earnings-row">
-                          <td className="symbol-cell">
+                          <td className="col-symbol symbol-cell">
                             <button
                               className="symbol-badge-link"
                               onClick={() => handleSelectSymbol(baseSym)}
@@ -176,20 +176,20 @@ export const EarningsCalendarView: React.FC = () => {
                             </button>
                           </td>
 
-                          <td className="time-cell font-mono text-muted">
-                            <div className="flex items-center gap-1.5">
+                          <td className="col-time time-cell font-mono text-muted">
+                            <div className="time-cell-box">
                               <Clock size={12} className="text-muted" />
                               <span>{formatSession(ev.hour)}</span>
                             </div>
                           </td>
 
-                          <td className="text-right font-mono font-bold text-secondary">
+                          <td className="col-estimate text-right font-mono font-bold text-secondary">
                             {hasEstimate
                               ? `${ev.epsEstimate! >= 0 ? '$' : '-$'}${Math.abs(ev.epsEstimate!).toFixed(2)}`
                               : '-'}
                           </td>
 
-                          <td className="text-right font-mono font-bold">
+                          <td className="col-actual text-right font-mono font-bold">
                             {hasActual ? (
                               <span className={diff != null && diff >= 0 ? 'text-green' : 'text-red'}>
                                 {ev.epsActual! >= 0 ? '$' : '-$'}{Math.abs(ev.epsActual!).toFixed(2)}
@@ -199,7 +199,7 @@ export const EarningsCalendarView: React.FC = () => {
                             )}
                           </td>
 
-                          <td className="text-right font-mono">
+                          <td className="col-diff text-right font-mono">
                             {diff != null ? (
                               <span className={`diff-pill ${diff >= 0 ? 'up' : 'down'}`}>
                                 {diff >= 0 ? '+' : ''}${diff.toFixed(2)}
@@ -209,7 +209,7 @@ export const EarningsCalendarView: React.FC = () => {
                             )}
                           </td>
 
-                          <td className="text-center">
+                          <td className="col-currency text-center">
                             <span className="currency-tag font-mono">{ev.currency || 'USD'}</span>
                           </td>
                         </tr>
