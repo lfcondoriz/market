@@ -76,8 +76,8 @@ export function useBingXMultiTickers({
               // Binary gzip decompression using browser native DecompressionStream
               const ds = new DecompressionStream('gzip');
               const writer = ds.writable.getWriter();
-              writer.write(new Uint8Array(event.data as ArrayBuffer));
-              writer.close();
+              await writer.write(new Uint8Array(event.data as ArrayBuffer));
+              await writer.close();
               const resp = new Response(ds.readable);
               text = await resp.text();
             }
@@ -195,7 +195,7 @@ export function useBingXMultiTickers({
       isMounted = false;
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
     };
-  }, [symbols, enabled, onTickerUpdate]);
+  }, [symbols.join(','), enabled, onTickerUpdate]);
 
   // Cleanup on unmount
   useEffect(() => {

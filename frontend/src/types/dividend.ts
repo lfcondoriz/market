@@ -16,6 +16,10 @@ export interface DividendItem {
   dividend_yield_pct?: number;
   frequency?: string;
   is_projected?: boolean;
+  bybit_price?: number;
+  bybit_pnl_pct?: number;
+  bingx_price?: number;
+  bingx_pnl_pct?: number;
 }
 
 export interface SearchedAssetSummary {

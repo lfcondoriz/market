@@ -65,14 +65,23 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
   // Get target single exchange and live price according to active scope or asset exchange
   const getTargetExchangeAndPrice = useCallback(
     (item: DividendItem) => {
+      // Resolve Bybit price: live WebSocket tick takes priority, then backend snapshot
+      const bybitLive = item.bybit_symbol && bybitTickerMap ? bybitTickerMap.get(item.bybit_symbol) : undefined;
+      const bybitPrice = bybitLive?.lastPrice !== undefined ? bybitLive.lastPrice : item.bybit_price;
+      const bybitPnl = bybitLive?.price24hPct !== undefined ? bybitLive.price24hPct : item.bybit_pnl_pct;
+
+      // Resolve BingX price: live WebSocket tick takes priority, then backend snapshot
+      const bingxLive = item.bingx_symbol && bingxTickerMap ? bingxTickerMap.get(item.bingx_symbol) : undefined;
+      const bingxPrice = bingxLive?.lastPrice !== undefined ? bingxLive.lastPrice : item.bingx_price;
+      const bingxPnl = bingxLive?.price24hPct !== undefined ? bingxLive.price24hPct : item.bingx_pnl_pct;
+
       if (scopeFilter === 'bingx') {
         if (item.bingx_symbol) {
-          const data = bingxTickerMap?.get(item.bingx_symbol);
           return {
             exchange: 'bingx' as const,
             symbol: item.bingx_symbol,
-            price: data?.lastPrice,
-            pnlPct: data?.price24hPct,
+            price: bingxPrice,
+            pnlPct: bingxPnl,
           };
         }
         return null;
@@ -80,37 +89,53 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
 
       if (scopeFilter === 'bybit') {
         if (item.bybit_symbol) {
-          const data = bybitTickerMap?.get(item.bybit_symbol);
           return {
             exchange: 'bybit' as const,
             symbol: item.bybit_symbol,
-            price: data?.lastPrice,
-            pnlPct: data?.price24hPct,
+            price: bybitPrice,
+            pnlPct: bybitPnl,
           };
         }
         return null;
       }
 
       // scopeFilter === 'all': Single price for its own exchange!
-      // If the asset has a Bybit contract, use Bybit.
-      // If it is a BingX-exclusive TradFi asset, use BingX.
-      if (item.bybit_symbol) {
-        const data = bybitTickerMap?.get(item.bybit_symbol);
+      // 1. If Bybit has a valid price, display Bybit
+      if (item.bybit_symbol && bybitPrice !== undefined) {
         return {
           exchange: 'bybit' as const,
           symbol: item.bybit_symbol,
-          price: data?.lastPrice,
-          pnlPct: data?.price24hPct,
+          price: bybitPrice,
+          pnlPct: bybitPnl,
+        };
+      }
+
+      // 2. If Bybit has no price (or not traded on Bybit), but BingX has a price, display BingX
+      if (item.bingx_symbol && bingxPrice !== undefined) {
+        return {
+          exchange: 'bingx' as const,
+          symbol: item.bingx_symbol,
+          price: bingxPrice,
+          pnlPct: bingxPnl,
+        };
+      }
+
+      // 3. If neither has streamed/cached a price yet, point to the available contract
+      if (item.bybit_symbol) {
+        return {
+          exchange: 'bybit' as const,
+          symbol: item.bybit_symbol,
+          price: undefined,
+          pnlPct: undefined,
         };
       }
 
       if (item.bingx_symbol) {
-        const data = bingxTickerMap?.get(item.bingx_symbol);
         return {
           exchange: 'bingx' as const,
           symbol: item.bingx_symbol,
-          price: data?.lastPrice,
-          pnlPct: data?.price24hPct,
+          price: undefined,
+          pnlPct: undefined,
         };
       }
 

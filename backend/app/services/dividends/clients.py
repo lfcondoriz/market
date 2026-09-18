@@ -123,3 +123,65 @@ def fetch_yahoo_finance_dividends(symbol: str) -> list[dict]:
     except Exception as err:
         logger.debug("Yahoo Finance history fallback failed for %s: %s", symbol, err)
         return []
+
+
+_EXCHANGE_PRICES_CACHE: tuple[dict[str, tuple[float, float | None]], dict[str, tuple[float, float | None]]] = ({}, {})
+_EXCHANGE_PRICES_LAST_FETCH: datetime | None = None
+
+
+def get_live_exchange_prices() -> tuple[dict[str, tuple[float, float | None]], dict[str, tuple[float, float | None]]]:
+    """
+    Fetches bulk ticker quotes from Bybit and BingX public endpoints.
+    Returns (bybit_map, bingx_map), where mapping is: symbol -> (last_price, pnl_24h_pct).
+    Caches for 45 seconds to prevent rate-limiting and guarantee instant calendar rendering.
+    """
+    global _EXCHANGE_PRICES_CACHE, _EXCHANGE_PRICES_LAST_FETCH
+    now = datetime.utcnow()
+    if _EXCHANGE_PRICES_LAST_FETCH and (now - _EXCHANGE_PRICES_LAST_FETCH).total_seconds() < 45:
+        return _EXCHANGE_PRICES_CACHE
+
+    bybit_map: dict[str, tuple[float, float | None]] = {}
+    bingx_map: dict[str, tuple[float, float | None]] = {}
+
+    # 1. Fetch Bybit linear tickers
+    try:
+        url_bybit = "https://api.bybit.com/v5/market/tickers?category=linear"
+        req_b = urllib.request.Request(url_bybit, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req_b, timeout=4) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            for item in data.get("result", {}).get("list", []):
+                sym = item.get("symbol")
+                lp = item.get("lastPrice")
+                if sym and lp:
+                    try:
+                        pnl = float(item.get("price24hPcnt", 0)) * 100 if item.get("price24hPcnt") else None
+                        bybit_map[sym.upper()] = (float(lp), pnl)
+                    except ValueError:
+                        pass
+    except Exception as err:
+        logger.warning("Error fetching Bybit bulk ticker prices: %s", err)
+
+    # 2. Fetch BingX swap tickers
+    try:
+        url_bingx = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker"
+        req_bx = urllib.request.Request(url_bingx, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req_bx, timeout=4) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            for item in data.get("data", []):
+                sym = item.get("symbol")
+                lp = item.get("lastPrice")
+                if sym and lp:
+                    try:
+                        pnl = float(item.get("priceChangePercent", 0)) if item.get("priceChangePercent") else None
+                        bingx_map[sym] = (float(lp), pnl)
+                    except ValueError:
+                        pass
+    except Exception as err:
+        logger.warning("Error fetching BingX bulk ticker prices: %s", err)
+
+    if bybit_map or bingx_map:
+        _EXCHANGE_PRICES_CACHE = (bybit_map, bingx_map)
+        _EXCHANGE_PRICES_LAST_FETCH = now
+
+    return _EXCHANGE_PRICES_CACHE
+

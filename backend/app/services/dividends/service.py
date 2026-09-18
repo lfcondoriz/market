@@ -14,6 +14,7 @@ from app.schemas.dividend import (
     DividendItemResponse,
     SearchedAssetSummary,
 )
+from app.services.dividends.clients import get_live_exchange_prices
 from app.services.dividends.mapper import (
     KNOWN_ETF_NAMES,
     extract_bingx_stock_ticker,
@@ -201,7 +202,13 @@ def get_calendar_events(
         bybit_events_count = 0
         bingx_events_count = 0
 
+        # Retrieve cached bulk prices from Bybit and BingX
+        bybit_prices, bingx_prices = get_live_exchange_prices()
+
         for row in results:
+            b_info = bybit_prices.get(row.bybit_symbol.upper()) if row.bybit_symbol else None
+            bx_info = bingx_prices.get(row.bingx_symbol) if row.bingx_symbol else None
+
             item = DividendItemResponse(
                 id=row.id,
                 symbol=row.symbol,
@@ -219,6 +226,10 @@ def get_calendar_events(
                 indicated_annual_dividend=float(row.indicated_annual_dividend) if row.indicated_annual_dividend else None,
                 dividend_yield_pct=float(row.dividend_yield_pct) if row.dividend_yield_pct else None,
                 frequency=row.frequency,
+                bybit_price=b_info[0] if b_info else None,
+                bybit_pnl_pct=b_info[1] if b_info else None,
+                bingx_price=bx_info[0] if bx_info else None,
+                bingx_pnl_pct=bx_info[1] if bx_info else None,
             )
             events_list.append(item)
             if item.bybit_symbol:
@@ -246,6 +257,13 @@ def get_calendar_events(
         )
 
         for p_item in projected_events:
+            p_b_info = bybit_prices.get(p_item.bybit_symbol.upper()) if p_item.bybit_symbol else None
+            p_bx_info = bingx_prices.get(p_item.bingx_symbol) if p_item.bingx_symbol else None
+            p_item.bybit_price = p_b_info[0] if p_b_info else None
+            p_item.bybit_pnl_pct = p_b_info[1] if p_b_info else None
+            p_item.bingx_price = p_bx_info[0] if p_bx_info else None
+            p_item.bingx_pnl_pct = p_bx_info[1] if p_bx_info else None
+
             events_list.append(p_item)
             if p_item.bybit_symbol:
                 bybit_events_count += 1
