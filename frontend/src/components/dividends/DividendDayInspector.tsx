@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useCallback } from 'react';
 import {
   Plus,
   ExternalLink,
@@ -13,6 +13,7 @@ import { DIVIDEND_COLUMNS } from './dividendColumns';
 import type {
   DividendItem,
   DividendViewMode,
+  DividendScopeFilter,
   DividendColumnId,
   DividendSortConfig,
 } from '../../types/dividend';
@@ -35,6 +36,7 @@ interface DividendDayInspectorProps {
   bybitTickerMap?: Map<string, LiveTickerData>;
   bingxTickerMap?: Map<string, BingXLiveTickerData>;
   isWsConnected?: boolean;
+  scopeFilter?: DividendScopeFilter;
 }
 
 export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
@@ -53,11 +55,69 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
   bybitTickerMap,
   bingxTickerMap,
   isWsConnected,
+  scopeFilter = 'all',
 }) => {
   const { setActiveSymbol, addCompareSymbol, setActiveTab } = useMarket();
 
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  // Get target single exchange and live price according to active scope or asset exchange
+  const getTargetExchangeAndPrice = useCallback(
+    (item: DividendItem) => {
+      if (scopeFilter === 'bingx') {
+        if (item.bingx_symbol) {
+          const data = bingxTickerMap?.get(item.bingx_symbol);
+          return {
+            exchange: 'bingx' as const,
+            symbol: item.bingx_symbol,
+            price: data?.lastPrice,
+            pnlPct: data?.price24hPct,
+          };
+        }
+        return null;
+      }
+
+      if (scopeFilter === 'bybit') {
+        if (item.bybit_symbol) {
+          const data = bybitTickerMap?.get(item.bybit_symbol);
+          return {
+            exchange: 'bybit' as const,
+            symbol: item.bybit_symbol,
+            price: data?.lastPrice,
+            pnlPct: data?.price24hPct,
+          };
+        }
+        return null;
+      }
+
+      // scopeFilter === 'all': Single price for its own exchange!
+      // If the asset has a Bybit contract, use Bybit.
+      // If it is a BingX-exclusive TradFi asset, use BingX.
+      if (item.bybit_symbol) {
+        const data = bybitTickerMap?.get(item.bybit_symbol);
+        return {
+          exchange: 'bybit' as const,
+          symbol: item.bybit_symbol,
+          price: data?.lastPrice,
+          pnlPct: data?.price24hPct,
+        };
+      }
+
+      if (item.bingx_symbol) {
+        const data = bingxTickerMap?.get(item.bingx_symbol);
+        return {
+          exchange: 'bingx' as const,
+          symbol: item.bingx_symbol,
+          price: data?.lastPrice,
+          pnlPct: data?.price24hPct,
+        };
+      }
+
+      return null;
+    },
+    [scopeFilter, bybitTickerMap, bingxTickerMap]
+  );
 
   // Filter columns based on order and visibility
   const activeColumns = useMemo(() => {
@@ -131,14 +191,10 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
           return factor * valA.localeCompare(valB);
 
         case 'current_price': {
-          const priceA =
-            (a.bybit_symbol && bybitTickerMap ? bybitTickerMap.get(a.bybit_symbol)?.lastPrice : undefined) ??
-            (a.bingx_symbol && bingxTickerMap ? bingxTickerMap.get(a.bingx_symbol)?.lastPrice : undefined) ??
-            -1;
-          const priceB =
-            (b.bybit_symbol && bybitTickerMap ? bybitTickerMap.get(b.bybit_symbol)?.lastPrice : undefined) ??
-            (b.bingx_symbol && bingxTickerMap ? bingxTickerMap.get(b.bingx_symbol)?.lastPrice : undefined) ??
-            -1;
+          const targetA = getTargetExchangeAndPrice(a);
+          const targetB = getTargetExchangeAndPrice(b);
+          const priceA = targetA?.price ?? -1;
+          const priceB = targetB?.price ?? -1;
           return factor * (priceA - priceB);
         }
 
@@ -153,7 +209,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
     });
 
     return list;
-  }, [events, sortConfig, bybitTickerMap, bingxTickerMap]);
+  }, [events, sortConfig, getTargetExchangeAndPrice]);
 
   const colDefMap = useMemo(() => {
     return new Map(DIVIDEND_COLUMNS.map((c) => [c.id, c]));
@@ -194,46 +250,34 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
         );
 
       case 'current_price': {
-        const bybitData = item.bybit_symbol && bybitTickerMap ? bybitTickerMap.get(item.bybit_symbol) : undefined;
-        const bingxData = item.bingx_symbol && bingxTickerMap ? bingxTickerMap.get(item.bingx_symbol) : undefined;
+        const target = getTargetExchangeAndPrice(item);
 
-        const hasBybit = bybitData?.lastPrice !== undefined;
-        const hasBingx = bingxData?.lastPrice !== undefined;
+        if (!target || target.price === undefined) {
+          return (
+            <td key={colId} className="live-price-cell">
+              <span className="text-muted font-mono">-</span>
+            </td>
+          );
+        }
 
         return (
           <td key={colId} className="live-price-cell">
-            {hasBybit || hasBingx ? (
-              <div className="live-price-cell-box">
-                {hasBybit && (
-                  <div className="live-price-sub-row" title={`Bybit (${item.bybit_symbol}): $${bybitData!.lastPrice}`}>
-                    <span className="live-exchange-pill bybit">BYB</span>
-                    <span className="live-price-text font-mono font-bold">
-                      ${formatPrice(bybitData!.lastPrice!)}
-                    </span>
-                    {bybitData!.price24hPct !== undefined && (
-                      <span className={`live-pnl-badge ${bybitData!.price24hPct >= 0 ? 'up' : 'down'}`}>
-                        {bybitData!.price24hPct >= 0 ? '+' : ''}{bybitData!.price24hPct.toFixed(1)}%
-                      </span>
-                    )}
-                  </div>
-                )}
-                {hasBingx && (
-                  <div className="live-price-sub-row" title={`BingX (${item.bingx_symbol}): $${bingxData!.lastPrice}`}>
-                    <span className="live-exchange-pill bingx">BNG</span>
-                    <span className="live-price-text font-mono font-bold">
-                      ${formatPrice(bingxData!.lastPrice!)}
-                    </span>
-                    {bingxData!.price24hPct !== undefined && (
-                      <span className={`live-pnl-badge ${bingxData!.price24hPct >= 0 ? 'up' : 'down'}`}>
-                        {bingxData!.price24hPct >= 0 ? '+' : ''}{bingxData!.price24hPct.toFixed(1)}%
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <span className="text-muted font-mono">-</span>
-            )}
+            <div
+              className="single-live-price"
+              title={`${target.exchange === 'bybit' ? 'Bybit' : 'BingX'} (${target.symbol}): $${target.price}`}
+            >
+              <span className={`live-exchange-pill ${target.exchange}`}>
+                {target.exchange === 'bybit' ? 'BYB' : 'BNG'}
+              </span>
+              <span className="live-price-text font-mono font-bold">
+                ${formatPrice(target.price)}
+              </span>
+              {target.pnlPct !== undefined && (
+                <span className={`live-pnl-badge ${target.pnlPct >= 0 ? 'up' : 'down'}`}>
+                  {target.pnlPct >= 0 ? '+' : ''}{target.pnlPct.toFixed(1)}%
+                </span>
+              )}
+            </div>
           </td>
         );
       }

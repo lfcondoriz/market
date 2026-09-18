@@ -456,6 +456,7 @@ export const DividendCalendarPage: React.FC = () => {
                   bybitTickerMap={bybitTickerMap}
                   bingxTickerMap={bingxTickerMap}
                   isWsConnected={isBybitWsConnected || isBingXWsConnected}
+                  scopeFilter={scopeFilter}
                 />
               ) : (
                 <div className="dividend-calendar-hint-bar">

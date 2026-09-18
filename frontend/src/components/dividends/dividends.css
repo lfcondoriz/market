@@ -1395,6 +1395,13 @@
   vertical-align: middle;
 }
 
+.single-live-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
 .live-price-cell-box {
   display: flex;
   flex-direction: column;
