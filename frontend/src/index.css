@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg-root: #0c0d14;
   --bg-panel: #131722;
   --bg-surface: #1e222d;
@@ -10,10 +11,11 @@
   --border-strong: #363a45;
   --border-focus: #2962ff;
 
-  --text-primary: #d1d4dc;
-  --text-secondary: #787b86;
-  --text-muted: #50535e;
-  --text-bright: #f0f3fa;
+  --text-primary: #e0e3eb;
+  --text-secondary: #9aa0b0;
+  --text-muted: #787b86;
+  --text-bright: #ffffff;
+  --text-accent: #38bdf8;
 
   --bull-green: #089981;
   --bull-green-light: #26a69a;
@@ -52,6 +54,148 @@ html, body, #root {
   line-height: 1.4;
   user-select: none;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Global Form Controls & Button Reset to prevent light-theme black text */
+button, input, select, textarea {
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* Global Typography & Utility Classes */
+.text-primary {
+  color: var(--text-primary);
+}
+
+.text-secondary {
+  color: var(--text-secondary);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.text-bright {
+  color: var(--text-bright);
+}
+
+.text-accent {
+  color: var(--text-accent, #38bdf8) !important;
+}
+
+.text-green {
+  color: #10b981 !important;
+}
+
+.text-red {
+  color: #ef4444 !important;
+}
+
+.text-yellow {
+  color: #f59e0b !important;
+}
+
+.text-capitalize {
+  text-transform: capitalize;
+}
+
+.font-bold {
+  font-weight: 700;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.font-medium {
+  font-weight: 500;
+}
+
+.font-normal {
+  font-weight: 400;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.text-xs {
+  font-size: 11px;
+}
+
+.text-sm {
+  font-size: 12px;
+}
+
+.text-base {
+  font-size: 13px;
+}
+
+.text-lg {
+  font-size: 15px;
+}
+
+.text-xl {
+  font-size: 18px;
+}
+
+.text-left {
+  text-align: left;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.flex {
+  display: flex;
+}
+
+.inline-flex {
+  display: inline-flex;
+}
+
+.items-center {
+  align-items: center;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.gap-1 {
+  gap: 4px;
+}
+
+.gap-1\.5 {
+  gap: 6px;
+}
+
+.gap-2 {
+  gap: 8px;
+}
+
+.gap-3 {
+  gap: 12px;
+}
+
+.mb-2 {
+  margin-bottom: 8px;
 }
 
 /* Custom sleek scrollbar */

@@ -1811,9 +1811,18 @@
 
 .country-iso {
   font-size: 10px;
-  background-color: rgba(255, 255, 255, 0.06);
-  padding: 1px 4px;
+  background-color: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
   border-radius: 3px;
+  color: var(--text-secondary);
+}
+
+.event-cell {
+  color: var(--text-bright);
+}
+
+.time-cell {
+  color: var(--text-secondary);
 }
 
 .unit-badge {
@@ -1829,17 +1838,38 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: none;
-  border: 1px solid var(--border-subtle);
+  background-color: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.25);
   border-radius: 4px;
   padding: 3px 8px;
   cursor: pointer;
-  transition: all 0.12s ease;
+  color: var(--text-bright);
+  transition: all 0.15s ease;
 }
 
 .symbol-badge-link:hover {
-  background-color: var(--bg-surface-hover);
-  border-color: var(--accent-blue);
+  background-color: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.symbol-badge-link .text-accent {
+  color: #38bdf8 !important;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.symbol-badge-link .exchange-tag {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  background-color: rgba(255, 255, 255, 0.06);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.symbol-badge-link:hover .exchange-tag {
+  color: var(--text-bright);
 }
 
 .diff-pill {
@@ -1861,10 +1891,10 @@
 
 .currency-tag {
   font-size: 10px;
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: rgba(255, 255, 255, 0.08);
   padding: 2px 6px;
   border-radius: 4px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .economic-error-banner,
