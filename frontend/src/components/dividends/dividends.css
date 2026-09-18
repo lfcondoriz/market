@@ -1387,4 +1387,106 @@
   color: var(--text-muted);
 }
 
+/* ==========================================================================
+   Live Price Cell & WebSocket Indicator Styles
+   ========================================================================== */
+
+.live-price-cell {
+  vertical-align: middle;
+}
+
+.live-price-cell-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.live-price-sub-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.live-exchange-pill {
+  font-size: 8px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 2px;
+  line-height: 1.2;
+  letter-spacing: 0.3px;
+}
+
+.live-exchange-pill.bybit {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.live-exchange-pill.bingx {
+  background-color: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+
+.live-price-text {
+  font-size: 11px;
+  color: var(--text-bright);
+}
+
+.live-pnl-badge {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.live-pnl-badge.up {
+  color: #10b981;
+}
+
+.live-pnl-badge.down {
+  color: #ef4444;
+}
+
+/* WebSocket Live Indicator */
+.live-ws-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: #10b981;
+  background-color: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  padding: 3px 8px;
+  border-radius: 12px;
+}
+
+.live-ws-dot {
+  width: 6px;
+  height: 6px;
+  background-color: #10b981;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #10b981;
+  animation: liveWsPulse 1.8s infinite ease-in-out;
+}
+
+@keyframes liveWsPulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+    box-shadow: 0 0 8px #10b981;
+  }
+  100% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+}
+
+
 

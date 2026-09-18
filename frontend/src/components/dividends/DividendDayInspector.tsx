@@ -16,6 +16,8 @@ import type {
   DividendColumnId,
   DividendSortConfig,
 } from '../../types/dividend';
+import type { LiveTickerData } from '../../hooks/useBybitWebSocket';
+import type { BingXLiveTickerData } from '../../hooks/useBingXMultiTickers';
 
 interface DividendDayInspectorProps {
   events: DividendItem[];
@@ -30,6 +32,9 @@ interface DividendDayInspectorProps {
   sortConfig: DividendSortConfig;
   onSortChange: (field: DividendColumnId) => void;
   onOpenColumnSettings: () => void;
+  bybitTickerMap?: Map<string, LiveTickerData>;
+  bingxTickerMap?: Map<string, BingXLiveTickerData>;
+  isWsConnected?: boolean;
 }
 
 export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
@@ -45,6 +50,9 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
   sortConfig,
   onSortChange,
   onOpenColumnSettings,
+  bybitTickerMap,
+  bingxTickerMap,
+  isWsConnected,
 }) => {
   const { setActiveSymbol, addCompareSymbol, setActiveTab } = useMarket();
 
@@ -122,6 +130,18 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
           valB = b.asset_type || '';
           return factor * valA.localeCompare(valB);
 
+        case 'current_price': {
+          const priceA =
+            (a.bybit_symbol && bybitTickerMap ? bybitTickerMap.get(a.bybit_symbol)?.lastPrice : undefined) ??
+            (a.bingx_symbol && bingxTickerMap ? bingxTickerMap.get(a.bingx_symbol)?.lastPrice : undefined) ??
+            -1;
+          const priceB =
+            (b.bybit_symbol && bybitTickerMap ? bybitTickerMap.get(b.bybit_symbol)?.lastPrice : undefined) ??
+            (b.bingx_symbol && bingxTickerMap ? bingxTickerMap.get(b.bingx_symbol)?.lastPrice : undefined) ??
+            -1;
+          return factor * (priceA - priceB);
+        }
+
         case 'dividend_type':
           valA = a.dividend_type || '';
           valB = b.dividend_type || '';
@@ -133,11 +153,17 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
     });
 
     return list;
-  }, [events, sortConfig]);
+  }, [events, sortConfig, bybitTickerMap, bingxTickerMap]);
 
   const colDefMap = useMemo(() => {
     return new Map(DIVIDEND_COLUMNS.map((c) => [c.id, c]));
   }, []);
+
+  const formatPrice = (p: number): string => {
+    if (p >= 1000) return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (p >= 1) return p.toFixed(2);
+    return p.toFixed(4);
+  };
 
   const renderCellContent = (item: DividendItem, colId: DividendColumnId, isTodayRow: boolean) => {
     switch (colId) {
@@ -166,6 +192,51 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
             </div>
           </td>
         );
+
+      case 'current_price': {
+        const bybitData = item.bybit_symbol && bybitTickerMap ? bybitTickerMap.get(item.bybit_symbol) : undefined;
+        const bingxData = item.bingx_symbol && bingxTickerMap ? bingxTickerMap.get(item.bingx_symbol) : undefined;
+
+        const hasBybit = bybitData?.lastPrice !== undefined;
+        const hasBingx = bingxData?.lastPrice !== undefined;
+
+        return (
+          <td key={colId} className="live-price-cell">
+            {hasBybit || hasBingx ? (
+              <div className="live-price-cell-box">
+                {hasBybit && (
+                  <div className="live-price-sub-row" title={`Bybit (${item.bybit_symbol}): $${bybitData!.lastPrice}`}>
+                    <span className="live-exchange-pill bybit">BYB</span>
+                    <span className="live-price-text font-mono font-bold">
+                      ${formatPrice(bybitData!.lastPrice!)}
+                    </span>
+                    {bybitData!.price24hPct !== undefined && (
+                      <span className={`live-pnl-badge ${bybitData!.price24hPct >= 0 ? 'up' : 'down'}`}>
+                        {bybitData!.price24hPct >= 0 ? '+' : ''}{bybitData!.price24hPct.toFixed(1)}%
+                      </span>
+                    )}
+                  </div>
+                )}
+                {hasBingx && (
+                  <div className="live-price-sub-row" title={`BingX (${item.bingx_symbol}): $${bingxData!.lastPrice}`}>
+                    <span className="live-exchange-pill bingx">BNG</span>
+                    <span className="live-price-text font-mono font-bold">
+                      ${formatPrice(bingxData!.lastPrice!)}
+                    </span>
+                    {bingxData!.price24hPct !== undefined && (
+                      <span className={`live-pnl-badge ${bingxData!.price24hPct >= 0 ? 'up' : 'down'}`}>
+                        {bingxData!.price24hPct >= 0 ? '+' : ''}{bingxData!.price24hPct.toFixed(1)}%
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <span className="text-muted font-mono">-</span>
+            )}
+          </td>
+        );
+      }
 
       case 'company_name':
         return (
@@ -398,6 +469,12 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
         </div>
 
         <div className="table-header-actions">
+          {isWsConnected && (
+            <span className="live-ws-indicator" title="Precios actualizados en vivo vía WebSocket (Bybit y BingX)">
+              <span className="live-ws-dot" /> Live WS
+            </span>
+          )}
+
           {/* Column Settings Modal Trigger */}
           <button
             className="chip-btn"

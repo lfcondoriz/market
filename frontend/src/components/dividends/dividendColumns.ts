@@ -9,6 +9,13 @@ export const DIVIDEND_COLUMNS: DividendColumnDef[] = [
     sortable: true,
   },
   {
+    id: 'current_price',
+    label: 'Precio Actual',
+    description: 'Precio en tiempo real vía WebSocket (Bybit y/o BingX)',
+    defaultVisible: true,
+    sortable: true,
+  },
+  {
     id: 'amount',
     label: 'Monto Dividendo',
     description: 'Monto del pago por acción o participación en USD',
@@ -103,6 +110,7 @@ export const DIVIDEND_COLUMNS: DividendColumnDef[] = [
 
 export const DEFAULT_DIVIDEND_COLUMNS: DividendColumnId[] = [
   'symbol',
+  'current_price',
   'amount',
   'announcement_date',
   'ex_dividend_date',

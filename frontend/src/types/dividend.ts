@@ -73,6 +73,7 @@ export type DividendTypeFilter = 'all' | 'cash' | 'etf' | 'special';
 
 export type DividendColumnId =
   | 'symbol'
+  | 'current_price'
   | 'company_name'
   | 'amount'
   | 'dividend_yield_pct'

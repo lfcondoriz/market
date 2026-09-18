@@ -16,6 +16,8 @@ import {
   DIVIDEND_COLUMNS,
   DEFAULT_DIVIDEND_COLUMNS,
 } from './dividendColumns';
+import { useBybitMultiTickers } from '../../hooks/useBybitMultiTickers';
+import { useBingXMultiTickers } from '../../hooks/useBingXMultiTickers';
 import type {
   DividendCalendarResponse,
   DividendItem,
@@ -51,7 +53,12 @@ export const DividendCalendarPage: React.FC = () => {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          if (!parsed.includes('current_price')) {
+            return [...parsed, 'current_price'];
+          }
+          return parsed;
+        }
       } catch (e) {}
     }
     return DEFAULT_DIVIDEND_COLUMNS;
@@ -62,7 +69,18 @@ export const DividendCalendarPage: React.FC = () => {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          if (!parsed.includes('current_price')) {
+            const symIdx = parsed.indexOf('symbol');
+            if (symIdx !== -1) {
+              const copy = [...parsed];
+              copy.splice(symIdx + 1, 0, 'current_price');
+              return copy;
+            }
+            return [...parsed, 'current_price'];
+          }
+          return parsed;
+        }
       } catch (e) {}
     }
     return DIVIDEND_COLUMNS.map((c) => c.id);
@@ -104,7 +122,7 @@ export const DividendCalendarPage: React.FC = () => {
       let nextDir: 'asc' | 'desc' = 'asc';
       if (prev.field === field) {
         nextDir = prev.direction === 'asc' ? 'desc' : 'asc';
-      } else if (['amount', 'dividend_yield_pct', 'indicated_annual_dividend'].includes(field)) {
+      } else if (['current_price', 'amount', 'dividend_yield_pct', 'indicated_annual_dividend'].includes(field)) {
         nextDir = 'desc';
       }
       const newConfig: DividendSortConfig = { field, direction: nextDir };
@@ -292,6 +310,33 @@ export const DividendCalendarPage: React.FC = () => {
     return filteredEvents;
   }, [selectedDay, eventsByDate, filteredEvents]);
 
+  // Extract symbols for Bybit and BingX WebSocket subscriptions
+  const bybitSymbolsToSubscribe = useMemo(() => {
+    const set = new Set<string>();
+    tableEvents.forEach((item) => {
+      if (item.bybit_symbol) set.add(item.bybit_symbol.toUpperCase());
+    });
+    return Array.from(set);
+  }, [tableEvents]);
+
+  const bingxSymbolsToSubscribe = useMemo(() => {
+    const set = new Set<string>();
+    tableEvents.forEach((item) => {
+      if (item.bingx_symbol) set.add(item.bingx_symbol.toUpperCase());
+    });
+    return Array.from(set);
+  }, [tableEvents]);
+
+  const { isConnected: isBybitWsConnected, tickerMap: bybitTickerMap } = useBybitMultiTickers({
+    symbols: bybitSymbolsToSubscribe,
+    enabled: true,
+  });
+
+  const { isConnected: isBingXWsConnected, tickerMap: bingxTickerMap } = useBingXMultiTickers({
+    symbols: bingxSymbolsToSubscribe,
+    enabled: true,
+  });
+
   // Summary statistics for sidebar
   const stats = useMemo(() => {
     const total = filteredEvents.length;
@@ -408,6 +453,9 @@ export const DividendCalendarPage: React.FC = () => {
                   sortConfig={sortConfig}
                   onSortChange={handleSortChange}
                   onOpenColumnSettings={() => setIsColumnModalOpen(true)}
+                  bybitTickerMap={bybitTickerMap}
+                  bingxTickerMap={bingxTickerMap}
+                  isWsConnected={isBybitWsConnected || isBingXWsConnected}
                 />
               ) : (
                 <div className="dividend-calendar-hint-bar">
