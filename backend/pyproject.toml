@@ -12,6 +12,7 @@ dependencies = [
     "pydantic-settings>=2.15.0",
     "sqlalchemy>=2.0.52",
     "uvicorn>=0.52.3",
+    "curl-cffi>=0.7.0",
 ]
 
 [project.scripts]

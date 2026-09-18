@@ -28,6 +28,13 @@ from app.services.dividends.service import (
     get_calendar_events,
     get_symbol_history,
 )
+from app.services.dividends.quantfury import (
+    fetch_quantfury_dividends,
+    fetch_quantfury_earnings_calendar,
+    fetch_quantfury_economic_calendar,
+    fetch_quantfury_single_dividend,
+    sync_quantfury_dividends_for_range,
+)
 from app.services.dividends.synchronizer import (
     clean_invalid_dividend_mappings,
     fetch_and_save_symbol_history,
@@ -41,6 +48,12 @@ from app.services.dividends.synchronizer import (
 )
 
 __all__ = [
+    # Quantfury & Market Insights
+    "fetch_quantfury_dividends",
+    "fetch_quantfury_earnings_calendar",
+    "fetch_quantfury_economic_calendar",
+    "fetch_quantfury_single_dividend",
+    "sync_quantfury_dividends_for_range",
     # Clients
     "NASDAQ_HEADERS",
     "parse_date",

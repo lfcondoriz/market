@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -151,5 +151,90 @@ def link_bingx():
         return {"status": "success", "linked_records": linked}
     except Exception as err:
         raise HTTPException(status_code=500, detail=f"Failed to link BingX records: {err}")
+
+
+@router.post("/sync-quantfury")
+def sync_quantfury(
+    month: str | None = Query(None, description="Month to sync in YYYY-MM format (e.g. 2026-09)"),
+    start_date: date | None = Query(None, description="Start date"),
+    end_date: date | None = Query(None, description="End date"),
+):
+    """
+    Sync declared dividends from Quantfury (stocks and ETFs) into PostgreSQL.
+    """
+    from app.db.connection import engine
+    from sqlalchemy.orm import Session
+
+    if month:
+        parts = month.split("-")
+        year = int(parts[0])
+        m = int(parts[1])
+        num_days = calendar.monthrange(year, m)[1]
+        s_date = date(year, m, 1)
+        e_date = date(year, m, num_days)
+    elif start_date and end_date:
+        s_date = start_date
+        e_date = end_date
+    else:
+        today = datetime.utcnow().date()
+        s_date = date(today.year, today.month, 1)
+        e_date = date(today.year, today.month, calendar.monthrange(today.year, today.month)[1])
+
+    try:
+        with Session(engine) as session:
+            saved = dividend_service.sync_quantfury_dividends_for_range(session, s_date, e_date)
+            return {
+                "status": "success",
+                "start_date": str(s_date),
+                "end_date": str(e_date),
+                "events_saved": saved,
+            }
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"Failed to sync Quantfury dividends: {err}")
+
+
+@router.get("/quantfury/economic-calendar")
+def get_quantfury_economic_calendar():
+    """
+    Retrieve global macroeconomic indicators and central bank events from Quantfury.
+    """
+    try:
+        items = dividend_service.fetch_quantfury_economic_calendar()
+        return {"status": "success", "count": len(items), "data": items}
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch economic calendar: {err}")
+
+
+@router.get("/quantfury/earnings-calendar")
+def get_quantfury_earnings_calendar(
+    from_date: date | None = Query(None),
+    to_date: date | None = Query(None),
+):
+    """
+    Retrieve upcoming corporate earnings and consensus EPS estimates from Quantfury.
+    """
+    today = datetime.utcnow().date()
+    s_date = from_date or today
+    e_date = to_date or (s_date + timedelta(days=30))
+
+    try:
+        items = dividend_service.fetch_quantfury_earnings_calendar(s_date, e_date)
+        return {"status": "success", "count": len(items), "data": items}
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch earnings calendar: {err}")
+
+
+@router.get("/quantfury/symbol/{symbol}")
+def get_quantfury_symbol_insight(symbol: str):
+    """
+    Retrieve Quantfury's direct dividend insight for a specific ticker (e.g. VGK, AAPL, SPY).
+    """
+    try:
+        clean_sym = symbol.upper().replace("USDT", "").strip()
+        data = dividend_service.fetch_quantfury_single_dividend(clean_sym)
+        return {"status": "success", "symbol": clean_sym, "data": data}
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch symbol insight for {symbol}: {err}")
+
 
 
