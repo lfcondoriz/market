@@ -67,13 +67,17 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
     (item: DividendItem) => {
       // Resolve Bybit price: live WebSocket tick takes priority, then backend snapshot
       const bybitLive = item.bybit_symbol && bybitTickerMap ? bybitTickerMap.get(item.bybit_symbol) : undefined;
-      const bybitPrice = bybitLive?.lastPrice !== undefined ? bybitLive.lastPrice : item.bybit_price;
-      const bybitPnl = bybitLive?.price24hPct !== undefined ? bybitLive.price24hPct : item.bybit_pnl_pct;
+      const rawBybitPrice = bybitLive?.lastPrice ?? item.bybit_price;
+      const bybitPrice = rawBybitPrice != null && !isNaN(rawBybitPrice) ? rawBybitPrice : undefined;
+      const rawBybitPnl = bybitLive?.price24hPct ?? item.bybit_pnl_pct;
+      const bybitPnl = rawBybitPnl != null && !isNaN(rawBybitPnl) ? rawBybitPnl : undefined;
 
       // Resolve BingX price: live WebSocket tick takes priority, then backend snapshot
       const bingxLive = item.bingx_symbol && bingxTickerMap ? bingxTickerMap.get(item.bingx_symbol) : undefined;
-      const bingxPrice = bingxLive?.lastPrice !== undefined ? bingxLive.lastPrice : item.bingx_price;
-      const bingxPnl = bingxLive?.price24hPct !== undefined ? bingxLive.price24hPct : item.bingx_pnl_pct;
+      const rawBingxPrice = bingxLive?.lastPrice ?? item.bingx_price;
+      const bingxPrice = rawBingxPrice != null && !isNaN(rawBingxPrice) ? rawBingxPrice : undefined;
+      const rawBingxPnl = bingxLive?.price24hPct ?? item.bingx_pnl_pct;
+      const bingxPnl = rawBingxPnl != null && !isNaN(rawBingxPnl) ? rawBingxPnl : undefined;
 
       if (scopeFilter === 'bingx') {
         if (item.bingx_symbol) {
@@ -120,7 +124,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
         };
       }
 
-      // 3. If neither has streamed/cached a price yet, point to the available contract
+      // 3. If neither has a price yet, point to the available contract
       if (item.bybit_symbol) {
         return {
           exchange: 'bybit' as const,
@@ -240,7 +244,8 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
     return new Map(DIVIDEND_COLUMNS.map((c) => [c.id, c]));
   }, []);
 
-  const formatPrice = (p: number): string => {
+  const formatPrice = (p: number | null | undefined): string => {
+    if (p == null || isNaN(p)) return '-';
     if (p >= 1000) return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     if (p >= 1) return p.toFixed(2);
     return p.toFixed(4);
@@ -277,7 +282,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
       case 'current_price': {
         const target = getTargetExchangeAndPrice(item);
 
-        if (!target || target.price === undefined) {
+        if (!target || target.price == null || isNaN(target.price)) {
           return (
             <td key={colId} className="live-price-cell">
               <span className="text-muted font-mono">-</span>
@@ -297,7 +302,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
               <span className="live-price-text font-mono font-bold">
                 ${formatPrice(target.price)}
               </span>
-              {target.pnlPct !== undefined && (
+              {target.pnlPct != null && !isNaN(target.pnlPct) && (
                 <span className={`live-pnl-badge ${target.pnlPct >= 0 ? 'up' : 'down'}`}>
                   {target.pnlPct >= 0 ? '+' : ''}{target.pnlPct.toFixed(1)}%
                 </span>
