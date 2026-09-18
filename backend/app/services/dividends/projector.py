@@ -28,6 +28,11 @@ def generate_projected_events(
     Project forthcoming dividends for ETFs and recurring dividend payers based on multi-year cycles.
     Evaluates periodicity (monthly vs quarterly) and projects an estimated Ex-Date and distribution amount.
     """
+    today = date.today()
+    # Past periods must only display confirmed historical records; never project into the past!
+    if end_date < today:
+        return []
+
     year = start_date.year
     month = start_date.month
 
@@ -123,6 +128,10 @@ def generate_projected_events(
                     target_date = date(year, month, 23)
 
         if is_expected and target_date and start_date <= target_date <= end_date:
+            # A past date in the current month has already occurred; never project into the past!
+            if target_date < today:
+                continue
+
             recent_amounts = [float(h.amount) for h in hist[:4]]
             proj_amount = round(sorted(recent_amounts)[len(recent_amounts) // 2], 3)
 
