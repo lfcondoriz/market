@@ -16,6 +16,13 @@ export const DIVIDEND_COLUMNS: DividendColumnDef[] = [
     sortable: true,
   },
   {
+    id: 'payout_per_investment',
+    label: 'Pago / $10k USD',
+    description: 'Dividendo en efectivo recibido al invertir $10,000 USD (Acciones = Capital / Precio, Pago = Acciones * Monto)',
+    defaultVisible: true,
+    sortable: true,
+  },
+  {
     id: 'amount',
     label: 'Monto Dividendo',
     description: 'Monto del pago por acción o participación en USD',
@@ -111,6 +118,7 @@ export const DIVIDEND_COLUMNS: DividendColumnDef[] = [
 export const DEFAULT_DIVIDEND_COLUMNS: DividendColumnId[] = [
   'symbol',
   'current_price',
+  'payout_per_investment',
   'amount',
   'announcement_date',
   'ex_dividend_date',

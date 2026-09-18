@@ -1495,6 +1495,85 @@
   }
 }
 
+/* Capital Simulator Widget in Table Header */
+.capital-sim-widget {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--bg-surface-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 3px 8px;
+  transition: border-color 0.15s ease;
+}
+
+.capital-sim-widget:focus-within {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 1px var(--accent-blue);
+}
+
+.sim-label {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.sim-input-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sim-currency {
+  font-size: 11px;
+  color: #10b981;
+  font-weight: 700;
+}
+
+.sim-input {
+  background: none;
+  border: none;
+  color: var(--text-bright);
+  font-size: 11px;
+  width: 62px;
+  padding: 0;
+  text-align: right;
+  outline: none;
+}
+
+.sim-input::-webkit-inner-spin-button,
+.sim-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.sim-unit {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* Payout per Investment Cell */
+.payout-invest-cell {
+  white-space: nowrap;
+}
+
+.payout-invest-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.15;
+}
+
+.payout-cash-value {
+  font-size: 12px;
+  color: #10b981;
+  letter-spacing: -0.2px;
+}
+
+.payout-shares-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
 /* ==========================================================================
    Insights Sub-Navigation (Dividendos / Earnings / Datos Económicos)
    ========================================================================== */

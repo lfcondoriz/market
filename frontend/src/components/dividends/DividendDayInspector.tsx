@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   Plus,
   ExternalLink,
@@ -7,6 +7,7 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
+  Calculator,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { DIVIDEND_COLUMNS } from './dividendColumns';
@@ -61,6 +62,18 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
 
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  // Capital simulation base (persisted, default $10,000 USD)
+  const [investmentCapital, setInvestmentCapital] = useState<number>(() => {
+    const saved = localStorage.getItem('dividend_sim_capital');
+    return saved ? Math.max(1, Number(saved)) || 10000 : 10000;
+  });
+
+  const handleCapitalChange = (val: number) => {
+    const clean = Math.max(1, val);
+    setInvestmentCapital(clean);
+    localStorage.setItem('dividend_sim_capital', String(clean));
+  };
 
   // Get target single exchange and live price according to active scope or asset exchange
   const getTargetExchangeAndPrice = useCallback(
@@ -227,6 +240,19 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
           return factor * (priceA - priceB);
         }
 
+        case 'payout_per_investment': {
+          const targetA = getTargetExchangeAndPrice(a);
+          const targetB = getTargetExchangeAndPrice(b);
+          const priceA = targetA?.price ?? 0;
+          const priceB = targetB?.price ?? 0;
+          const amtA = typeof a.amount === 'number' ? a.amount : 0;
+          const amtB = typeof b.amount === 'number' ? b.amount : 0;
+
+          const payoutA = priceA > 0 && amtA > 0 ? (investmentCapital / priceA) * amtA : -1;
+          const payoutB = priceB > 0 && amtB > 0 ? (investmentCapital / priceB) * amtB : -1;
+          return factor * (payoutA - payoutB);
+        }
+
         case 'dividend_type':
           valA = a.dividend_type || '';
           valB = b.dividend_type || '';
@@ -238,7 +264,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
     });
 
     return list;
-  }, [events, sortConfig, getTargetExchangeAndPrice]);
+  }, [events, sortConfig, getTargetExchangeAndPrice, investmentCapital]);
 
   const colDefMap = useMemo(() => {
     return new Map(DIVIDEND_COLUMNS.map((c) => [c.id, c]));
@@ -307,6 +333,40 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
                   {target.pnlPct >= 0 ? '+' : ''}{target.pnlPct.toFixed(1)}%
                 </span>
               )}
+            </div>
+          </td>
+        );
+      }
+
+      case 'payout_per_investment': {
+        const target = getTargetExchangeAndPrice(item);
+        const price = target?.price;
+        const amt = typeof item.amount === 'number' ? item.amount : null;
+
+        if (price == null || isNaN(price) || price <= 0 || amt == null || isNaN(amt) || amt <= 0) {
+          return (
+            <td key={colId} className="live-price-cell">
+              <span className="text-muted font-mono">-</span>
+            </td>
+          );
+        }
+
+        const shares = investmentCapital / price;
+        const payout = shares * amt;
+        const payoutPct = (amt / price) * 100;
+
+        return (
+          <td key={colId} className="payout-invest-cell font-mono">
+            <div
+              className="payout-invest-box"
+              title={`Inversión Base: $${investmentCapital.toLocaleString('en-US')} USD\nAcciones Compradas: ≈ ${shares.toFixed(4)} acc.\nMonto Dividendo: $${amt.toFixed(4)} por acción\nPago Total Recibido: $${payout.toFixed(4)} USD (${payoutPct.toFixed(2)}% del capital)`}
+            >
+              <span className="payout-cash-value font-bold text-green">
+                +${payout >= 1000 ? payout.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : payout.toFixed(2)}
+              </span>
+              <span className="payout-shares-sub text-muted">
+                ≈ {shares >= 100 ? shares.toFixed(1) : shares.toFixed(2)} acc. ({payoutPct.toFixed(2)}%)
+              </span>
             </div>
           </td>
         );
@@ -549,6 +609,27 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
             </span>
           )}
 
+          {/* Capital Simulator Input */}
+          <div
+            className="capital-sim-widget"
+            title="Simulador de Retorno: Define tu capital de inversión base para calcular el cobro exacto en dólares de cada dividendo"
+          >
+            <Calculator size={13} className="text-muted" />
+            <span className="sim-label text-muted">Capital:</span>
+            <div className="sim-input-wrapper">
+              <span className="sim-currency font-mono">$</span>
+              <input
+                type="number"
+                min="100"
+                step="1000"
+                value={investmentCapital}
+                onChange={(e) => handleCapitalChange(Number(e.target.value) || 10000)}
+                className="sim-input font-mono font-bold"
+              />
+              <span className="sim-unit font-mono">USD</span>
+            </div>
+          </div>
+
           {/* Column Settings Modal Trigger */}
           <button
             className="chip-btn"
@@ -607,7 +688,11 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
                           colId === 'actions' ? 'justify-end' : ''
                         }`}
                       >
-                        <span>{colDef.label}</span>
+                        <span>
+                          {colId === 'payout_per_investment'
+                            ? `Pago / $${investmentCapital >= 1000 ? (investmentCapital / 1000) + 'k' : investmentCapital} USD`
+                            : colDef.label}
+                        </span>
                         {colDef.sortable && (
                           <span className="sort-icon-box">
                             {isSorted ? (

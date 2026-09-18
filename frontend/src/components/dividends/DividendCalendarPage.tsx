@@ -62,10 +62,19 @@ export const DividendCalendarPage: React.FC = () => {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          if (!parsed.includes('current_price')) {
-            return [...parsed, 'current_price'];
+          let cols = [...parsed];
+          if (!cols.includes('current_price')) {
+            cols.push('current_price');
           }
-          return parsed;
+          if (!cols.includes('payout_per_investment')) {
+            const priceIdx = cols.indexOf('current_price');
+            if (priceIdx !== -1) {
+              cols.splice(priceIdx + 1, 0, 'payout_per_investment');
+            } else {
+              cols.push('payout_per_investment');
+            }
+          }
+          return cols;
         }
       } catch (e) {}
     }
@@ -78,16 +87,24 @@ export const DividendCalendarPage: React.FC = () => {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          if (!parsed.includes('current_price')) {
-            const symIdx = parsed.indexOf('symbol');
+          let cols = [...parsed];
+          if (!cols.includes('current_price')) {
+            const symIdx = cols.indexOf('symbol');
             if (symIdx !== -1) {
-              const copy = [...parsed];
-              copy.splice(symIdx + 1, 0, 'current_price');
-              return copy;
+              cols.splice(symIdx + 1, 0, 'current_price');
+            } else {
+              cols.push('current_price');
             }
-            return [...parsed, 'current_price'];
           }
-          return parsed;
+          if (!cols.includes('payout_per_investment')) {
+            const priceIdx = cols.indexOf('current_price');
+            if (priceIdx !== -1) {
+              cols.splice(priceIdx + 1, 0, 'payout_per_investment');
+            } else {
+              cols.push('payout_per_investment');
+            }
+          }
+          return cols;
         }
       } catch (e) {}
     }
