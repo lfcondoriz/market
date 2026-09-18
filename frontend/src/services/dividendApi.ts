@@ -54,3 +54,40 @@ export async function syncDividendsMonth(month: string): Promise<any> {
   }
   return await res.json();
 }
+
+export async function syncQuantfuryDividends(month?: string): Promise<any> {
+  const url = month
+    ? `${API_BASE_URL}/dividends/sync-quantfury?month=${encodeURIComponent(month)}`
+    : `${API_BASE_URL}/dividends/sync-quantfury`;
+  const res = await fetch(url, { method: 'POST' });
+  if (!res.ok) {
+    throw new Error(`Error al sincronizar Quantfury: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
+export async function fetchEconomicCalendar(): Promise<import('../types/dividend').EconomicEvent[]> {
+  const res = await fetch(`${API_BASE_URL}/dividends/quantfury/economic-calendar`);
+  if (!res.ok) {
+    throw new Error(`Error al obtener calendario económico: ${res.statusText}`);
+  }
+  const json = await res.json();
+  return json.data || [];
+}
+
+export async function fetchEarningsCalendar(
+  fromDate?: string,
+  toDate?: string
+): Promise<import('../types/dividend').EarningsEvent[]> {
+  const query = new URLSearchParams();
+  if (fromDate) query.append('from_date', fromDate);
+  if (toDate) query.append('to_date', toDate);
+
+  const res = await fetch(`${API_BASE_URL}/dividends/quantfury/earnings-calendar?${query.toString()}`);
+  if (!res.ok) {
+    throw new Error(`Error al obtener calendario de resultados: ${res.statusText}`);
+  }
+  const json = await res.json();
+  return json.data || [];
+}
+

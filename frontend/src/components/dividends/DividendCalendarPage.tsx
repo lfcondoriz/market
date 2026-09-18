@@ -3,6 +3,7 @@ import './dividends.css';
 import {
   fetchDividendCalendar,
   syncDividendsMonth,
+  syncQuantfuryDividends,
 } from '../../services/dividendApi';
 import { MONTH_NAMES } from './constants';
 import { DividendTopBar } from './DividendTopBar';
@@ -12,6 +13,9 @@ import { DividendGrid } from './DividendGrid';
 import { DividendDayInspector } from './DividendDayInspector';
 import { DividendHistoryModal } from './DividendHistoryModal';
 import { DividendColumnSettingsModal } from './DividendColumnSettingsModal';
+import { EconomicCalendarView } from './EconomicCalendarView';
+import { EarningsCalendarView } from './EarningsCalendarView';
+import { DollarSign, TrendingUp, Globe, Zap } from 'lucide-react';
 import {
   DIVIDEND_COLUMNS,
   DEFAULT_DIVIDEND_COLUMNS,
@@ -25,10 +29,14 @@ import type {
   DividendScopeFilter,
   DividendColumnId,
   DividendSortConfig,
+  InsightsSubTab,
 } from '../../types/dividend';
 import type { CalendarDayData } from './DividendDayCell';
 
 export const DividendCalendarPage: React.FC = () => {
+  const [activeSubTab, setActiveSubTab] = useState<InsightsSubTab>('dividends');
+  const [quantfurySyncing, setQuantfurySyncing] = useState(false);
+
   // Current selected month
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [viewMode, setViewMode] = useState<DividendViewMode>('month');
@@ -193,6 +201,18 @@ export const DividendCalendarPage: React.FC = () => {
       alert(`Error al sincronizar mes: ${err.message}`);
     } finally {
       setSyncing(false);
+    }
+  };
+
+  const handleSyncQuantfury = async () => {
+    try {
+      setQuantfurySyncing(true);
+      await syncQuantfuryDividends(monthString);
+      await loadData();
+    } catch (err: any) {
+      alert(`Error al sincronizar Quantfury: ${err.message}`);
+    } finally {
+      setQuantfurySyncing(false);
     }
   };
 
@@ -366,110 +386,160 @@ export const DividendCalendarPage: React.FC = () => {
 
   return (
     <div className="dividend-page-container">
-      {/* Top Header Controls Bar */}
-      <DividendTopBar
-        scopeFilter={scopeFilter}
-        onScopeChange={handleScopeChange}
-        calendarData={calendarData}
-        currentYear={year}
-        currentMonth={month}
-        onPrevYear={handlePrevYear}
-        onPrevMonth={handlePrevMonth}
-        onNextMonth={handleNextMonth}
-        onNextYear={handleNextYear}
-        onToday={handleToday}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        syncing={syncing}
-        onSyncMonth={handleSyncMonth}
-      />
+      {/* Sub-Navigation: Dividendos | Resultados (Earnings) | Datos Económicos Globales */}
+      <div className="insights-subnav-bar">
+        <div className="insights-subnav-tabs">
+          <button
+            className={`insights-subtab-btn ${activeSubTab === 'dividends' ? 'active' : ''}`}
+            onClick={() => setActiveSubTab('dividends')}
+          >
+            <DollarSign size={14} color={activeSubTab === 'dividends' ? 'var(--accent-blue)' : 'var(--text-secondary)'} />
+            <span>Calendario de Dividendos</span>
+          </button>
 
-      {/* Main Split Layout: Left Sidebar + Central Calendar/Table */}
-      <div className="dividend-main-layout">
-        <DividendSidebar
-          filterCash={filterCash}
-          onFilterCashChange={setFilterCash}
-          filterETF={filterETF}
-          onFilterETFChange={setFilterETF}
-          filterSpecial={filterSpecial}
-          onFilterSpecialChange={setFilterSpecial}
-          filterProjected={filterProjected}
-          onFilterProjectedChange={setFilterProjected}
-          stats={stats}
-        />
+          <button
+            className={`insights-subtab-btn ${activeSubTab === 'earnings' ? 'active' : ''}`}
+            onClick={() => setActiveSubTab('earnings')}
+          >
+            <TrendingUp size={14} color={activeSubTab === 'earnings' ? 'var(--accent-blue)' : 'var(--text-secondary)'} />
+            <span>Resultados Corporativos (Earnings)</span>
+          </button>
 
-        {/* Central Content Area */}
-        <main className="dividend-main-content">
-          {loading && !calendarData ? (
-            <div className="dividend-loading-box">
-              <div className="spinner-large" />
-              <span>
-                {isSlowLoading
-                  ? 'Sincronizando mes desde Nasdaq y guardando en base de datos local...'
-                  : 'Cargando calendario institucional de dividendos...'}
-              </span>
-            </div>
-          ) : error ? (
-            <div className="dividend-loading-box text-error">
-              <p>{error}</p>
-              <button className="chip-btn active" onClick={loadData}>
-                Reintentar
-              </button>
-            </div>
-          ) : (
-            <>
-              {/* Searched Asset Summary Card */}
-              {calendarData?.search_asset_summary && (
-                <DividendSearchBanner
-                  summary={calendarData.search_asset_summary}
-                  onOpenHistory={(sym) => setModalSymbol(sym)}
-                />
-              )}
+          <button
+            className={`insights-subtab-btn ${activeSubTab === 'economic' ? 'active' : ''}`}
+            onClick={() => setActiveSubTab('economic')}
+          >
+            <Globe size={14} color={activeSubTab === 'economic' ? 'var(--accent-blue)' : 'var(--text-secondary)'} />
+            <span>Datos Económicos Globales</span>
+          </button>
+        </div>
 
-              {/* Calendar Grid View */}
-              {viewMode === 'month' && (
-                <DividendGrid
-                  days={calendarDays}
-                  selectedDay={selectedDay}
-                  onSelectDay={(dayStr) => setSelectedDay(dayStr || null)}
-                  onOpenHistory={(sym) => setModalSymbol(sym)}
-                />
-              )}
+        {activeSubTab === 'dividends' && (
+          <div className="insights-subnav-actions">
+            <button
+              className="chip-btn"
+              onClick={handleSyncQuantfury}
+              disabled={quantfurySyncing}
+              title="Sincronizar dividendos oficiales desde Quantfury (Acciones y ETFs)"
+            >
+              <Zap size={13} color="#f59e0b" className={quantfurySyncing ? 'animate-spin' : ''} />
+              <span>{quantfurySyncing ? 'Sincronizando...' : 'Sincronizar Quantfury'}</span>
+            </button>
+          </div>
+        )}
+      </div>
 
-              {/* Bottom Table: Thinkorswim Details Table */}
-              {viewMode === 'list' || selectedDay ? (
-                <DividendDayInspector
-                  events={tableEvents}
-                  selectedDay={selectedDay}
-                  onCloseDay={() => setSelectedDay(null)}
-                  onOpenHistory={(sym) => setModalSymbol(sym)}
-                  viewMode={viewMode}
-                  currentMonthName={MONTH_NAMES[month - 1]}
-                  currentYear={year}
-                  visibleColumns={visibleColumns}
-                  columnOrder={columnOrder}
-                  sortConfig={sortConfig}
-                  onSortChange={handleSortChange}
-                  onOpenColumnSettings={() => setIsColumnModalOpen(true)}
-                  bybitTickerMap={bybitTickerMap}
-                  bingxTickerMap={bingxTickerMap}
-                  isWsConnected={isBybitWsConnected || isBingXWsConnected}
-                  scopeFilter={scopeFilter}
-                />
-              ) : (
-                <div className="dividend-calendar-hint-bar">
-                  <span>💡 Haz clic en cualquier día del calendario para ver el detalle de sus dividendos.</span>
-                  <button className="text-link-btn" onClick={() => setViewMode('list')}>
-                    Ver los {filteredEvents.length} eventos en vista Lista completa →
+      {activeSubTab === 'earnings' && <EarningsCalendarView />}
+      {activeSubTab === 'economic' && <EconomicCalendarView />}
+
+      {activeSubTab === 'dividends' && (
+        <>
+          {/* Top Header Controls Bar */}
+          <DividendTopBar
+            scopeFilter={scopeFilter}
+            onScopeChange={handleScopeChange}
+            calendarData={calendarData}
+            currentYear={year}
+            currentMonth={month}
+            onPrevYear={handlePrevYear}
+            onPrevMonth={handlePrevMonth}
+            onNextMonth={handleNextMonth}
+            onNextYear={handleNextYear}
+            onToday={handleToday}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            syncing={syncing}
+            onSyncMonth={handleSyncMonth}
+          />
+
+          {/* Main Split Layout: Left Sidebar + Central Calendar/Table */}
+          <div className="dividend-main-layout">
+            <DividendSidebar
+              filterCash={filterCash}
+              onFilterCashChange={setFilterCash}
+              filterETF={filterETF}
+              onFilterETFChange={setFilterETF}
+              filterSpecial={filterSpecial}
+              onFilterSpecialChange={setFilterSpecial}
+              filterProjected={filterProjected}
+              onFilterProjectedChange={setFilterProjected}
+              stats={stats}
+            />
+
+            {/* Central Content Area */}
+            <main className="dividend-main-content">
+              {loading && !calendarData ? (
+                <div className="dividend-loading-box">
+                  <div className="spinner-large" />
+                  <span>
+                    {isSlowLoading
+                      ? 'Sincronizando mes desde Nasdaq y guardando en base de datos local...'
+                      : 'Cargando calendario institucional de dividendos...'}
+                  </span>
+                </div>
+              ) : error ? (
+                <div className="dividend-loading-box text-error">
+                  <p>{error}</p>
+                  <button className="chip-btn active" onClick={loadData}>
+                    Reintentar
                   </button>
                 </div>
+              ) : (
+                <>
+                  {/* Searched Asset Summary Card */}
+                  {calendarData?.search_asset_summary && (
+                    <DividendSearchBanner
+                      summary={calendarData.search_asset_summary}
+                      onOpenHistory={(sym) => setModalSymbol(sym)}
+                    />
+                  )}
+
+                  {/* Calendar Grid View */}
+                  {viewMode === 'month' && (
+                    <DividendGrid
+                      days={calendarDays}
+                      selectedDay={selectedDay}
+                      onSelectDay={(dayStr) => setSelectedDay(dayStr || null)}
+                      onOpenHistory={(sym) => setModalSymbol(sym)}
+                    />
+                  )}
+
+                  {/* Bottom Table: Thinkorswim Details Table */}
+                  {viewMode === 'list' || selectedDay ? (
+                    <DividendDayInspector
+                      events={tableEvents}
+                      selectedDay={selectedDay}
+                      onCloseDay={() => setSelectedDay(null)}
+                      onOpenHistory={(sym) => setModalSymbol(sym)}
+                      viewMode={viewMode}
+                      currentMonthName={MONTH_NAMES[month - 1]}
+                      currentYear={year}
+                      visibleColumns={visibleColumns}
+                      columnOrder={columnOrder}
+                      sortConfig={sortConfig}
+                      onSortChange={handleSortChange}
+                      onOpenColumnSettings={() => setIsColumnModalOpen(true)}
+                      bybitTickerMap={bybitTickerMap}
+                      bingxTickerMap={bingxTickerMap}
+                      isWsConnected={isBybitWsConnected || isBingXWsConnected}
+                      scopeFilter={scopeFilter}
+                    />
+                  ) : (
+                    <div className="dividend-calendar-hint-bar">
+                      <span>💡 Haz clic en cualquier día del calendario para ver el detalle de sus dividendos.</span>
+                      <button className="text-link-btn" onClick={() => setViewMode('list')}>
+                        Ver los {filteredEvents.length} eventos en vista Lista completa →
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
-            </>
-          )}
-        </main>
-      </div>
+            </main>
+          </div>
+        </>
+      )}
 
       {/* Symbol Historical Dividend Detail Modal */}
       <DividendHistoryModal

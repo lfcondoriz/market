@@ -107,3 +107,26 @@ export interface DividendSortConfig {
   direction: SortDirection;
 }
 
+export interface EconomicEvent {
+  id: string;
+  country: string;
+  countryCodeIso: string;
+  estimate: number | null;
+  event: string;
+  prev: number | null;
+  date: number; // ms timestamp
+  unit: string;
+}
+
+export interface EarningsEvent {
+  id: string;
+  shortName: string;
+  date: number; // ms timestamp
+  currency: string;
+  epsActual: number | null;
+  epsEstimate: number | null;
+  hour: number;
+}
+
+export type InsightsSubTab = 'dividends' | 'earnings' | 'economic';
+
