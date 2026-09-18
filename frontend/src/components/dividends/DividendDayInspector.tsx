@@ -24,6 +24,9 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
 }) => {
   const { setActiveSymbol, addCompareSymbol, setActiveTab } = useMarket();
 
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
   return (
     <div
       className={`dividend-table-section ${
@@ -34,9 +37,14 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
         <div className="table-title-box">
           <span className="table-title">
             {selectedDay
-              ? `Detalle del Día: ${selectedDay}`
+              ? selectedDay === todayStr
+                ? `Detalle de Hoy (${selectedDay})`
+                : `Detalle del Día: ${selectedDay}`
               : `Todos los Dividendos de ${currentMonthName} ${currentYear}`}
           </span>
+          {selectedDay === todayStr && (
+            <span className="today-badge-chip">HOY</span>
+          )}
           <span className="table-count-badge">({events.length} eventos)</span>
         </div>
 
@@ -72,56 +80,61 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
               </tr>
             </thead>
             <tbody>
-              {events.map((item) => (
-                <tr
-                  key={item.id}
-                  className="dividend-row"
-                  onClick={() => onOpenHistory(item.symbol)}
-                >
-                  <td className="symbol-cell">
-                    <div className="symbol-name-col">
-                      <div className="sym-line">
-                        <span className="sym-code font-bold">{item.symbol}</span>
-                        <span
-                          className={`badge-tag ${
-                            item.asset_type === 'etf'
-                              ? 'badge-etf'
-                              : 'badge-cat'
-                          }`}
-                        >
-                          {item.asset_type.toUpperCase()}
-                        </span>
-                        {item.is_projected && (
-                          <span className="badge-tag badge-projected-tag">
-                            PROYECTADO
+              {events.map((item) => {
+                const isTodayRow = item.ex_dividend_date === todayStr;
+                return (
+                  <tr
+                    key={item.id}
+                    className={`dividend-row ${isTodayRow ? 'is-today-row' : ''}`}
+                    onClick={() => onOpenHistory(item.symbol)}
+                  >
+                    <td className="symbol-cell">
+                      <div className="symbol-name-col">
+                        <div className="sym-line">
+                          <span className="sym-code font-bold">{item.symbol}</span>
+                          <span
+                            className={`badge-tag ${
+                              item.asset_type === 'etf'
+                                ? 'badge-etf'
+                                : 'badge-cat'
+                            }`}
+                          >
+                            {item.asset_type.toUpperCase()}
                           </span>
-                        )}
+                          {item.is_projected && (
+                            <span className="badge-tag badge-projected-tag">
+                              PROYECTADO
+                            </span>
+                          )}
+                        </div>
+                        <span className="comp-name text-muted">
+                          {item.company_name || '-'}
+                        </span>
                       </div>
-                      <span className="comp-name text-muted">
-                        {item.company_name || '-'}
-                      </span>
-                    </div>
-                  </td>
+                    </td>
 
-                  <td className="font-mono font-bold text-green">
-                    ${typeof item.amount === 'number' ? item.amount.toFixed(4) : '-'}
-                    {item.is_projected && (
-                      <span
-                        className="badge-projected-pill"
-                        title="Monto y fecha proyectados según periodicidad histórica del fondo"
-                      >
-                        Est.
-                      </span>
-                    )}
-                  </td>
+                    <td className="font-mono font-bold text-green">
+                      ${typeof item.amount === 'number' ? item.amount.toFixed(4) : '-'}
+                      {item.is_projected && (
+                        <span
+                          className="badge-projected-pill"
+                          title="Monto y fecha proyectados según periodicidad histórica del fondo"
+                        >
+                          Est.
+                        </span>
+                      )}
+                    </td>
 
-                  <td className="font-mono text-muted">
-                    {item.announcement_date || '-'}
-                  </td>
+                    <td className="font-mono text-muted">
+                      {item.announcement_date || '-'}
+                    </td>
 
-                  <td className="font-mono font-bold highlight">
-                    {item.ex_dividend_date}
-                  </td>
+                    <td className="font-mono font-bold highlight">
+                      <div className="ex-date-box">
+                        <span>{item.ex_dividend_date}</span>
+                        {isTodayRow && <span className="today-badge-chip">HOY</span>}
+                      </div>
+                    </td>
 
                   <td className="font-mono text-muted">
                     {item.record_date || '-'}
@@ -199,8 +212,9 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
                       )}
                     </div>
                   </td>
-                </tr>
-              ))}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -33,7 +33,12 @@ export const DividendDayCell: React.FC<DividendDayCellProps> = ({
       onClick={() => onSelectDay(cell.dateStr)}
     >
       <div className="day-cell-header">
-        <span className="day-number">{cell.dayNumber}</span>
+        <div className="day-number-badge-box">
+          <span className={`day-number ${isToday ? 'is-today-pill' : ''}`}>
+            {cell.dayNumber}
+          </span>
+          {isToday && <span className="today-badge-chip">HOY</span>}
+        </div>
         {hasEvents && (
           <span className="day-event-count">{cell.events.length}</span>
         )}

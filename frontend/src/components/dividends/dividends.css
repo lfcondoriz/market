@@ -473,9 +473,21 @@
   box-shadow: inset 0 0 10px rgba(14, 116, 144, 0.3);
 }
 
-.calendar-day-cell.today .day-number {
-  color: var(--accent-blue);
-  font-weight: 700;
+.calendar-day-cell.today {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.16) 0%, rgba(15, 23, 42, 0.65) 100%) !important;
+  border-top: 3px solid #3b82f6 !important;
+  border-left: 1px solid rgba(59, 130, 246, 0.4) !important;
+  border-right: 1px solid rgba(59, 130, 246, 0.4) !important;
+  border-bottom: 1px solid rgba(59, 130, 246, 0.4) !important;
+  box-shadow: inset 0 0 14px rgba(37, 99, 235, 0.18), 0 0 8px rgba(37, 99, 235, 0.12);
+  z-index: 2;
+}
+
+.calendar-day-cell.today.selected {
+  background: linear-gradient(180deg, rgba(14, 116, 144, 0.4) 0%, rgba(37, 99, 235, 0.28) 100%) !important;
+  border: 1px solid #38bdf8 !important;
+  border-top: 3px solid #38bdf8 !important;
+  box-shadow: inset 0 0 16px rgba(56, 189, 248, 0.35), 0 0 12px rgba(56, 189, 248, 0.25) !important;
 }
 
 .day-cell-header {
@@ -485,10 +497,59 @@
   margin-bottom: 4px;
 }
 
+.day-number-badge-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .day-number {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-bright);
+}
+
+.day-number.is-today-pill {
+  background-color: #2563eb;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 11px;
+  min-width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  padding: 0 5px;
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.5);
+}
+
+.today-badge-chip {
+  font-size: 8.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #bfdbfe;
+  background: rgba(37, 99, 235, 0.28);
+  border: 1px solid rgba(96, 165, 250, 0.5);
+  padding: 1px 5px;
+  border-radius: 3px;
+  line-height: 1.2;
+}
+
+.dividend-row.is-today-row {
+  background-color: rgba(37, 99, 235, 0.1) !important;
+  border-left: 3px solid #3b82f6 !important;
+}
+
+.dividend-row.is-today-row:hover {
+  background-color: rgba(37, 99, 235, 0.18) !important;
+}
+
+.ex-date-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .day-event-count {

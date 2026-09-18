@@ -125,8 +125,10 @@ export const DividendCalendarPage: React.FC = () => {
   };
 
   const handleToday = () => {
-    setCurrentDate(new Date());
-    setSelectedDay(null);
+    const now = new Date();
+    setCurrentDate(now);
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    setSelectedDay(todayStr);
   };
 
   // Filter events based on checklist checkboxes
