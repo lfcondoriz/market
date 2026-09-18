@@ -552,6 +552,26 @@
   gap: 6px;
 }
 
+.record-date-box,
+.payment-date-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.badge-pending-announcement {
+  font-size: 10px;
+  font-family: var(--font-sans);
+  color: #94a3b8;
+  background-color: rgba(148, 163, 184, 0.1);
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+  display: inline-block;
+  cursor: help;
+}
+
 .day-event-count {
   font-size: 9px;
   font-family: var(--font-mono);

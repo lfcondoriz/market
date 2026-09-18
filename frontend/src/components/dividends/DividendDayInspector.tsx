@@ -126,7 +126,18 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
                     </td>
 
                     <td className="font-mono text-muted">
-                      {item.announcement_date || '-'}
+                      {item.announcement_date ? (
+                        item.announcement_date
+                      ) : item.is_projected ? (
+                        <span
+                          className="badge-pending-announcement"
+                          title="Pendiente de reunión de directorio y declaración formal ante la SEC"
+                        >
+                          Por Anunciar
+                        </span>
+                      ) : (
+                        '-'
+                      )}
                     </td>
 
                     <td className="font-mono font-bold highlight">
@@ -136,21 +147,49 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
                       </div>
                     </td>
 
-                  <td className="font-mono text-muted">
-                    {item.record_date || '-'}
-                  </td>
+                    <td className="font-mono text-muted">
+                      {item.record_date ? (
+                        <div className="record-date-box">
+                          <span>{item.record_date}</span>
+                          {item.is_projected && (
+                            <span
+                              className="badge-projected-pill"
+                              title="Fecha de corte estimada (regla T+1)"
+                            >
+                              Est.
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
 
-                  <td className="font-mono text-muted">
-                    {item.payment_date || '-'}
-                  </td>
+                    <td className="font-mono text-muted">
+                      {item.payment_date ? (
+                        <div className="payment-date-box">
+                          <span>{item.payment_date}</span>
+                          {item.is_projected && (
+                            <span
+                              className="badge-projected-pill"
+                              title="Fecha de pago estimada según ciclos de liquidación"
+                            >
+                              Est.
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
 
-                  <td className="font-mono text-yellow">
-                    {item.dividend_yield_pct != null
-                      ? `${Number(item.dividend_yield_pct).toFixed(2)}%`
-                      : item.indicated_annual_dividend != null
-                      ? `$${Number(item.indicated_annual_dividend).toFixed(2)} / año`
-                      : '-'}
-                  </td>
+                    <td className="font-mono text-yellow">
+                      {item.dividend_yield_pct != null
+                        ? `${Number(item.dividend_yield_pct).toFixed(2)}%`
+                        : item.indicated_annual_dividend != null
+                        ? `$${Number(item.indicated_annual_dividend).toFixed(2)} / año`
+                        : '-'}
+                    </td>
 
                   <td>
                     <div className="exchange-badges-col">

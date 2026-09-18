@@ -130,6 +130,16 @@ def generate_projected_events(
             if pay_d.weekday() >= 5:
                 pay_d += timedelta(days=(7 - pay_d.weekday()))
 
+            rec_d = target_date + timedelta(days=1)
+            if rec_d.weekday() >= 5:
+                rec_d += timedelta(days=(7 - rec_d.weekday()))
+
+            freq_label = "Monthly" if 25 <= avg_diff <= 36 else "Quarterly"
+            annual_multiplier = 12 if freq_label == "Monthly" else 4
+            annual_div = round(proj_amount * annual_multiplier, 3)
+
+            yield_pct = next((float(h.dividend_yield_pct) for h in hist if h.dividend_yield_pct), None)
+
             c_name = latest.company_name or next((h.company_name for h in hist if h.company_name), None) or KNOWN_ETF_NAMES.get(sym)
             virtual_id = -abs(hash(f"{sym}_{target_date.isoformat()}")) % 10000000
 
@@ -144,8 +154,11 @@ def generate_projected_events(
                 amount=proj_amount,
                 currency=latest.currency or "USD",
                 ex_dividend_date=target_date,
+                record_date=rec_d,
                 payment_date=pay_d,
-                frequency="Monthly" if 25 <= avg_diff <= 36 else "Quarterly",
+                indicated_annual_dividend=annual_div,
+                dividend_yield_pct=yield_pct,
+                frequency=freq_label,
                 is_projected=True,
             )
             projected_list.append(projected_item)
