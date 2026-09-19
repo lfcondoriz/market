@@ -425,8 +425,8 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       try {
         setLoadingInstruments(true);
         const [instrumentsRes, summaryRes] = await Promise.allSettled([
-          fetchInstruments(category, undefined, undefined, 2000),
-          fetchMarketSummary(category),
+          fetchInstruments(category, undefined, undefined, 4000),
+          fetchMarketSummary(category, 'all'),
         ]);
 
         if (isMounted) {

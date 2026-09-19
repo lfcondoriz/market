@@ -14,6 +14,7 @@ class FundingRatePoint(BaseModel):
 
 
 class FundingRateHistoryResponse(BaseModel):
+    exchange: str = "bybit"
     category: str
     symbol: str
     count: int
@@ -21,11 +22,12 @@ class FundingRateHistoryResponse(BaseModel):
 
 
 class FundingRateSummaryItem(BaseModel):
+    exchange: str = "bybit"
     symbol: str
     category: str
     symbol_type: str | None = None
 
-    # Live market ticker fields from Bybit
+    # Live market ticker fields (Bybit / BingX)
     last_price: float | None = None
     price_24h_pct: float | None = None
     turnover_24h: float | None = None  # 24h Volume in USDT
@@ -75,9 +77,43 @@ class FundingRateSummaryItem(BaseModel):
 
 
 class MarketSummaryResponse(BaseModel):
+    exchange: str = "all"
     total_symbols: int
     average_funding_rate_pct: float = 0.0
     average_apr_pct: float = 0.0
     top_positive: list[FundingRateSummaryItem] = []
     top_negative: list[FundingRateSummaryItem] = []
     items: list[FundingRateSummaryItem] = []
+
+
+class ArbitrageLeg(BaseModel):
+    exchange: str
+    symbol: str
+    last_price: float | None = None
+    live_funding_rate_pct: float = 0.0
+    live_annualized_apr_pct: float = 0.0
+    settled_funding_rate_pct: float | None = None
+    settled_annualized_apr_pct: float | None = None
+    avg_30d_pct: float | None = None
+    next_funding_time: datetime | None = None
+
+
+class ArbitrageSpreadPoint(BaseModel):
+    time: int
+    timestamp_iso: datetime
+    bybit_rate_pct: float | None = None
+    bingx_rate_pct: float | None = None
+    spread_pct: float  # bybit - bingx
+    spread_apr_pct: float  # abs(bybit_apr - bingx_apr)
+
+
+class FundingArbitrageResponse(BaseModel):
+    base_asset: str
+    bybit_symbol: str
+    bingx_symbol: str
+    bybit_leg: ArbitrageLeg
+    bingx_leg: ArbitrageLeg
+    live_spread_pct: float
+    live_spread_apr_pct: float
+    recommended_strategy: str  # e.g. "Long Bybit / Short BingX" or "Long BingX / Short Bybit"
+    historical_spread: list[ArbitrageSpreadPoint] = []

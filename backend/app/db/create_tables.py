@@ -24,6 +24,13 @@ def ensure_tables_exist() -> None:
             text(
                 "ALTER TABLE dividends ADD COLUMN IF NOT EXISTS bingx_symbol VARCHAR(60);"
                 "CREATE INDEX IF NOT EXISTS ix_dividends_bingx_symbol ON dividends (bingx_symbol);"
+                "ALTER TABLE funding_rates ADD COLUMN IF NOT EXISTS exchange VARCHAR(20) NOT NULL DEFAULT 'bybit';"
+                "ALTER TABLE instruments ADD COLUMN IF NOT EXISTS exchange VARCHAR(20) NOT NULL DEFAULT 'bybit';"
+                "ALTER TABLE funding_metrics_summary ADD COLUMN IF NOT EXISTS exchange VARCHAR(20) NOT NULL DEFAULT 'bybit';"
+                "ALTER TABLE klines ADD COLUMN IF NOT EXISTS exchange VARCHAR(20) NOT NULL DEFAULT 'bybit';"
+                "CREATE INDEX IF NOT EXISTS idx_funding_rates_lookup ON funding_rates (exchange, symbol, funding_rate_timestamp DESC);"
+                "CREATE INDEX IF NOT EXISTS idx_instruments_lookup ON instruments (exchange, symbol);"
+                "CREATE INDEX IF NOT EXISTS idx_funding_metrics_exchange ON funding_metrics_summary (exchange);"
             )
         )
         conn.commit()

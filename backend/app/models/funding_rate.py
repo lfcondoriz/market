@@ -11,6 +11,12 @@ from app.models.base import Base
 class FundingRate(Base):
     __tablename__ = "funding_rates"
 
+    exchange: Mapped[str] = mapped_column(
+        String(20),
+        primary_key=True,
+        default="bybit",
+    )
+
     category: Mapped[str] = mapped_column(
         String(20),
         primary_key=True,

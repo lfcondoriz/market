@@ -22,6 +22,7 @@ import {
 import { useMarket } from '../../context/MarketContext';
 import { fetchMarketSummary } from '../../services/api';
 import { useBybitMultiTickers } from '../../hooks/useBybitMultiTickers';
+import { useBingXMultiTickers } from '../../hooks/useBingXMultiTickers';
 import {
   formatFundingPct,
   formatAprPct,
@@ -36,7 +37,7 @@ import {
 } from '../../constants/screenerColumns';
 import { ColumnSettingsModal } from './ColumnSettingsModal';
 import { AddToListModal } from '../watchlist/AddToListModal';
-import type { MarketSummaryResponse, ScreenerColumnId } from '../../types';
+import type { ExchangeId, MarketSummaryResponse, ScreenerColumnId } from '../../types';
 
 type StrategyFilter = 'all' | 'high_positive' | 'negative' | 'neutral';
 type SortDirection = 'asc' | 'desc';
@@ -120,6 +121,22 @@ export const FundingScanner: React.FC = () => {
     } catch (e) {}
   };
 
+  // Exchange Filter state with F5 Persistence
+  const [exchangeFilter, setExchangeFilterState] = useState<ExchangeId>(() => {
+    try {
+      const saved = localStorage.getItem('market_scanner_exchange_filter') as ExchangeId;
+      if (saved && ['all', 'bybit', 'bingx'].includes(saved)) return saved;
+    } catch (e) {}
+    return 'all';
+  });
+
+  const setExchangeFilter = (ex: ExchangeId) => {
+    setExchangeFilterState(ex);
+    try {
+      localStorage.setItem('market_scanner_exchange_filter', ex);
+    } catch (e) {}
+  };
+
   const [selectedWatchlistFilter, setSelectedWatchlistFilterState] = useState<string>(() => {
     try {
       return localStorage.getItem('market_scanner_wl_filter') || 'all';
@@ -158,7 +175,7 @@ export const FundingScanner: React.FC = () => {
     try {
       if (!isBackground) setLoading(true);
       setError(null);
-      const data = await fetchMarketSummary('linear');
+      const data = await fetchMarketSummary('linear', exchangeFilter);
       setSummary(data);
     } catch (err: any) {
       if (!isBackground) setError(err.message || 'Error cargando resumen de funding');
@@ -173,7 +190,7 @@ export const FundingScanner: React.FC = () => {
       loadData(true);
     }, 45000);
     return () => window.clearInterval(interval);
-  }, []);
+  }, [exchangeFilter]);
 
   // Filter items based on category, watchlist, and search
   const filteredBaseItems = useMemo(() => {
@@ -191,6 +208,14 @@ export const FundingScanner: React.FC = () => {
       : null;
 
     return summary.items.filter((item) => {
+      // 0. Exchange Filter
+      if (exchangeFilter !== 'all') {
+        const itemExchange = item.exchange || (item.symbol.includes('-') ? 'bingx' : 'bybit');
+        if (itemExchange !== exchangeFilter) {
+          return false;
+        }
+      }
+
       // 1. Custom Watchlist Filter
       if (targetSymSet && !targetSymSet.has(item.symbol.toUpperCase())) {
         return false;
@@ -215,7 +240,7 @@ export const FundingScanner: React.FC = () => {
 
       return true;
     });
-  }, [summary, categoryFilter, searchQuery, selectedWatchlistFilter, customWatchlists]);
+  }, [summary, exchangeFilter, categoryFilter, searchQuery, selectedWatchlistFilter, customWatchlists]);
 
   // 1. Stable sorting and strategy filtering computed on snapshot
   const sortedItems = useMemo(() => {
@@ -240,6 +265,12 @@ export const FundingScanner: React.FC = () => {
             return sortDirection === 'desc'
               ? -a.symbol.localeCompare(b.symbol)
               : a.symbol.localeCompare(b.symbol);
+
+          case 'exchange': {
+            const exA = a.exchange || (a.symbol.includes('-') ? 'bingx' : 'bybit');
+            const exB = b.exchange || (b.symbol.includes('-') ? 'bingx' : 'bybit');
+            return sortDirection === 'desc' ? -exA.localeCompare(exB) : exA.localeCompare(exB);
+          }
 
           case 'last_price':
             valA = a.last_price ?? 0;
@@ -388,10 +419,25 @@ export const FundingScanner: React.FC = () => {
     return sortedItems.slice(start, end).map((i) => i.symbol);
   }, [sortedItems, scrollIndex]);
 
-  const { isConnected, tickerMap, countdown } = useBybitMultiTickers({
-    symbols: symbolsToSubscribe,
+  const bybitSymbols = useMemo(() => {
+    return symbolsToSubscribe.filter((s) => !s.includes('-'));
+  }, [symbolsToSubscribe]);
+
+  const bingxSymbols = useMemo(() => {
+    return symbolsToSubscribe.filter((s) => s.includes('-'));
+  }, [symbolsToSubscribe]);
+
+  const { isConnected: isBybitConnected, tickerMap: bybitTickerMap, countdown } = useBybitMultiTickers({
+    symbols: bybitSymbols,
     enabled: true,
   });
+
+  const { isConnected: isBingXConnected, tickerMap: bingxTickerMap } = useBingXMultiTickers({
+    symbols: bingxSymbols,
+    enabled: true,
+  });
+
+  const isConnected = isBybitConnected || isBingXConnected;
 
   const handleSort = (col: ScreenerColumnId) => {
     if (sortColumn === col) {
@@ -631,6 +677,34 @@ export const FundingScanner: React.FC = () => {
             </div>
           )}
 
+          {/* Exchange Filter Chips: Todos / Bybit / BingX */}
+          <div className="scanner-filter-group exchange-filter-group">
+            <button
+              className={`chip-btn ${exchangeFilter === 'all' ? 'active' : ''}`}
+              onClick={() => setExchangeFilter('all')}
+              title="Mostrar contratos de todos los exchanges"
+            >
+              <Globe size={13} />
+              <span>Todos</span>
+            </button>
+            <button
+              className={`chip-btn ${exchangeFilter === 'bybit' ? 'active' : ''}`}
+              onClick={() => setExchangeFilter('bybit')}
+              title="Filtrar solo contratos de Bybit"
+            >
+              <span className="inline-block w-2 h-2 rounded-full bg-yellow-400 mr-1 shadow-[0_0_6px_rgba(250,204,21,0.5)]"></span>
+              <span>Bybit</span>
+            </button>
+            <button
+              className={`chip-btn ${exchangeFilter === 'bingx' ? 'active' : ''}`}
+              onClick={() => setExchangeFilter('bingx')}
+              title="Filtrar solo contratos de BingX"
+            >
+              <span className="inline-block w-2 h-2 rounded-full bg-sky-400 mr-1 shadow-[0_0_6px_rgba(56,189,248,0.5)]"></span>
+              <span>BingX</span>
+            </button>
+          </div>
+
           {/* Category Filter Chips */}
           <div className="scanner-filter-group">
             {CATEGORY_FILTERS.map((cat) => (
@@ -771,16 +845,18 @@ export const FundingScanner: React.FC = () => {
                     </div>
                   ) : (
                     sortedItems.map((item, idx) => {
-                      const liveT = tickerMap.get(item.symbol);
-                      const isWsLive = liveT?.fundingRatePct !== undefined;
+                      const isBingX = item.exchange === 'bingx' || item.symbol.includes('-');
+                      const bybitT = isBingX ? undefined : bybitTickerMap.get(item.symbol);
+                      const bingxT = isBingX ? bingxTickerMap.get(item.symbol) : undefined;
+                      const isWsLive = isBingX ? (bingxT?.lastPrice !== undefined) : (bybitT?.fundingRatePct !== undefined);
 
                       // Live Predicted Rate & APR
                       const liveRatePct =
-                        liveT?.fundingRatePct ??
+                        bybitT?.fundingRatePct ??
                         item.live_funding_rate_pct ??
                         item.latest_funding_rate_pct;
                       const liveApr =
-                        liveT?.aprEstimate ??
+                        bybitT?.aprEstimate ??
                         item.live_annualized_apr_pct ??
                         item.annualized_apr_pct;
 
@@ -791,14 +867,14 @@ export const FundingScanner: React.FC = () => {
                         item.settled_annualized_apr_pct ?? item.annualized_apr_pct;
 
                       // Live Price
-                      const livePrice = liveT?.lastPrice ?? item.last_price;
+                      const livePrice = (isBingX ? bingxT?.lastPrice : bybitT?.lastPrice) ?? item.last_price;
 
                       const isBull = liveRatePct > 0;
                       const isNeutral = Math.abs(liveRatePct) < 0.002;
 
                       return (
                         <div
-                          key={item.symbol}
+                          key={`${item.exchange || (isBingX ? 'bingx' : 'bybit')}_${item.symbol}`}
                           className="screener-tr screener-row"
                           style={{ gridTemplateColumns: gridTemplateStyle }}
                           onClick={() => handleOpenChart(item.symbol)}
@@ -832,6 +908,15 @@ export const FundingScanner: React.FC = () => {
 
                                     <div className="sym-title-wrap">
                                       <span className="sym-title">{item.symbol}</span>
+                                      <span
+                                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                                          isBingX
+                                            ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                                            : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
+                                        }`}
+                                      >
+                                        {isBingX ? 'BingX' : 'Bybit'}
+                                      </span>
                                       {item.symbol_type && (
                                         <span
                                           className={`badge-type-label ${item.symbol_type.toLowerCase()}`}
@@ -854,6 +939,24 @@ export const FundingScanner: React.FC = () => {
                                   </div>
                                 );
                               }
+
+                              case 'exchange':
+                                return (
+                                  <div
+                                    key={col.id}
+                                    className="screener-td text-center"
+                                  >
+                                    <span
+                                      className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                                        isBingX
+                                          ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                                          : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
+                                      }`}
+                                    >
+                                      {isBingX ? 'BingX' : 'Bybit'}
+                                    </span>
+                                  </div>
+                                );
 
                               case 'last_price':
                                 return (

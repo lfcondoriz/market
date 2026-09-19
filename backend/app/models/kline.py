@@ -10,6 +10,12 @@ from app.models.base import Base
 class Kline(Base):
     __tablename__ = "klines"
 
+    exchange: Mapped[str] = mapped_column(
+        String(20),
+        primary_key=True,
+        default="bybit",
+    )
+
     category: Mapped[str] = mapped_column(
         String(20),
         primary_key=True,

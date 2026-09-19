@@ -1,7 +1,11 @@
 import json
+import logging
 import time
 import urllib.request
 from datetime import datetime, timezone
+from decimal import Decimal
+from typing import Any
+
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
@@ -10,25 +14,31 @@ from app.models.funding_metric_summary import FundingMetricSummary
 from app.models.funding_rate import FundingRate
 from app.models.instrument import Instrument
 from app.schemas.funding_rate import (
+    ArbitrageLeg,
+    ArbitrageSpreadPoint,
+    FundingArbitrageResponse,
     FundingRateHistoryResponse,
     FundingRatePoint,
     FundingRateSummaryItem,
     MarketSummaryResponse,
 )
 
-_LIVE_TICKERS_CACHE: dict[str, any] = {"timestamp": 0.0, "data": {}}
-_MARKET_SUMMARY_CACHE: dict[str, any] = {"timestamp": 0.0, "data": None}
+logger = logging.getLogger(__name__)
+
+_BYBIT_TICKERS_CACHE: dict[str, Any] = {"timestamp": 0.0, "data": {}}
+_BINGX_TICKERS_CACHE: dict[str, Any] = {"timestamp": 0.0, "data": {}}
+_MARKET_SUMMARY_CACHE: dict[str, Any] = {}  # key: f"{category}_{exchange}"
 
 
 def _get_bybit_live_tickers(category: str = "linear") -> dict[str, dict]:
     """
     Fetch live tickers for all active linear contracts from Bybit API.
-    Cached in memory for 10 seconds to avoid latency and API limits.
+    Cached in memory for 10 seconds.
     """
-    global _LIVE_TICKERS_CACHE
+    global _BYBIT_TICKERS_CACHE
     now = time.time()
-    if now - _LIVE_TICKERS_CACHE["timestamp"] < 10.0 and _LIVE_TICKERS_CACHE["data"]:
-        return _LIVE_TICKERS_CACHE["data"]
+    if now - _BYBIT_TICKERS_CACHE["timestamp"] < 10.0 and _BYBIT_TICKERS_CACHE["data"]:
+        return _BYBIT_TICKERS_CACHE["data"]
 
     try:
         url = f"https://api.bybit.com/v5/market/tickers?category={category}"
@@ -37,26 +47,83 @@ def _get_bybit_live_tickers(category: str = "linear") -> dict[str, dict]:
             payload = json.loads(res.read().decode("utf-8"))
             items = payload.get("result", {}).get("list", [])
             live_dict = {item["symbol"]: item for item in items if "symbol" in item}
-            _LIVE_TICKERS_CACHE = {"timestamp": now, "data": live_dict}
+            _BYBIT_TICKERS_CACHE = {"timestamp": now, "data": live_dict}
             return live_dict
     except Exception as e:
-        print(f"Notice: Using cached/fallback Bybit live tickers ({e})")
+        logger.warning("Notice: Using cached/fallback Bybit live tickers (%s)", e)
 
-    return _LIVE_TICKERS_CACHE.get("data", {})
+    return _BYBIT_TICKERS_CACHE.get("data", {})
+
+
+def _get_bingx_live_tickers() -> dict[str, dict]:
+    """
+    Fetch live tickers and premium index for all perpetual contracts from BingX API.
+    Cached in memory for 10 seconds.
+    """
+    global _BINGX_TICKERS_CACHE
+    now = time.time()
+    if now - _BINGX_TICKERS_CACHE["timestamp"] < 10.0 and _BINGX_TICKERS_CACHE["data"]:
+        return _BINGX_TICKERS_CACHE["data"]
+
+    try:
+        merged: dict[str, dict] = {}
+        # 1. Fetch 24h ticker data
+        url_tickers = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker"
+        req_tickers = urllib.request.Request(url_tickers, headers={"User-Agent": "MarketApp/1.0"})
+        with urllib.request.urlopen(req_tickers, timeout=4.0) as res:
+            p = json.loads(res.read().decode("utf-8"))
+            for item in p.get("data", []):
+                sym = item.get("symbol")
+                if sym:
+                    merged[sym] = {
+                        "lastPrice": item.get("lastPrice"),
+                        "price24hPcnt": item.get("priceChangePercent"),
+                        "turnover24h": item.get("quoteVolume"),
+                        "volume24h": item.get("volume"),
+                    }
+
+        # 2. Fetch live premium index & funding rates
+        url_pi = "https://open-api.bingx.com/openApi/swap/v2/quote/premiumIndex"
+        req_pi = urllib.request.Request(url_pi, headers={"User-Agent": "MarketApp/1.0"})
+        with urllib.request.urlopen(req_pi, timeout=4.0) as res:
+            p = json.loads(res.read().decode("utf-8"))
+            for item in p.get("data", []):
+                sym = item.get("symbol")
+                if sym:
+                    if sym not in merged:
+                        merged[sym] = {}
+                    merged[sym]["fundingRate"] = item.get("lastFundingRate")
+                    merged[sym]["nextFundingTime"] = item.get("nextFundingTime")
+                    merged[sym]["markPrice"] = item.get("markPrice")
+
+        _BINGX_TICKERS_CACHE = {"timestamp": now, "data": merged}
+        return merged
+    except Exception as e:
+        logger.warning("Notice: Using cached/fallback BingX live tickers (%s)", e)
+
+    return _BINGX_TICKERS_CACHE.get("data", {})
 
 
 def get_funding_rate_history(
     category: str,
     symbol: str,
+    exchange: str = "bybit",
     start_time: datetime | None = None,
     end_time: datetime | None = None,
     limit: int = 1000,
     session: Session | None = None,
 ) -> FundingRateHistoryResponse:
+    # Normalize exchange by symbol pattern if needed
+    clean_sym = symbol.strip().upper()
+    active_exchange = exchange.lower()
+    if "-" in clean_sym and active_exchange != "bingx":
+        active_exchange = "bingx"
+
     def _execute(db: Session) -> FundingRateHistoryResponse:
         query = select(FundingRate).where(
+            FundingRate.exchange == active_exchange,
             FundingRate.category == category,
-            FundingRate.symbol == symbol,
+            FundingRate.symbol == clean_sym,
         )
 
         if start_time:
@@ -65,8 +132,19 @@ def get_funding_rate_history(
             query = query.where(FundingRate.funding_rate_timestamp <= end_time)
 
         query = query.order_by(FundingRate.funding_rate_timestamp.desc()).limit(limit)
-
         records = list(db.execute(query).scalars().all())
+
+        # If BingX and no records found in DB yet, dynamically sync on demand
+        if not records and active_exchange == "bingx":
+            try:
+                from app.ingestion.bingx_ingestion import ingest_bingx_funding_history_for_symbol
+                from app.sources.bingx.client import BingXClient
+                logger.info("On-demand funding sync for BingX symbol %s...", clean_sym)
+                ingest_bingx_funding_history_for_symbol(BingXClient(), clean_sym, category=category, limit=limit)
+                records = list(db.execute(query).scalars().all())
+            except Exception as ex:
+                logger.warning("Dynamic BingX sync failed for %s: %s", clean_sym, ex)
+
         records.reverse()
 
         points: list[FundingRatePoint] = []
@@ -83,8 +161,9 @@ def get_funding_rate_history(
             )
 
         return FundingRateHistoryResponse(
+            exchange=active_exchange,
             category=category,
-            symbol=symbol,
+            symbol=clean_sym,
             count=len(points),
             data=points,
         )
@@ -97,26 +176,27 @@ def get_funding_rate_history(
 
 def refresh_funding_metrics_summary(
     category: str = "linear",
+    exchange: str = "bybit",
     session: Session | None = None,
 ) -> int:
     """
     Precompute and store historical funding aggregations and risk metrics into funding_metrics_summary in PostgreSQL.
-    This allows get_market_summary to respond in ~30ms instead of 5+ seconds.
+    Supports both exchange='bybit' and exchange='bingx'.
     """
     upsert_sql = text("""
         WITH max_t AS (
             SELECT MAX(funding_rate_timestamp) as latest_t 
             FROM funding_rates 
-            WHERE category = :cat
+            WHERE category = :cat AND exchange = :ex
         ),
         latest_rates AS (
-            SELECT symbol, category, funding_rate, funding_rate_timestamp
+            SELECT symbol, category, exchange, funding_rate, funding_rate_timestamp
             FROM (
                 SELECT 
-                    symbol, category, funding_rate, funding_rate_timestamp,
-                    ROW_NUMBER() OVER (PARTITION BY category, symbol ORDER BY funding_rate_timestamp DESC) as rn
+                    symbol, category, exchange, funding_rate, funding_rate_timestamp,
+                    ROW_NUMBER() OVER (PARTITION BY exchange, category, symbol ORDER BY funding_rate_timestamp DESC) as rn
                 FROM funding_rates
-                WHERE category = :cat
+                WHERE category = :cat AND exchange = :ex
             ) lr
             WHERE rn = 1
         ),
@@ -124,6 +204,7 @@ def refresh_funding_metrics_summary(
             SELECT 
                 f.symbol,
                 f.category,
+                f.exchange,
                 SUM(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '30 days') THEN f.funding_rate * 100 ELSE 0 END) as sum_30d,
                 AVG(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '30 days') THEN f.funding_rate * 100 ELSE NULL END) as avg_30d,
                 SUM(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '180 days') THEN f.funding_rate * 100 ELSE 0 END) as sum_180d,
@@ -140,11 +221,11 @@ def refresh_funding_metrics_summary(
                 ROUND(EXTRACT(EPOCH FROM (MAX(f.funding_rate_timestamp) - MIN(f.funding_rate_timestamp))) / 86400, 1) as days_span
             FROM funding_rates f
             CROSS JOIN max_t m
-            WHERE f.category = :cat
-            GROUP BY f.symbol, f.category
+            WHERE f.category = :cat AND f.exchange = :ex
+            GROUP BY f.symbol, f.category, f.exchange
         )
         INSERT INTO funding_metrics_summary (
-            category, symbol, settled_funding_rate, settled_funding_rate_timestamp,
+            exchange, category, symbol, settled_funding_rate, settled_funding_rate_timestamp,
             sum_30d_pct, avg_30d_pct, sum_180d_pct, avg_180d_pct,
             sum_1y_pct, avg_1y_pct, sum_total_pct, avg_total_pct,
             funding_stddev, stability_score, history_count,
@@ -152,6 +233,7 @@ def refresh_funding_metrics_summary(
             history_days, updated_at
         )
         SELECT 
+            a.exchange,
             a.category,
             a.symbol,
             lr.funding_rate,
@@ -187,8 +269,8 @@ def refresh_funding_metrics_summary(
             a.days_span,
             NOW()
         FROM aggregations a
-        LEFT JOIN latest_rates lr ON a.category = lr.category AND a.symbol = lr.symbol
-        ON CONFLICT (category, symbol) DO UPDATE SET
+        LEFT JOIN latest_rates lr ON a.exchange = lr.exchange AND a.category = lr.category AND a.symbol = lr.symbol
+        ON CONFLICT (exchange, category, symbol) DO UPDATE SET
             settled_funding_rate = EXCLUDED.settled_funding_rate,
             settled_funding_rate_timestamp = EXCLUDED.settled_funding_rate_timestamp,
             sum_30d_pct = EXCLUDED.sum_30d_pct,
@@ -212,15 +294,16 @@ def refresh_funding_metrics_summary(
     """)
 
     def _run(db: Session) -> int:
-        db.execute(upsert_sql, {"cat": category})
+        db.execute(upsert_sql, {"cat": category, "ex": exchange})
         db.commit()
         cnt = db.execute(
             select(func.count(FundingMetricSummary.symbol)).where(
-                FundingMetricSummary.category == category
+                FundingMetricSummary.category == category,
+                FundingMetricSummary.exchange == exchange,
             )
         ).scalar() or 0
         global _MARKET_SUMMARY_CACHE
-        _MARKET_SUMMARY_CACHE["timestamp"] = 0.0  # Invalidate response cache
+        _MARKET_SUMMARY_CACHE.clear()  # Invalidate summary cache
         return cnt
 
     if session:
@@ -231,35 +314,38 @@ def refresh_funding_metrics_summary(
 
 def get_market_summary(
     category: str = "linear",
+    exchange: str = "all",
     top_limit: int = 10,
     session: Session | None = None,
 ) -> MarketSummaryResponse:
+    target_exchange = (exchange or "all").lower()
+    cache_key = f"{category}_{target_exchange}"
     global _MARKET_SUMMARY_CACHE
     now = time.time()
-    # Return from memory cache if under 3 seconds old
-    if (
-        now - _MARKET_SUMMARY_CACHE["timestamp"] < 3.0
-        and _MARKET_SUMMARY_CACHE["data"] is not None
-    ):
-        return _MARKET_SUMMARY_CACHE["data"]
+
+    cached_entry = _MARKET_SUMMARY_CACHE.get(cache_key)
+    if cached_entry and (now - cached_entry["timestamp"] < 3.0):
+        return cached_entry["data"]
 
     def _execute(db: Session) -> MarketSummaryResponse:
-        # Check if precalculated table has rows; if empty, run initial precalculation
-        has_rows = db.execute(
-            select(func.count(FundingMetricSummary.symbol)).where(
-                FundingMetricSummary.category == category
-            )
-        ).scalar()
+        # 1. Fetch live market tickers
+        bybit_tickers = {}
+        bingx_tickers = {}
+        if target_exchange in ("all", "bybit"):
+            bybit_tickers = _get_bybit_live_tickers(category)
+        if target_exchange in ("all", "bingx"):
+            bingx_tickers = _get_bingx_live_tickers()
 
-        if not has_rows:
-            refresh_funding_metrics_summary(category=category, session=db)
+        # 2. Fast query from precalculated metrics table
+        where_clause = "WHERE m.category = :cat"
+        params: dict[str, Any] = {"cat": category}
+        if target_exchange != "all":
+            where_clause += " AND m.exchange = :ex"
+            params["ex"] = target_exchange
 
-        # 1. Fetch live market tickers from Bybit (cached 10s)
-        live_bybit_map = _get_bybit_live_tickers(category)
-
-        # 2. Fast query from precalculated table
-        fast_query = text("""
+        fast_query = text(f"""
             SELECT 
+                m.exchange,
                 m.symbol,
                 m.category,
                 m.settled_funding_rate,
@@ -283,22 +369,24 @@ def get_market_summary(
                 m.history_days,
                 i.symbol_type
             FROM funding_metrics_summary m
-            LEFT JOIN instruments i ON m.category = i.category AND m.symbol = i.symbol
-            WHERE m.category = :cat
+            LEFT JOIN instruments i ON m.exchange = i.exchange AND m.category = i.category AND m.symbol = i.symbol
+            {where_clause}
         """)
-        rows = db.execute(fast_query, {"cat": category}).all()
+        rows = db.execute(fast_query, params).all()
 
         summary_items: list[FundingRateSummaryItem] = []
         total_live_pct = 0.0
 
         for r in rows:
             sym = r.symbol
+            row_exchange = r.exchange
             settled_val = float(r.settled_funding_rate or 0.0)
             settled_pct = settled_val * 100
             settled_apr = settled_pct * 3 * 365
 
-            # Market Ticker fields from Bybit
-            live_ticker = live_bybit_map.get(sym)
+            # Select appropriate live ticker source
+            live_ticker = bybit_tickers.get(sym) if row_exchange == "bybit" else bingx_tickers.get(sym)
+
             last_price = None
             price_24h_pct = None
             turnover_24h = None
@@ -311,8 +399,13 @@ def get_market_summary(
                 try:
                     if live_ticker.get("lastPrice"):
                         last_price = float(live_ticker["lastPrice"])
-                    if live_ticker.get("price24hPcnt"):
-                        price_24h_pct = round(float(live_ticker["price24hPcnt"]) * 100, 2)
+                    if live_ticker.get("price24hPcnt") is not None:
+                        # In BingX it's already percentage e.g. "5.87", in Bybit it's ratio "0.0587"
+                        raw_chg = float(live_ticker["price24hPcnt"])
+                        if row_exchange == "bybit":
+                            price_24h_pct = round(raw_chg * 100, 2)
+                        else:
+                            price_24h_pct = round(raw_chg, 2)
                     if live_ticker.get("turnover24h"):
                         turnover_24h = round(float(live_ticker["turnover24h"]), 2)
                     if live_ticker.get("volume24h"):
@@ -327,8 +420,8 @@ def get_market_summary(
                 except (ValueError, TypeError):
                     pass
 
-            # Blend with live Bybit ticker rate if available
-            if live_ticker and live_ticker.get("fundingRate"):
+            # Live funding rate
+            if live_ticker and live_ticker.get("fundingRate") is not None:
                 try:
                     live_val = float(live_ticker["fundingRate"])
                     live_pct = live_val * 100
@@ -359,6 +452,7 @@ def get_market_summary(
 
             summary_items.append(
                 FundingRateSummaryItem(
+                    exchange=row_exchange,
                     symbol=sym,
                     category=r.category,
                     symbol_type=r.symbol_type or "crypto",
@@ -401,13 +495,14 @@ def get_market_summary(
                 )
             )
 
-        # Sort summary items
+        # Sort summary items by live funding rate percentage descending
         summary_items.sort(key=lambda x: x.live_funding_rate_pct, reverse=True)
 
         avg_pct = round(total_live_pct / len(summary_items), 6) if summary_items else 0.0
         avg_apr = round(avg_pct * 3 * 365, 2)
 
         resp = MarketSummaryResponse(
+            exchange=target_exchange,
             total_symbols=len(summary_items),
             average_funding_rate_pct=avg_pct,
             average_apr_pct=avg_apr,
@@ -416,11 +511,133 @@ def get_market_summary(
             items=summary_items,
         )
 
-        _MARKET_SUMMARY_CACHE["timestamp"] = time.time()
-        _MARKET_SUMMARY_CACHE["data"] = resp
+        _MARKET_SUMMARY_CACHE[cache_key] = {"timestamp": time.time(), "data": resp}
         return resp
 
     if session:
         return _execute(session)
     with Session(engine) as database:
         return _execute(database)
+
+
+def normalize_base_asset(symbol: str) -> str:
+    """
+    Extract canonical base asset name from either Bybit or BingX symbol format.
+    Examples:
+      'BTCUSDT' -> 'BTC'
+      'BTC-USDT' -> 'BTC'
+      '1000PEPE-USDT' -> '1000PEPE'
+      'ETH' -> 'ETH'
+    """
+    s = symbol.strip().upper()
+    if "-" in s:
+        return s.split("-")[0]
+    if s.endswith("USDT"):
+        return s[:-4]
+    if s.endswith("PERP"):
+        return s[:-4]
+    return s
+
+
+def get_cross_exchange_arbitrage(
+    base_asset: str = "BTC",
+    category: str = "linear",
+    days: int = 90,
+) -> FundingArbitrageResponse:
+    """
+    Calculate real-time and historical funding rate spread between Bybit and BingX for a given base asset.
+    """
+    clean_base = normalize_base_asset(base_asset)
+    bybit_symbol = f"{clean_base}USDT"
+    bingx_symbol = f"{clean_base}-USDT"
+
+    # Fetch histories for both
+    bybit_hist = get_funding_rate_history(category=category, symbol=bybit_symbol, exchange="bybit", limit=1000)
+    bingx_hist = get_funding_rate_history(category=category, symbol=bingx_symbol, exchange="bingx", limit=1000)
+
+    # Get live tickers
+    bybit_tickers = _get_bybit_live_tickers(category)
+    bingx_tickers = _get_bingx_live_tickers()
+
+    bybit_live = bybit_tickers.get(bybit_symbol, {})
+    bingx_live = bingx_tickers.get(bingx_symbol, {})
+
+    # Live rates
+    bybit_rate_pct = float(bybit_live.get("fundingRate") or (bybit_hist.data[-1].funding_rate_percentage if bybit_hist.data else 0.0))
+    if bybit_live.get("fundingRate"):
+        bybit_rate_pct = bybit_rate_pct * 100
+    bybit_apr = bybit_rate_pct * 3 * 365
+
+    bingx_rate_pct = float(bingx_live.get("fundingRate") or (bingx_hist.data[-1].funding_rate_percentage if bingx_hist.data else 0.0))
+    if bingx_live.get("fundingRate"):
+        bingx_rate_pct = bingx_rate_pct * 100
+    bingx_apr = bingx_rate_pct * 3 * 365
+
+    live_spread_pct = round(bybit_rate_pct - bingx_rate_pct, 6)
+    live_spread_apr = round(abs(bybit_apr - bingx_apr), 2)
+
+    # Determine strategy
+    if bybit_apr > bingx_apr:
+        rec_strat = f"Short Bybit ({bybit_symbol}) / Long BingX ({bingx_symbol})"
+    elif bingx_apr > bybit_apr:
+        rec_strat = f"Short BingX ({bingx_symbol}) / Long Bybit ({bybit_symbol})"
+    else:
+        rec_strat = "Neutral (Tasas Idénticas)"
+
+    bybit_leg = ArbitrageLeg(
+        exchange="bybit",
+        symbol=bybit_symbol,
+        last_price=float(bybit_live["lastPrice"]) if bybit_live.get("lastPrice") else None,
+        live_funding_rate_pct=round(bybit_rate_pct, 6),
+        live_annualized_apr_pct=round(bybit_apr, 2),
+    )
+
+    bingx_leg = ArbitrageLeg(
+        exchange="bingx",
+        symbol=bingx_symbol,
+        last_price=float(bingx_live["lastPrice"]) if bingx_live.get("lastPrice") else None,
+        live_funding_rate_pct=round(bingx_rate_pct, 6),
+        live_annualized_apr_pct=round(bingx_apr, 2),
+    )
+
+    # Time alignment for historical spread
+    bybit_map = {p.time: p.funding_rate_percentage for p in bybit_hist.data}
+    bingx_map = {p.time: p.funding_rate_percentage for p in bingx_hist.data}
+
+    # Intersect or union of timestamps
+    all_times = sorted(set(bybit_map.keys()) | set(bingx_map.keys()))
+    # Filter to requested days
+    now_sec = int(time.time())
+    start_sec = now_sec - (days * 86400)
+    filtered_times = [t for t in all_times if t >= start_sec]
+
+    spread_points: list[ArbitrageSpreadPoint] = []
+    for t in filtered_times:
+        b_pct = bybit_map.get(t)
+        bx_pct = bingx_map.get(t)
+
+        diff = (b_pct if b_pct is not None else 0.0) - (bx_pct if bx_pct is not None else 0.0)
+        spread_apr = abs((b_pct or 0.0) - (bx_pct or 0.0)) * 3 * 365
+
+        spread_points.append(
+            ArbitrageSpreadPoint(
+                time=t,
+                timestamp_iso=datetime.fromtimestamp(t, tz=timezone.utc),
+                bybit_rate_pct=round(b_pct, 6) if b_pct is not None else None,
+                bingx_rate_pct=round(bx_pct, 6) if bx_pct is not None else None,
+                spread_pct=round(diff, 6),
+                spread_apr_pct=round(spread_apr, 2),
+            )
+        )
+
+    return FundingArbitrageResponse(
+        base_asset=clean_base,
+        bybit_symbol=bybit_symbol,
+        bingx_symbol=bingx_symbol,
+        bybit_leg=bybit_leg,
+        bingx_leg=bingx_leg,
+        live_spread_pct=live_spread_pct,
+        live_spread_apr_pct=live_spread_apr,
+        recommended_strategy=rec_strat,
+        historical_spread=spread_points,
+    )

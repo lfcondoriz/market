@@ -1,5 +1,7 @@
 export type BybitCategory = 'linear' | 'spot' | 'inverse';
 
+export type ExchangeId = 'all' | 'bybit' | 'bingx';
+
 export type Timeframe = '1' | '3' | '5' | '15' | '30' | '60' | '120' | '240' | 'D' | 'W' | 'M';
 
 export interface InstrumentItem {
@@ -9,6 +11,7 @@ export interface InstrumentItem {
   status: string;
   base_coin: string;
   quote_coin: string;
+  exchange?: 'bybit' | 'bingx' | string;
   symbol_type?: string;
   display_name?: string;
   min_price?: string;
@@ -42,9 +45,11 @@ export interface FundingRatePoint {
   value: number;
   funding_rate?: number;
   funding_rate_percentage: number;
+  exchange?: string;
 }
 
 export interface FundingRateHistoryResponse {
+  exchange?: string;
   category: string;
   symbol: string;
   count: number;
@@ -52,6 +57,7 @@ export interface FundingRateHistoryResponse {
 }
 
 export interface FundingRateSummaryItem {
+  exchange?: 'bybit' | 'bingx' | string;
   symbol: string;
   category: string;
   symbol_type?: string;
@@ -105,6 +111,7 @@ export interface FundingRateSummaryItem {
 }
 
 export interface MarketSummaryResponse {
+  exchange?: string;
   total_symbols: number;
   average_funding_rate_pct?: number;
   average_apr_pct?: number;
@@ -117,6 +124,7 @@ export interface CompareItemState {
   symbol: string;
   color: string;
   visible: boolean;
+  exchange?: 'bybit' | 'bingx' | string;
 }
 
 export interface CompareSeriesItem {
@@ -127,12 +135,47 @@ export interface CompareSeriesItem {
   loading: boolean;
   latestPct?: number;
   latestApr?: number;
+  exchange?: 'bybit' | 'bingx' | string;
+}
+
+export interface ArbitrageLeg {
+  exchange: string;
+  symbol: string;
+  last_price?: number | null;
+  live_funding_rate_pct: number;
+  live_annualized_apr_pct: number;
+  settled_funding_rate_pct?: number | null;
+  settled_annualized_apr_pct?: number | null;
+  avg_30d_pct?: number | null;
+  next_funding_time?: string | null;
+}
+
+export interface ArbitrageSpreadPoint {
+  time: number;
+  timestamp_iso: string;
+  bybit_rate_pct?: number | null;
+  bingx_rate_pct?: number | null;
+  spread_pct: number;
+  spread_apr_pct: number;
+}
+
+export interface FundingArbitrageResponse {
+  base_asset: string;
+  bybit_symbol: string;
+  bingx_symbol: string;
+  bybit_leg: ArbitrageLeg;
+  bingx_leg: ArbitrageLeg;
+  live_spread_pct: number;
+  live_spread_apr_pct: number;
+  recommended_strategy: string;
+  historical_spread: ArbitrageSpreadPoint[];
 }
 
 export type ActiveTabMode = 'chart' | 'compare' | 'scanner' | 'dividends';
 
 export type ScreenerColumnId =
   | 'symbol'
+  | 'exchange'
   | 'last_price'
   | 'price_24h_pct'
   | 'live_rate'

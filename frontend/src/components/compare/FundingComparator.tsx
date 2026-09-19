@@ -32,6 +32,7 @@ import {
 import { useMarket } from '../../context/MarketContext';
 import { useMultiFundingRates } from '../../hooks/useMultiFundingRates';
 import { useBybitMultiTickers } from '../../hooks/useBybitMultiTickers';
+import { useBingXMultiTickers } from '../../hooks/useBingXMultiTickers';
 import {
   formatFundingPct,
   formatAprPct,
@@ -87,16 +88,68 @@ export const FundingComparator: React.FC = () => {
   // Historical data for compared symbols
   const { seriesList, loading } = useMultiFundingRates(compareItems, 'linear');
 
-  // Real-Time Multi-Asset Bybit WebSocket
+  // Real-Time Multi-Asset WebSockets (Bybit + BingX)
   const activeSymbolsList = useMemo(
     () => compareItems.filter((i) => i.visible).map((i) => i.symbol),
     [compareItems]
   );
 
-  const { isConnected, tickerMap, countdown, spreadInfo } = useBybitMultiTickers({
-    symbols: activeSymbolsList,
+  const bybitSymbols = useMemo(
+    () => activeSymbolsList.filter((s) => !s.includes('-')),
+    [activeSymbolsList]
+  );
+  const bingxSymbols = useMemo(
+    () => activeSymbolsList.filter((s) => s.includes('-')),
+    [activeSymbolsList]
+  );
+
+  const { isConnected: isBybitConnected, tickerMap: bybitTickerMap, countdown, spreadInfo } = useBybitMultiTickers({
+    symbols: bybitSymbols,
     enabled: true,
   });
+
+  const { isConnected: isBingXConnected, tickerMap: bingxTickerMap } = useBingXMultiTickers({
+    symbols: bingxSymbols,
+    enabled: true,
+  });
+
+  const isConnected = isBybitConnected || isBingXConnected;
+
+  // Detect Cross-Exchange Arbitrage Pair
+  const arbitragePair = useMemo(() => {
+    const visibleSeries = seriesList.filter((s) => s.visible && s.data.length > 0);
+    for (const s1 of visibleSeries) {
+      const isBingX1 = s1.symbol.includes('-');
+      const base1 = s1.symbol.replace('-USDT', '').replace('USDT', '').toUpperCase();
+      for (const s2 of visibleSeries) {
+        const isBingX2 = s2.symbol.includes('-');
+        const base2 = s2.symbol.replace('-USDT', '').replace('USDT', '').toUpperCase();
+        if (base1 === base2 && isBingX1 !== isBingX2) {
+          const bybitItem = isBingX1 ? s2 : s1;
+          const bingxItem = isBingX1 ? s1 : s2;
+
+          const bybitApr = (bybitTickerMap.get(bybitItem.symbol)?.fundingRatePct ?? bybitItem.latestPct ?? 0) * 3 * 365;
+          const bingxApr = (bingxItem.latestPct ?? 0) * 3 * 365;
+
+          const spreadApr = Math.abs(bybitApr - bingxApr);
+          const higherExchange = bybitApr > bingxApr ? 'Bybit' : 'BingX';
+          const lowerExchange = bybitApr > bingxApr ? 'BingX' : 'Bybit';
+
+          return {
+            base: base1,
+            bybitSymbol: bybitItem.symbol,
+            bingxSymbol: bingxItem.symbol,
+            bybitApr,
+            bingxApr,
+            spreadApr,
+            higherExchange,
+            lowerExchange,
+          };
+        }
+      }
+    }
+    return null;
+  }, [seriesList, bybitTickerMap, bingxTickerMap]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -305,9 +358,9 @@ export const FundingComparator: React.FC = () => {
 
   // Update live funding points on each curve in real time when WebSocket ticks arrive
   useEffect(() => {
-    if (!tickerMap || tickerMap.size === 0) return;
+    if (!bybitTickerMap || bybitTickerMap.size === 0) return;
 
-    for (const [sym, ticker] of tickerMap.entries()) {
+    for (const [sym, ticker] of bybitTickerMap.entries()) {
       if (ticker.fundingRatePct === undefined) continue;
 
       const series = lineSeriesMapRef.current.get(sym);
@@ -337,7 +390,7 @@ export const FundingComparator: React.FC = () => {
         // Safe catch
       }
     }
-  }, [tickerMap, seriesList, scaleMode]);
+  }, [bybitTickerMap, seriesList, scaleMode]);
 
   // Apply Time Range Preset (#4)
   const applyTimeRange = useCallback(
@@ -517,6 +570,32 @@ export const FundingComparator: React.FC = () => {
 
             <div className="topbar-divider" />
 
+            {/* Cross-Exchange Arbitrage Presets */}
+            <div className="preset-group">
+              <span className="preset-label">Arbitraje Bybit vs BingX:</span>
+              <button
+                className="chip-btn chip-btn-accent text-sky-400 border-sky-500/40 hover:bg-sky-500/10"
+                onClick={() => applySymbolsPreset(['BTCUSDT', 'BTC-USDT'])}
+                title="Comparar BTC Bybit vs BingX"
+              >
+                ⚡ BTC Arbitraje
+              </button>
+              <button
+                className="chip-btn chip-btn-accent text-sky-400 border-sky-500/40 hover:bg-sky-500/10"
+                onClick={() => applySymbolsPreset(['ETHUSDT', 'ETH-USDT'])}
+                title="Comparar ETH Bybit vs BingX"
+              >
+                ⚡ ETH Arbitraje
+              </button>
+              <button
+                className="chip-btn chip-btn-accent text-sky-400 border-sky-500/40 hover:bg-sky-500/10"
+                onClick={() => applySymbolsPreset(['SOLUSDT', 'SOL-USDT'])}
+                title="Comparar SOL Bybit vs BingX"
+              >
+                ⚡ SOL Arbitraje
+              </button>
+            </div>
+
             {/* Category Presets */}
             <div className="preset-group">
               <span className="preset-label">Presets:</span>
@@ -613,26 +692,38 @@ export const FundingComparator: React.FC = () => {
                     {availableInstruments.length === 0 ? (
                       <div className="picker-empty">No se encontraron activos</div>
                     ) : (
-                      availableInstruments.map((inst) => (
-                        <div
-                          key={inst.symbol}
-                          className="picker-item"
-                          onClick={() => {
-                            addCompareSymbol(inst.symbol);
-                            setIsPickerOpen(false);
-                            setSearchPicker('');
-                          }}
-                        >
-                          <span className="picker-item-sym">{inst.symbol}</span>
-                          <span
-                            className={`badge-type-label ${
-                              inst.symbol_type ? inst.symbol_type.toLowerCase() : ''
-                            }`}
+                      availableInstruments.map((inst) => {
+                        const isBx = inst.exchange === 'bingx' || inst.symbol.includes('-');
+                        return (
+                          <div
+                            key={`${inst.exchange || 'x'}_${inst.symbol}`}
+                            className="picker-item"
+                            onClick={() => {
+                              addCompareSymbol(inst.symbol);
+                              setIsPickerOpen(false);
+                              setSearchPicker('');
+                            }}
                           >
-                            {inst.symbol_type || 'Crypto'}
-                          </span>
-                        </div>
-                      ))
+                            <span className="picker-item-sym">{inst.symbol}</span>
+                            <span
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+                                isBx
+                                  ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                                  : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
+                              }`}
+                            >
+                              {isBx ? 'BingX' : 'Bybit'}
+                            </span>
+                            <span
+                              className={`badge-type-label ${
+                                inst.symbol_type ? inst.symbol_type.toLowerCase() : ''
+                              }`}
+                            >
+                              {inst.symbol_type || 'Crypto'}
+                            </span>
+                          </div>
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -652,17 +743,50 @@ export const FundingComparator: React.FC = () => {
           </div>
         </div>
 
+        {/* Delta-Neutral Arbitrage Banner */}
+        {arbitragePair && (
+          <div className="mx-4 mb-3 p-3 bg-gradient-to-r from-blue-950/40 via-purple-950/30 to-amber-950/40 border border-sky-500/30 rounded-lg flex flex-wrap items-center justify-between gap-3 text-xs shadow-lg">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30">
+                <Zap size={18} />
+              </div>
+              <div>
+                <div className="font-bold text-white text-sm flex items-center gap-2">
+                  <span>Arbitraje Bybit vs BingX: <span className="text-sky-300">{arbitragePair.base}</span></span>
+                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                    Spread APR: +{arbitragePair.spreadApr.toFixed(2)}%
+                  </span>
+                </div>
+                <div className="text-gray-400 text-[11px] mt-0.5">
+                  Estrategia Delta-Neutral: <strong className="text-emerald-400">Short en {arbitragePair.higherExchange}</strong> (tasa alta) + <strong className="text-sky-400">Long en {arbitragePair.lowerExchange}</strong> (tasa baja).
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 font-mono text-[11px]">
+              <div className="px-2.5 py-1 rounded bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
+                <span>Bybit ({arbitragePair.bybitSymbol}): <strong>{arbitragePair.bybitApr.toFixed(2)}% APR</strong></span>
+              </div>
+              <div className="px-2.5 py-1 rounded bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                <span>BingX ({arbitragePair.bingxSymbol}): <strong>{arbitragePair.bingxApr.toFixed(2)}% APR</strong></span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Multi-Asset Legend Chips with Live Ticker Values */}
         <div className="compare-legend-chips">
           {seriesList.map((item) => {
             const isHovered = hoveredLegendSymbol === item.symbol;
             const isFocused = focusedSymbol === item.symbol;
             const isSolo = soloSymbol === item.symbol;
+            const isBingX = item.symbol.includes('-');
 
             // Live WebSocket Ticker
-            const liveT = tickerMap.get(item.symbol);
-            const liveRatePct = liveT?.fundingRatePct ?? item.latestPct ?? 0;
-            const liveApr = liveT?.aprEstimate ?? item.latestApr ?? 0;
+            const bybitT = isBingX ? undefined : bybitTickerMap.get(item.symbol);
+            const liveRatePct = bybitT?.fundingRatePct ?? item.latestPct ?? 0;
+            const liveApr = bybitT?.aprEstimate ?? item.latestApr ?? 0;
 
             // Use synchronized hover value if mouse is over chart (#2)
             const hasHover = hoverTimestamp !== null && hoverValues.has(item.symbol);
@@ -721,6 +845,15 @@ export const FundingComparator: React.FC = () => {
                       style={{ color: item.visible ? 'var(--text-bright)' : 'var(--text-muted)' }}
                     >
                       {item.symbol}
+                    </span>
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider ml-1.5 ${
+                        isBingX
+                          ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                          : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
+                      }`}
+                    >
+                      {isBingX ? 'BingX' : 'Bybit'}
                     </span>
                     {isFocused && (
                       <span className="focused-indicator-dot" style={{ backgroundColor: item.color }} />

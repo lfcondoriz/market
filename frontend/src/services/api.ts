@@ -14,7 +14,8 @@ export async function fetchInstruments(
   category: BybitCategory = 'linear',
   search?: string,
   symbolType?: string,
-  limit: number = 2000
+  limit: number = 4000,
+  exchange?: string
 ): Promise<InstrumentItem[]> {
   const params = new URLSearchParams({
     category,
@@ -22,6 +23,7 @@ export async function fetchInstruments(
   });
   if (search) params.append('search', search);
   if (symbolType && symbolType !== 'all') params.append('symbol_type', symbolType);
+  if (exchange && exchange !== 'all') params.append('exchange', exchange);
 
   const res = await fetch(`${API_BASE_URL}/instruments?${params.toString()}`);
   if (!res.ok) {
@@ -66,14 +68,18 @@ export async function fetchKlines(
 export async function fetchFundingRateHistory(
   symbol: string,
   category: BybitCategory = 'linear',
-  limit: number = 1000
+  limit: number = 1000,
+  exchange: string = 'bybit'
 ): Promise<FundingRateHistoryResponse> {
+  const cleanSym = symbol.trim().toUpperCase();
+  const effectiveExchange = cleanSym.includes('-') ? 'bingx' : exchange;
   const params = new URLSearchParams({
     category,
     limit: limit.toString(),
+    exchange: effectiveExchange,
   });
 
-  const res = await fetch(`${API_BASE_URL}/funding-rates/${symbol}?${params.toString()}`);
+  const res = await fetch(`${API_BASE_URL}/funding-rates/${cleanSym}?${params.toString()}`);
   if (!res.ok) {
     throw new Error(`Error fetching funding rates: ${res.statusText}`);
   }
@@ -81,12 +87,30 @@ export async function fetchFundingRateHistory(
 }
 
 export async function fetchMarketSummary(
-  category: BybitCategory = 'linear'
+  category: BybitCategory = 'linear',
+  exchange: string = 'all'
 ): Promise<MarketSummaryResponse> {
-  const params = new URLSearchParams({ category });
+  const params = new URLSearchParams({ category, exchange });
   const res = await fetch(`${API_BASE_URL}/funding-rates/summary?${params.toString()}`);
   if (!res.ok) {
     throw new Error(`Error fetching market summary: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
+export async function fetchFundingArbitrage(
+  symbol: string = 'BTC',
+  category: BybitCategory = 'linear',
+  days: number = 90
+): Promise<any> {
+  const params = new URLSearchParams({
+    symbol,
+    category,
+    days: days.toString(),
+  });
+  const res = await fetch(`${API_BASE_URL}/funding-rates/arbitrage/spread?${params.toString()}`);
+  if (!res.ok) {
+    throw new Error(`Error fetching funding arbitrage spread: ${res.statusText}`);
   }
   return await res.json();
 }

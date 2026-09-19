@@ -35,6 +35,16 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     minWidth: 160,
   },
   {
+    id: 'exchange',
+    label: 'EXCHANGE',
+    shortLabel: 'EXCH',
+    tooltip: 'Exchange del contrato perpetuo (Bybit o BingX)',
+    group: 'price',
+    defaultVisible: true,
+    align: 'center',
+    minWidth: 90,
+  },
+  {
     id: 'last_price',
     label: 'PRECIO',
     shortLabel: 'PRECIO',

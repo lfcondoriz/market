@@ -38,8 +38,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser_instruments.add_argument(
         "--category",
-        required=True,
-        help="Bybit category to process.",
+        default="linear",
+        help="Category to process (default: linear).",
+    )
+    parser_instruments.add_argument(
+        "--exchange",
+        choices=["bybit", "bingx"],
+        default="bybit",
+        help="Exchange to ingest instruments from (bybit or bingx).",
     )
 
     # ------------------------------------------------------------------
@@ -51,8 +57,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser_funding.add_argument(
         "--category",
-        required=True,
-        help="Bybit category to process.",
+        default="linear",
+        help="Category to process (default: linear).",
+    )
+    parser_funding.add_argument(
+        "--exchange",
+        choices=["bybit", "bingx"],
+        default="bybit",
+        help="Exchange to ingest funding rates from (bybit or bingx).",
     )
 
     funding_target_group = parser_funding.add_mutually_exclusive_group(required=True)
@@ -68,6 +80,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--all",
         action="store_true",
         help="Ingest funding rates for all eligible symbols.",
+    )
+    funding_target_group.add_argument(
+        "--top",
+        action="store_true",
+        help="Ingest funding rates for top high-liquidity symbols.",
     )
 
     parser_funding.add_argument(
@@ -215,10 +232,29 @@ def ensure_instruments(category: str) -> None:
         )
 
 
+def run_instruments(args: argparse.Namespace) -> None:
+    exchange = getattr(args, "exchange", "bybit")
+    if exchange == "bingx":
+        from app.ingestion.bingx_ingestion import ingest_bingx_instruments
+        ingest_bingx_instruments(category=args.category)
+    else:
+        ingest_instruments(category=args.category)
+
+
 def run_funding(args: argparse.Namespace) -> None:
     """
     Run funding ingestion after ensuring its prerequisites.
     """
+    exchange = getattr(args, "exchange", "bybit")
+    if exchange == "bingx":
+        from app.ingestion.bingx_ingestion import ingest_bingx_funding
+        ingest_bingx_funding(
+            symbols=args.symbol,
+            category=args.category,
+            sync_all=args.all,
+        )
+        return
+
     ensure_instruments(category=args.category)
 
     if args.symbol:
@@ -316,7 +352,7 @@ def main(argv: list[str] | None = None) -> None:
     ensure_tables_exist()
 
     if args.command == "instruments":
-        ingest_instruments(category=args.category)
+        run_instruments(args)
         return
 
     if args.command == "funding":

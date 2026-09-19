@@ -15,7 +15,7 @@ def upsert_klines(
 ) -> int:
     return generic_upsert(
         model_class=Kline,
-        index_elements=["category", "symbol", "interval", "open_time"],
+        index_elements=["exchange", "category", "symbol", "interval", "open_time"],
         values=values,
         session=session,
     )
@@ -25,6 +25,7 @@ def get_kline_time_bounds(
     category: str,
     symbol: str,
     interval: str,
+    exchange: str = "bybit",
     session: Session | None = None,
 ) -> tuple[int | None, int | None]:
     """
@@ -34,6 +35,7 @@ def get_kline_time_bounds(
         func.min(Kline.open_time),
         func.max(Kline.open_time),
     ).where(
+        Kline.exchange == exchange,
         Kline.category == category,
         Kline.symbol == symbol,
         Kline.interval == interval,
@@ -56,6 +58,7 @@ def get_klines_by_range(
     category: str,
     symbol: str,
     interval: str,
+    exchange: str = "bybit",
     start_time: datetime | None = None,
     end_time: datetime | None = None,
     limit: int | None = None,
@@ -66,6 +69,7 @@ def get_klines_by_range(
     Fetch candles for a symbol and interval within an optional datetime range.
     """
     query = select(Kline).where(
+        Kline.exchange == exchange,
         Kline.category == category,
         Kline.symbol == symbol,
         Kline.interval == interval,

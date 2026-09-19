@@ -6,6 +6,7 @@ from app.transformations.utils import to_datetime, to_decimal
 def transform_funding_rate_record(
     data: dict[str, Any],
     category: str,
+    exchange: str = "bybit",
 ) -> dict[str, Any]:
     symbol = data.get("symbol")
     funding_rate = to_decimal(data.get("fundingRate"))
@@ -21,6 +22,7 @@ def transform_funding_rate_record(
         raise ValueError(f"Missing fundingRateTimestamp for symbol={symbol}")
 
     return {
+        "exchange": exchange,
         "category": category,
         "symbol": symbol,
         "funding_rate": funding_rate,
@@ -33,8 +35,9 @@ def transform_funding_rate_record(
 def transform_funding_rate_list(
     records: list[dict[str, Any]],
     category: str,
+    exchange: str = "bybit",
 ) -> list[dict[str, Any]]:
     return [
-        transform_funding_rate_record(record, category)
+        transform_funding_rate_record(record, category, exchange=exchange)
         for record in records
     ]

@@ -6,12 +6,14 @@ from app.transformations.utils import to_datetime, to_decimal
 def transform_instrument_record(
     data: dict[str, Any],
     category: str,
+    exchange: str = "bybit",
 ) -> dict[str, Any]:
     leverage = data.get("leverageFilter") or {}
     price = data.get("priceFilter") or {}
     lot = data.get("lotSizeFilter") or {}
 
     return {
+        "exchange": exchange,
         "category": category,
         "symbol": data["symbol"],
         "contract_type": data["contractType"],
@@ -60,8 +62,9 @@ def transform_instrument_record(
 def transform_instrument_list(
     records: list[dict[str, Any]],
     category: str,
+    exchange: str = "bybit",
 ) -> list[dict[str, Any]]:
     return [
-        transform_instrument_record(record, category)
+        transform_instrument_record(record, category, exchange=exchange)
         for record in records
     ]

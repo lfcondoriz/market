@@ -12,7 +12,7 @@ def upsert_funding_rates(
 ) -> int:
     return generic_upsert(
         model_class=FundingRate,
-        index_elements=["category", "symbol", "funding_rate_timestamp"],
+        index_elements=["exchange", "category", "symbol", "funding_rate_timestamp"],
         values=values,
         session=session,
     )

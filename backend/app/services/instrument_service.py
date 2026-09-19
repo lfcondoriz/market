@@ -11,6 +11,7 @@ from app.schemas.instrument import InstrumentResponse, PaginatedResponse
 
 def get_paginated_instruments(
     category: str = "linear",
+    exchange: str | None = None,
     symbol_type: str | None = None,
     search: str | None = None,
     page: int = 1,
@@ -19,6 +20,9 @@ def get_paginated_instruments(
 ) -> PaginatedResponse[InstrumentResponse]:
     def _execute(db: Session) -> PaginatedResponse[InstrumentResponse]:
         query = select(Instrument).where(Instrument.category == category)
+
+        if exchange and exchange != "all":
+            query = query.where(Instrument.exchange == exchange.lower())
 
         if symbol_type:
             query = query.where(Instrument.symbol_type == symbol_type)
@@ -58,6 +62,7 @@ def get_paginated_instruments(
 def get_instrument_by_symbol(
     category: str,
     symbol: str,
+    exchange: str | None = None,
     session: Session | None = None,
 ) -> InstrumentResponse | None:
     def _execute(db: Session) -> InstrumentResponse | None:
@@ -65,6 +70,9 @@ def get_instrument_by_symbol(
             Instrument.category == category,
             Instrument.symbol == symbol,
         )
+        if exchange and exchange != "all":
+            query = query.where(Instrument.exchange == exchange.lower())
+
         item = db.execute(query).scalar_one_or_none()
         return InstrumentResponse.model_validate(item) if item else None
 

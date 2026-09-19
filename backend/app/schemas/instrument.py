@@ -8,6 +8,7 @@ T = TypeVar("T")
 
 
 class InstrumentResponse(BaseModel):
+    exchange: str = "bybit"
     category: str
     symbol: str
     contract_type: str
