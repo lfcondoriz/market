@@ -68,7 +68,13 @@ export const FundingComparator: React.FC = () => {
     clearCompare,
     filterInstruments,
     customWatchlists,
+    instruments,
   } = useMarket();
+
+  const instrumentMap = useMemo(
+    () => new Map(instruments.map((i) => [i.symbol.toUpperCase(), i])),
+    [instruments]
+  );
 
   // Display & UI state
   const [scaleMode, setScaleMode] = useState<ScaleMode>('nominal');
@@ -694,6 +700,15 @@ export const FundingComparator: React.FC = () => {
                     ) : (
                       availableInstruments.map((inst) => {
                         const isBx = inst.exchange === 'bingx' || inst.symbol.includes('-');
+                        const hasCleanDisplayName = Boolean(
+                          inst.display_name &&
+                            (inst.symbol.startsWith('NCSK') ||
+                              inst.symbol.startsWith('NC') ||
+                              inst.display_name !== inst.symbol)
+                        );
+                        const primarySym = hasCleanDisplayName ? inst.display_name : inst.symbol;
+                        const secondarySym = hasCleanDisplayName ? inst.symbol : null;
+
                         return (
                           <div
                             key={`${inst.exchange || 'x'}_${inst.symbol}`}
@@ -704,7 +719,12 @@ export const FundingComparator: React.FC = () => {
                               setSearchPicker('');
                             }}
                           >
-                            <span className="picker-item-sym">{inst.symbol}</span>
+                            <div className="flex flex-col min-w-0">
+                              <span className="picker-item-sym">{primarySym}</span>
+                              {secondarySym && (
+                                <span className="text-[10px] text-muted">{secondarySym}</span>
+                              )}
+                            </div>
                             <span
                               className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
                                 isBx
@@ -714,13 +734,15 @@ export const FundingComparator: React.FC = () => {
                             >
                               {isBx ? 'BingX' : 'Bybit'}
                             </span>
-                            <span
-                              className={`badge-type-label ${
-                                inst.symbol_type ? inst.symbol_type.toLowerCase() : ''
-                              }`}
-                            >
-                              {inst.symbol_type || 'Crypto'}
-                            </span>
+                            {inst.symbol_type && (
+                              <span
+                                className={`badge-type-label ${
+                                  inst.symbol_type ? inst.symbol_type.toLowerCase() : ''
+                                }`}
+                              >
+                                {inst.symbol_type || 'Crypto'}
+                              </span>
+                            )}
                           </div>
                         );
                       })
@@ -840,24 +862,48 @@ export const FundingComparator: React.FC = () => {
                         <EyeOff size={13} color="var(--text-muted)" />
                       )}
                     </button>
-                    <span
-                      className="legend-sym-name"
-                      style={{ color: item.visible ? 'var(--text-bright)' : 'var(--text-muted)' }}
-                    >
-                      {item.symbol}
-                    </span>
-                    <span
-                      className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider ml-1.5 ${
-                        isBingX
-                          ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
-                          : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
-                      }`}
-                    >
-                      {isBingX ? 'BingX' : 'Bybit'}
-                    </span>
-                    {isFocused && (
-                      <span className="focused-indicator-dot" style={{ backgroundColor: item.color }} />
-                    )}
+                    {(() => {
+                      const inst = instrumentMap.get(item.symbol.toUpperCase());
+                      const hasCleanDisplayName = Boolean(
+                        inst?.display_name &&
+                          (item.symbol.startsWith('NCSK') ||
+                            item.symbol.startsWith('NC') ||
+                            inst.display_name !== item.symbol)
+                      );
+                      const primarySym = (hasCleanDisplayName && inst?.display_name) ? inst.display_name : item.symbol;
+                      const secondarySym = hasCleanDisplayName ? item.symbol : null;
+
+                      return (
+                        <div className="flex flex-col min-w-0">
+                          <div className="flex items-center min-w-0">
+                            <span
+                              className="legend-sym-name"
+                              style={{ color: item.visible ? 'var(--text-bright)' : 'var(--text-muted)' }}
+                              title={primarySym}
+                            >
+                              {primarySym}
+                            </span>
+                            <span
+                              className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider ml-1.5 ${
+                                isBingX
+                                  ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                                  : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
+                              }`}
+                            >
+                              {isBingX ? 'BingX' : 'Bybit'}
+                            </span>
+                            {isFocused && (
+                              <span className="focused-indicator-dot" style={{ backgroundColor: item.color }} />
+                            )}
+                          </div>
+                          {secondarySym && (
+                            <span className="text-[10px] text-muted truncate" title={secondarySym}>
+                              {secondarySym}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div className="legend-sym-actions">

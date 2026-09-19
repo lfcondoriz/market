@@ -89,6 +89,16 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
     prevPriceRef.current = lastPrice;
   }, [lastPrice]);
 
+  const isBingX = item.exchange?.toLowerCase() === 'bingx' || item.symbol.includes('-');
+  const hasCleanDisplayName = Boolean(
+    item.display_name && (item.symbol.startsWith('NCSK') || item.symbol.startsWith('NC') || item.display_name !== item.symbol)
+  );
+
+  const primarySymbol = hasCleanDisplayName ? (item.display_name as string) : item.symbol;
+  const secondarySymbol = hasCleanDisplayName
+    ? item.symbol
+    : (item.display_name && item.display_name !== item.symbol ? item.display_name : item.base_coin);
+
   return (
     <div
       ref={rowRef}
@@ -115,8 +125,29 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
       </button>
 
       <div className="col-symbol">
-        <span className="sym-name">{item.symbol}</span>
-        <span className="sym-type">{item.display_name || item.base_coin}</span>
+        <div className="sym-title-row">
+          <span className="sym-name" title={primarySymbol}>
+            {primarySymbol}
+          </span>
+          <span
+            className={`exchange-badge ${isBingX ? 'bingx' : 'bybit'}`}
+            title={`Exchange: ${isBingX ? 'BingX' : 'Bybit'}`}
+          >
+            {isBingX ? 'BingX' : 'Bybit'}
+          </span>
+        </div>
+        <div className="sym-sub-row">
+          <span className="sym-type" title={secondarySymbol}>
+            {secondarySymbol}
+          </span>
+          {item.symbol_type &&
+            item.symbol_type.toLowerCase() !== 'crypto' &&
+            item.symbol_type.toLowerCase() !== 'uncategorized' && (
+              <span className={`badge-type-label ${item.symbol_type.toLowerCase()}`}>
+                {item.symbol_type}
+              </span>
+            )}
+        </div>
       </div>
 
       <div className="col-price">
@@ -128,9 +159,7 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
             {changePct > 0 ? '+' : ''}{changePct.toFixed(2)}%
           </span>
         ) : (
-          <span className={`badge-type-label ${item.symbol_type ? item.symbol_type.toLowerCase() : ''}`}>
-            {item.symbol_type || 'Crypto'}
-          </span>
+          <span className="live-change text-muted">-</span>
         )}
       </div>
 

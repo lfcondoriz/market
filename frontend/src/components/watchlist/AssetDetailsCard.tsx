@@ -33,14 +33,35 @@ export const AssetDetailsCard: React.FC<AssetDetailsCardProps> = ({
 
   const changePct = typeof rawChangePct === 'number' && !isNaN(rawChangePct) ? rawChangePct : undefined;
 
+  const isBingX = instrument?.exchange?.toLowerCase() === 'bingx' || currentSymbol.includes('-');
+  const hasCleanDisplayName = Boolean(
+    instrument?.display_name && (instrument.symbol.startsWith('NCSK') || instrument.symbol.startsWith('NC') || instrument.display_name !== instrument.symbol)
+  );
+  const primaryName = hasCleanDisplayName ? (instrument?.display_name as string) : currentSymbol;
+  const secondaryName = hasCleanDisplayName ? currentSymbol : null;
+
   return (
     <div className="asset-details-card">
       <div className="card-header-row">
         <div className="card-header-left">
-          <span className="card-symbol">{currentSymbol}</span>
-          <span className="card-status-badge">
-            {instrument?.status || 'TRADING'}
-          </span>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="card-symbol">{primaryName}</span>
+            <span
+              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                isBingX
+                  ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                  : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
+              }`}
+            >
+              {isBingX ? 'BingX' : 'Bybit'}
+            </span>
+            <span className="card-status-badge">
+              {instrument?.status || 'TRADING'}
+            </span>
+          </div>
+          {secondaryName && (
+            <span className="text-[11px] text-muted">{secondaryName}</span>
+          )}
         </div>
         {lastPrice !== undefined && (
           <div className="card-header-price-block">
@@ -55,6 +76,12 @@ export const AssetDetailsCard: React.FC<AssetDetailsCardProps> = ({
       </div>
 
       <div className="card-metrics-grid">
+        <div className="metric-item">
+          <span className="metric-label">Exchange</span>
+          <span className="metric-value font-semibold text-bright">
+            {isBingX ? 'BingX' : 'Bybit'}
+          </span>
+        </div>
         <div className="metric-item">
           <span className="metric-label">Tipo</span>
           <span className="metric-value">{instrument?.symbol_type || 'Crypto'}</span>

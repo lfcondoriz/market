@@ -88,37 +88,60 @@ export const SearchModal: React.FC = () => {
               No se encontraron instrumentos para "{query}"
             </div>
           ) : (
-            filtered.map((inst, index) => (
-              <div
-                key={inst.symbol}
-                className={`search-result-item ${index === selectedIndex ? 'selected' : ''}`}
-                onClick={() => {
-                  setActiveSymbol(inst.symbol);
-                  closeSearch();
-                }}
-              >
-                <div className="search-item-info">
-                  <div className="search-item-icon">
-                    <TrendingUp size={16} />
-                  </div>
-                  <div>
-                    <div className="search-item-symbol">{inst.symbol}</div>
-                    <div className="search-item-name">
-                      {inst.display_name || `${inst.base_coin} / ${inst.quote_coin}`}
+            filtered.map((inst, index) => {
+              const isBx = inst.exchange?.toLowerCase() === 'bingx' || inst.symbol.includes('-');
+              const hasCleanDisplayName = Boolean(
+                inst.display_name &&
+                  (inst.symbol.startsWith('NCSK') ||
+                    inst.symbol.startsWith('NC') ||
+                    inst.display_name !== inst.symbol)
+              );
+              const primarySym = hasCleanDisplayName ? inst.display_name : inst.symbol;
+              const secondarySym = hasCleanDisplayName
+                ? inst.symbol
+                : inst.display_name && inst.display_name !== inst.symbol
+                ? inst.display_name
+                : `${inst.base_coin} / ${inst.quote_coin}`;
+
+              return (
+                <div
+                  key={`${inst.exchange || 'x'}_${inst.symbol}`}
+                  className={`search-result-item ${index === selectedIndex ? 'selected' : ''}`}
+                  onClick={() => {
+                    setActiveSymbol(inst.symbol);
+                    closeSearch();
+                  }}
+                >
+                  <div className="search-item-info">
+                    <div className="search-item-icon">
+                      <TrendingUp size={16} />
+                    </div>
+                    <div>
+                      <div className="search-item-symbol">{primarySym}</div>
+                      <div className="search-item-name">{secondarySym}</div>
                     </div>
                   </div>
-                </div>
 
-                <div className="search-item-tags">
-                  {inst.symbol_type && (
-                    <span className={`badge-type-label ${inst.symbol_type.toLowerCase()}`}>
-                      {inst.symbol_type}
+                  <div className="search-item-tags">
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+                        isBx
+                          ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                          : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
+                      }`}
+                    >
+                      {isBx ? 'BingX' : 'Bybit'}
                     </span>
-                  )}
-                  <span className="badge-tag badge-cat">{inst.category}</span>
+                    {inst.symbol_type && (
+                      <span className={`badge-type-label ${inst.symbol_type.toLowerCase()}`}>
+                        {inst.symbol_type}
+                      </span>
+                    )}
+                    <span className="badge-tag badge-cat">{inst.category}</span>
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

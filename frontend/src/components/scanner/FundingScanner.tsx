@@ -234,7 +234,11 @@ export const FundingScanner: React.FC = () => {
       }
 
       // 3. Search Query
-      if (q && !item.symbol.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !item.symbol.toLowerCase().includes(q) &&
+        (!item.display_name || !item.display_name.toLowerCase().includes(q))
+      ) {
         return false;
       }
 
@@ -907,23 +911,45 @@ export const FundingScanner: React.FC = () => {
                                     </button>
 
                                     <div className="sym-title-wrap">
-                                      <span className="sym-title">{item.symbol}</span>
-                                      <span
-                                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                                          isBingX
-                                            ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
-                                            : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
-                                        }`}
-                                      >
-                                        {isBingX ? 'BingX' : 'Bybit'}
-                                      </span>
-                                      {item.symbol_type && (
-                                        <span
-                                          className={`badge-type-label ${item.symbol_type.toLowerCase()}`}
-                                        >
-                                          {item.symbol_type}
-                                        </span>
-                                      )}
+                                      {(() => {
+                                        const hasCleanDisplayName = Boolean(
+                                          item.display_name &&
+                                            (item.symbol.startsWith('NCSK') ||
+                                              item.symbol.startsWith('NC') ||
+                                              item.display_name !== item.symbol)
+                                        );
+                                        const primarySym = hasCleanDisplayName ? item.display_name : item.symbol;
+                                        const secondarySym = hasCleanDisplayName ? item.symbol : null;
+
+                                        return (
+                                          <div className="flex flex-col min-w-0">
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                              <span className="sym-title" title={primarySym}>{primarySym}</span>
+                                              <span
+                                                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                                                  isBingX
+                                                    ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                                                    : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
+                                                }`}
+                                              >
+                                                {isBingX ? 'BingX' : 'Bybit'}
+                                              </span>
+                                              {item.symbol_type && (
+                                                <span
+                                                  className={`badge-type-label ${item.symbol_type.toLowerCase()}`}
+                                                >
+                                                  {item.symbol_type}
+                                                </span>
+                                              )}
+                                            </div>
+                                            {secondarySym && (
+                                              <span className="text-[10px] text-muted truncate" title={secondarySym}>
+                                                {secondarySym}
+                                              </span>
+                                            )}
+                                          </div>
+                                        );
+                                      })()}
                                     </div>
 
                                     <button

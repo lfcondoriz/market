@@ -28,13 +28,37 @@ export const TopBar: React.FC = () => {
     openSearch,
   } = useMarket();
 
+  const isBingX = activeInstrument?.exchange?.toLowerCase() === 'bingx' || activeSymbol.includes('-');
+  const hasCleanDisplayName = Boolean(
+    activeInstrument?.display_name &&
+      (activeInstrument.symbol.startsWith('NCSK') ||
+        activeInstrument.symbol.startsWith('NC') ||
+        activeInstrument.display_name !== activeInstrument.symbol)
+  );
+  const primarySymbol = hasCleanDisplayName ? (activeInstrument?.display_name as string) : activeSymbol;
+  const secondarySymbol = hasCleanDisplayName ? activeSymbol : null;
+
   return (
     <header className="topbar">
       <div className="topbar-left">
         {/* Symbol Search Trigger Button */}
         <button className="symbol-button" onClick={openSearch} title="Buscar activo (Ctrl + K)">
           <Search size={15} color="var(--text-secondary)" />
-          <span className="symbol-name">{activeSymbol}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="symbol-name">{primarySymbol}</span>
+            {secondarySymbol && (
+              <span className="text-[11px] text-muted font-normal">({secondarySymbol})</span>
+            )}
+          </div>
+          <span
+            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+              isBingX
+                ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
+            }`}
+          >
+            {isBingX ? 'BingX' : 'Bybit'}
+          </span>
           <span className="symbol-category-badge">{category}</span>
           {activeInstrument?.symbol_type && activeInstrument.symbol_type !== 'uncategorized' && (
             <span className={`badge-type-label ${activeInstrument.symbol_type.toLowerCase()}`}>

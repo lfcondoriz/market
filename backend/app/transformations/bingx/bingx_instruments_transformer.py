@@ -1,5 +1,57 @@
+import re
 from typing import Any
 from app.transformations.utils import to_datetime, to_decimal
+
+KNOWN_ETFS = {
+    "ARKK", "BIL", "BITO", "BITX", "BOIL", "BOTZ", "BOTUS", "BUG", "CIBR", "CONL",
+    "COPX", "CSOPSAMSUNG2L", "CSOPSKHYNIX2L", "CSOPSAMSUNG", "CSOPSKHYNIX", "DRAM",
+    "EEM", "EFA", "ETHA", "EWT", "EWZ", "EWJ", "EWY", "FNGU", "FXI", "GDX", "GDXJ",
+    "GDXUS", "GLD", "GSG", "HYG", "IBIT", "IEF", "IEMG", "IGV", "INDA", "INTW",
+    "IWM", "IYF", "KODEX200", "KORU", "KSTR", "KWEB", "LQD", "LYTE", "MAGS", "MSFU",
+    "MSTU", "MSTX", "MSTZ", "MUU", "MVLL", "NBIL", "NCLD", "NVDL", "NUGT", "OIH",
+    "QQQ", "RAM", "RAMUS", "REMX", "SCHD", "SGOV", "SIL", "SILJ", "SKDD", "SKUU",
+    "SLV", "SMH", "SMHUS", "SNXX", "SOXL", "SOXQ", "SOXS", "SOXX", "SPCH", "SPXL",
+    "SPY", "SPYM", "SQQQ", "SSPC", "TBT", "TLT", "TMF", "TNA", "TQQQ", "TSLL",
+    "TZA", "UCO", "UDOW", "UPRO", "URA", "URNM", "USHY", "USO", "UVXY", "VFH",
+    "VGK", "VGT", "VUG", "VWO", "XBI", "XLB", "XLE", "XLF", "XLI", "XLK", "XLP",
+    "XLU", "XLV", "XLY", "XOP", "VOO", "VTI", "VT", "VEA", "DIA", "IVV", "IEI",
+    "SHY", "AGG", "BND", "JNK", "XLRE", "XME", "IBB", "SVXY", "VIXY", "SSO"
+}
+
+
+def classify_bingx_symbol(symbol: str, display_name: str | None = None) -> tuple[str, str]:
+    """
+    Returns (symbol_type, clean_base_coin) for a BingX contract.
+    symbol_type in ('ETF', 'stock', 'commodity', 'index', 'forex', 'crypto')
+    """
+    if symbol.startswith("NCSK"):
+        ticker = ""
+        if display_name and "-" in display_name:
+            ticker = display_name.split("-")[0].upper().strip()
+        if not ticker:
+            m = re.match(r"^NCSK(.+?)2[A-Z]{3}-USDT$", symbol)
+            if m:
+                ticker = m.group(1).upper()
+            else:
+                clean = re.sub(r"^NCSK", "", symbol)
+                clean = re.sub(r"2[A-Z]{3}-USDT$", "", clean)
+                ticker = re.sub(r"-?USDT$", "", clean).upper()
+
+        if ticker in KNOWN_ETFS or ticker.endswith(("2L", "2S", "3L", "3S")):
+            return "ETF", ticker
+        return "stock", ticker
+    elif symbol.startswith("NCCO"):
+        base = display_name.split("-")[0] if display_name and "-" in display_name else symbol
+        return "commodity", base
+    elif symbol.startswith("NCSI"):
+        base = display_name.split("-")[0] if display_name and "-" in display_name else symbol
+        return "index", base
+    elif symbol.startswith("NCFX"):
+        base = display_name.split("-")[0] if display_name and "-" in display_name else symbol
+        return "forex", base
+    else:
+        base = symbol.split("-")[0]
+        return "crypto", base
 
 
 def transform_bingx_instrument_record(
@@ -20,13 +72,17 @@ def transform_bingx_instrument_record(
     if cid.isdigit():
         symbol_id = int(cid)
 
+    raw_display_name = data.get("displayName") or symbol
+    symbol_type, clean_base = classify_bingx_symbol(symbol, raw_display_name)
+    base_coin = clean_base or data.get("asset") or symbol.split("-")[0]
+
     return {
         "exchange": "bingx",
         "category": category,
         "symbol": symbol,
         "contract_type": "LinearPerpetual",
         "status": "Trading" if data.get("status") == 1 else "Closed",
-        "base_coin": data.get("asset") or symbol.split("-")[0],
+        "base_coin": base_coin,
         "quote_coin": data.get("currency") or "USDT",
         "launch_time": to_datetime(data.get("launchTime")),
         "delivery_time": None,
@@ -53,8 +109,8 @@ def transform_bingx_instrument_record(
         "is_pre_listing": False,
         "pre_listing_info": None,
         "risk_parameters": None,
-        "display_name": data.get("displayName") or symbol,
-        "symbol_type": "crypto",
+        "display_name": raw_display_name,
+        "symbol_type": symbol_type,
         "forbid_upl_withdrawal": False,
         "symbol_id": symbol_id,
         "raw_payload": data,
@@ -70,3 +126,4 @@ def transform_bingx_instrument_list(
         for record in records
         if record.get("symbol")
     ]
+

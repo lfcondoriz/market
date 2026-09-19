@@ -367,7 +367,8 @@ def get_market_summary(
                 m.pos_ratio_pct,
                 m.total_pos_ratio_pct,
                 m.history_days,
-                i.symbol_type
+                i.symbol_type,
+                i.display_name
             FROM funding_metrics_summary m
             LEFT JOIN instruments i ON m.exchange = i.exchange AND m.category = i.category AND m.symbol = i.symbol
             {where_clause}
@@ -456,6 +457,7 @@ def get_market_summary(
                     symbol=sym,
                     category=r.category,
                     symbol_type=r.symbol_type or "crypto",
+                    display_name=r.display_name,
                     last_price=last_price,
                     price_24h_pct=price_24h_pct,
                     turnover_24h=turnover_24h,

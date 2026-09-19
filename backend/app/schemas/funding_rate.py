@@ -26,6 +26,7 @@ class FundingRateSummaryItem(BaseModel):
     symbol: str
     category: str
     symbol_type: str | None = None
+    display_name: str | None = None
 
     # Live market ticker fields (Bybit / BingX)
     last_price: float | None = None

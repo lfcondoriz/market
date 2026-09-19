@@ -61,6 +61,7 @@ export interface FundingRateSummaryItem {
   symbol: string;
   category: string;
   symbol_type?: string;
+  display_name?: string;
 
   // Market live ticker metrics
   last_price?: number;
