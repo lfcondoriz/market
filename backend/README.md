@@ -73,16 +73,19 @@ El CLI permite ejecutar procesos de sincronización histórica (*backfill*) e in
 ---
 
 ### 1. Instrumentos (Catálogo de Mercado)
-Actualiza especificaciones de contratos, reglas de apalancamiento y tamaños de orden.
+Actualiza especificaciones de contratos, reglas de apalancamiento y tamaños de orden para Bybit y BingX.
 
 ```bash
-# Con Docker Compose (Recomendado)
-docker compose exec backend python -m app.cli instruments --category linear
-docker compose exec backend python -m app.cli instruments --category spot
+# Bybit (Perpetuos Lineales y Spot)
+docker compose exec backend python -m app.cli instruments --exchange bybit --category linear
+docker compose exec backend python -m app.cli instruments --exchange bybit --category spot
+
+# BingX (Perpetuos Swap: Cripto, Acciones, ETFs, Commodities, Índices, Forex)
+docker compose exec backend python -m app.cli instruments --exchange bingx
 
 # En entorno local con uv
 uv run market instruments --category linear
-uv run market instruments --category spot
+uv run market instruments --exchange bingx
 ```
 
 ---
@@ -91,22 +94,31 @@ uv run market instruments --category spot
 
 #### Sincronización por símbolo
 ```bash
-# Con Docker Compose
-docker compose exec backend python -m app.cli funding --category linear --symbol BTCUSDT
-docker compose exec backend python -m app.cli funding --category linear --symbol BTCUSDT ETHUSDT SOLUSDT
+# Bybit
+docker compose exec backend python -m app.cli funding --exchange bybit --symbol BTCUSDT ETHUSDT SOLUSDT
+
+# BingX (Cripto o Acciones/ETFs sintéticos)
+docker compose exec backend python -m app.cli funding --exchange bingx --symbol BTC-USDT ETH-USDT
+docker compose exec backend python -m app.cli funding --exchange bingx --symbol NCSKIEF2USD-USDT NCSKAAPL2USD-USDT
 
 # En entorno local con uv
 uv run market funding --category linear --symbol BTCUSDT
-uv run market funding --category linear --symbol BTCUSDT ETHUSDT SOLUSDT
+uv run market funding --exchange bingx --symbol BTC-USDT
 ```
 
 #### Sincronización masiva y filtros
 ```bash
-# Todos los instrumentos registrados (con Docker Compose)
-docker compose exec backend python -m app.cli funding --category linear --all
+# Todos los instrumentos de Bybit
+docker compose exec backend python -m app.cli funding --exchange bybit --category linear --all
 
-# Filtrados por tipo de activo (acciones/commodities/cripto)
-docker compose exec backend python -m app.cli funding --category linear --all --symbol-type stock
+# Bybit filtrado por tipo de activo (acciones/commodities/cripto)
+docker compose exec backend python -m app.cli funding --exchange bybit --category linear --all --symbol-type stock
+
+# Top 50 más líquidos de BingX
+docker compose exec backend python -m app.cli funding --exchange bingx --top
+
+# TODOS los contratos perpetuos de BingX (~1259 activos)
+docker compose exec backend python -m app.cli funding --exchange bingx --all
 ```
 
 #### Recarga histórica forzada (`--reset-history`)

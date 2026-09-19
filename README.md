@@ -44,13 +44,17 @@ Ejecutar procesos de descarga y sincronización dentro del contenedor backend:
 
 ```bash
 # 1. Actualizar catálogo de instrumentos (contratos perpetuos)
-docker compose exec backend python -m app.cli instruments --category linear
+docker compose exec backend python -m app.cli instruments --exchange bybit --category linear
+docker compose exec backend python -m app.cli instruments --exchange bingx
 
 # 2. Sincronizar tasas de fondeo para activos específicos
-docker compose exec backend python -m app.cli funding --category linear --symbol BTCUSDT ETHUSDT SOLUSDT
+docker compose exec backend python -m app.cli funding --exchange bybit --symbol BTCUSDT ETHUSDT
+docker compose exec backend python -m app.cli funding --exchange bingx --symbol BTC-USDT NCSKIEF2USD-USDT
 
-# 3. Sincronizar tasas de fondeo de todo el universo de mercado
-docker compose exec backend python -m app.cli funding --category linear --all
+# 3. Sincronizar tasas de fondeo masivas
+docker compose exec backend python -m app.cli funding --exchange bybit --all
+docker compose exec backend python -m app.cli funding --exchange bingx --top    # Top 50 más líquidos
+docker compose exec backend python -m app.cli funding --exchange bingx --all    # Todo BingX (~1259 activos)
 
 # 4. Sincronizar velas (Klines) en intervalo de 1 hora
 docker compose exec backend python -m app.cli klines --category linear --symbol BTCUSDT --interval 60
