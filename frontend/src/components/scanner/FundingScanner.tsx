@@ -919,7 +919,6 @@ export const FundingScanner: React.FC = () => {
                                               item.display_name !== item.symbol)
                                         );
                                         const primarySym = hasCleanDisplayName ? item.display_name : item.symbol;
-                                        const secondarySym = hasCleanDisplayName ? item.symbol : null;
 
                                         return (
                                           <div className="flex flex-col min-w-0">
@@ -942,11 +941,6 @@ export const FundingScanner: React.FC = () => {
                                                 </span>
                                               )}
                                             </div>
-                                            {secondarySym && (
-                                              <span className="text-[10px] text-muted truncate" title={secondarySym}>
-                                                {secondarySym}
-                                              </span>
-                                            )}
                                           </div>
                                         );
                                       })()}

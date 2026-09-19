@@ -36,7 +36,6 @@ export const TopBar: React.FC = () => {
         activeInstrument.display_name !== activeInstrument.symbol)
   );
   const primarySymbol = hasCleanDisplayName ? (activeInstrument?.display_name as string) : activeSymbol;
-  const secondarySymbol = hasCleanDisplayName ? activeSymbol : null;
 
   return (
     <header className="topbar">
@@ -46,9 +45,6 @@ export const TopBar: React.FC = () => {
           <Search size={15} color="var(--text-secondary)" />
           <div className="flex items-center gap-1.5">
             <span className="symbol-name">{primarySymbol}</span>
-            {secondarySymbol && (
-              <span className="text-[11px] text-muted font-normal">({secondarySymbol})</span>
-            )}
           </div>
           <span
             className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${

@@ -707,7 +707,6 @@ export const FundingComparator: React.FC = () => {
                               inst.display_name !== inst.symbol)
                         );
                         const primarySym = hasCleanDisplayName ? inst.display_name : inst.symbol;
-                        const secondarySym = hasCleanDisplayName ? inst.symbol : null;
 
                         return (
                           <div
@@ -721,9 +720,6 @@ export const FundingComparator: React.FC = () => {
                           >
                             <div className="flex flex-col min-w-0">
                               <span className="picker-item-sym">{primarySym}</span>
-                              {secondarySym && (
-                                <span className="text-[10px] text-muted">{secondarySym}</span>
-                              )}
                             </div>
                             <span
                               className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
@@ -871,7 +867,6 @@ export const FundingComparator: React.FC = () => {
                             inst.display_name !== item.symbol)
                       );
                       const primarySym = (hasCleanDisplayName && inst?.display_name) ? inst.display_name : item.symbol;
-                      const secondarySym = hasCleanDisplayName ? item.symbol : null;
 
                       return (
                         <div className="flex flex-col min-w-0">
@@ -896,11 +891,6 @@ export const FundingComparator: React.FC = () => {
                               <span className="focused-indicator-dot" style={{ backgroundColor: item.color }} />
                             )}
                           </div>
-                          {secondarySym && (
-                            <span className="text-[10px] text-muted truncate" title={secondarySym}>
-                              {secondarySym}
-                            </span>
-                          )}
                         </div>
                       );
                     })()}

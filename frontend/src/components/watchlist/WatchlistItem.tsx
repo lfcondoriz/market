@@ -95,9 +95,7 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
   );
 
   const primarySymbol = hasCleanDisplayName ? (item.display_name as string) : item.symbol;
-  const secondarySymbol = hasCleanDisplayName
-    ? item.symbol
-    : (item.display_name && item.display_name !== item.symbol ? item.display_name : item.base_coin);
+  const secondarySymbol = item.base_coin || (item.display_name && item.display_name !== item.symbol ? item.display_name : null);
 
   return (
     <div
@@ -137,7 +135,7 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
           </span>
         </div>
         <div className="sym-sub-row">
-          <span className="sym-type" title={secondarySymbol}>
+          <span className="sym-type" title={secondarySymbol || undefined}>
             {secondarySymbol}
           </span>
           {item.symbol_type &&

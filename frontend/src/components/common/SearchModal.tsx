@@ -97,11 +97,7 @@ export const SearchModal: React.FC = () => {
                     inst.display_name !== inst.symbol)
               );
               const primarySym = hasCleanDisplayName ? inst.display_name : inst.symbol;
-              const secondarySym = hasCleanDisplayName
-                ? inst.symbol
-                : inst.display_name && inst.display_name !== inst.symbol
-                ? inst.display_name
-                : `${inst.base_coin} / ${inst.quote_coin}`;
+              const secondarySym = `${inst.base_coin} / ${inst.quote_coin}`;
 
               return (
                 <div

@@ -38,7 +38,6 @@ export const AssetDetailsCard: React.FC<AssetDetailsCardProps> = ({
     instrument?.display_name && (instrument.symbol.startsWith('NCSK') || instrument.symbol.startsWith('NC') || instrument.display_name !== instrument.symbol)
   );
   const primaryName = hasCleanDisplayName ? (instrument?.display_name as string) : currentSymbol;
-  const secondaryName = hasCleanDisplayName ? currentSymbol : null;
 
   return (
     <div className="asset-details-card">
@@ -59,9 +58,6 @@ export const AssetDetailsCard: React.FC<AssetDetailsCardProps> = ({
               {instrument?.status || 'TRADING'}
             </span>
           </div>
-          {secondaryName && (
-            <span className="text-[11px] text-muted">{secondaryName}</span>
-          )}
         </div>
         {lastPrice !== undefined && (
           <div className="card-header-price-block">

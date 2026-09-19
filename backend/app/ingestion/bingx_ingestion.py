@@ -48,6 +48,39 @@ def ingest_bingx_funding_history_for_symbol(
     return upsert_funding_rates(records)
 
 
+def resolve_bingx_symbol(term: str) -> tuple[str, str, str]:
+    """
+    Translates a clean ticker or symbol (e.g. 'IEF', 'IEF-USDT', 'AAPL', 'BTC')
+    to (raw_bingx_symbol, display_name, status).
+    """
+    clean = term.strip().upper()
+    dash = clean if "-" in clean else f"{clean}-USDT"
+    from sqlalchemy import text
+    from sqlalchemy.orm import Session
+    from app.db.connection import engine
+
+    with Session(engine) as session:
+        row = session.execute(
+            text("""
+                SELECT symbol, display_name, status 
+                FROM instruments 
+                WHERE exchange = 'bingx' 
+                  AND (
+                    UPPER(symbol) = :c 
+                    OR UPPER(display_name) = :c 
+                    OR UPPER(display_name) = :d
+                    OR UPPER(base_coin) = :c
+                  )
+                ORDER BY CASE WHEN UPPER(symbol) = :c THEN 1 WHEN UPPER(display_name) = :c THEN 2 ELSE 3 END
+                LIMIT 1;
+            """),
+            {"c": clean, "d": dash},
+        ).fetchone()
+        if row:
+            return str(row[0]), str(row[1] or row[0]), str(row[2])
+    return clean, clean, "Trading"
+
+
 def ingest_bingx_funding(
     symbols: Sequence[str] | None = None,
     category: str = "linear",
@@ -56,18 +89,34 @@ def ingest_bingx_funding(
 ) -> int:
     """
     Ingest funding rates for BingX symbols.
-    If symbols is None and not sync_all, defaults to Top liquid symbols.
+    Supports clean canonical tickers (e.g. 'IEF-USDT', 'AAPL', 'BTC-USDT').
+    Automatically skips paused/closed contracts to avoid API 109415 errors.
     """
     client = BingXClient()
 
     if symbols:
-        target_symbols = list(symbols)
+        target_items: list[tuple[str, str]] = []
+        for s in symbols:
+            raw_sym, disp_name, st = resolve_bingx_symbol(s)
+            if st.lower() in ("closed", "paused"):
+                logger.warning(
+                    "Activo '%s' (%s) está actualmente pausado/cerrado en BingX. Omitiendo descarga de fondeo.",
+                    disp_name,
+                    raw_sym,
+                )
+                continue
+            target_items.append((raw_sym, disp_name))
     elif sync_all:
         contracts = client.fetch_contracts()
-        target_symbols = [c["symbol"] for c in contracts if c.get("symbol") and c.get("currency") == "USDT"]
+        # Only fetch active trading contracts (status == 1)
+        target_items = [
+            (c["symbol"], c.get("displayName") or c["symbol"])
+            for c in contracts
+            if c.get("symbol") and c.get("currency") == "USDT" and c.get("status") == 1
+        ]
     else:
         # Top 50 popular symbols
-        target_symbols = [
+        top_symbols = [
             "BTC-USDT", "ETH-USDT", "SOL-USDT", "BNB-USDT", "XRP-USDT",
             "DOGE-USDT", "ADA-USDT", "AVAX-USDT", "SUI-USDT", "LINK-USDT",
             "NEAR-USDT", "APT-USDT", "PEPE-USDT", "SHIB-USDT", "LTC-USDT",
@@ -79,28 +128,31 @@ def ingest_bingx_funding(
             "RUNE-USDT", "GALA-USDT", "JUP-USDT", "PENDLE-USDT", "ONDO-USDT",
             "ENA-USDT", "WLD-USDT", "ORDI-USDT", "CFX-USDT", "TRX-USDT"
         ]
+        target_items = [(s, s) for s in top_symbols]
 
     total_records = 0
-    logger.info("Starting BingX funding ingestion for %d symbols...", len(target_symbols))
+    logger.info("Starting BingX funding ingestion for %d active symbols...", len(target_items))
 
-    for idx, sym in enumerate(target_symbols, 1):
+    for idx, (raw_sym, disp_name) in enumerate(target_items, 1):
         try:
             count = ingest_bingx_funding_history_for_symbol(
                 client=client,
-                symbol=sym,
+                symbol=raw_sym,
                 category=category,
                 limit=limit,
             )
             total_records += count
-            if idx % 10 == 0 or idx == len(target_symbols):
+            if idx % 10 == 0 or idx == len(target_items):
                 logger.info(
-                    "BingX funding progress: [%d/%d] symbols processed (%d records saved)",
+                    "BingX funding progress: [%d/%d] (%s -> %s) %d records saved",
                     idx,
-                    len(target_symbols),
+                    len(target_items),
+                    disp_name,
+                    raw_sym,
                     total_records,
                 )
         except Exception as exc:
-            logger.warning("Error ingesting BingX funding for symbol %s: %s", sym, exc)
+            logger.warning("Error ingesting BingX funding for symbol %s: %s", raw_sym, exc)
 
     # Trigger precalculation of metrics for BingX
     try:
