@@ -97,14 +97,7 @@ def ingest_bingx_funding(
     if symbols:
         target_items: list[tuple[str, str]] = []
         for s in symbols:
-            raw_sym, disp_name, st = resolve_bingx_symbol(s)
-            if st.lower() in ("closed", "paused"):
-                logger.warning(
-                    "Activo '%s' (%s) está actualmente pausado/cerrado en BingX. Omitiendo descarga de fondeo.",
-                    disp_name,
-                    raw_sym,
-                )
-                continue
+            raw_sym, disp_name, _ = resolve_bingx_symbol(s)
             target_items.append((raw_sym, disp_name))
     elif sync_all:
         contracts = client.fetch_contracts()
