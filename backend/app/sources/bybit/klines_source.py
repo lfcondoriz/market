@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import logging
 import time
 
@@ -78,10 +79,18 @@ def fetch_get_kline(
 
         all_data.extend(rows)
 
+        oldest_timestamp = int(rows[-1][0])
+        oldest_dt_str = datetime.fromtimestamp(oldest_timestamp / 1000, tz=timezone.utc).strftime("%Y-%m-%d %H:%M")
+
+        print(
+            f"\r[*] [Bybit API] {symbol} ({interval}m): {len(all_data):,} velas descargadas (hasta {oldest_dt_str} UTC)...",
+            end="",
+            flush=True,
+        )
+
         if len(rows) < request_limit:
             break
 
-        oldest_timestamp = int(rows[-1][0])
         next_end_time = oldest_timestamp - 1
 
         if current_end_time == next_end_time:
@@ -94,5 +103,8 @@ def fetch_get_kline(
             break
 
         current_end_time = next_end_time
+
+    if all_data:
+        print()  # Move to new line after progress print
 
     return all_data

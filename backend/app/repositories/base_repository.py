@@ -46,10 +46,10 @@ def generic_upsert(
             statement = statement.on_conflict_do_update(
                 index_elements=index_elements,
                 set_=update_columns,
-            ).returning(model_class)
+            )
 
-            result = db.execute(statement)
-            total_processed += len(result.all())
+            db.execute(statement)
+            total_processed += len(chunk)
 
         if session is None:
             db.commit()

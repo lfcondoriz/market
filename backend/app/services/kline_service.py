@@ -11,6 +11,7 @@ def get_kline_history(
     symbol: str,
     category: str = "linear",
     interval: str = "1",
+    exchange: str = "bybit",
     start_time: datetime | None = None,
     end_time: datetime | None = None,
     limit: int = 1000,
@@ -23,6 +24,7 @@ def get_kline_history(
     """
     def _execute(db: Session) -> KlineHistoryResponse:
         query = select(Kline).where(
+            Kline.exchange == exchange,
             Kline.category == category,
             Kline.symbol == symbol,
             Kline.interval == interval,

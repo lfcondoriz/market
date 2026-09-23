@@ -23,7 +23,12 @@ const MainWorkspace: React.FC = () => {
   } = useMarket();
 
   // Data fetching hooks for active symbol
-  const { klines, loading: loadingKlines } = useKlines(activeSymbol, timeframe, category);
+  const {
+    klines,
+    loading: loadingKlines,
+    loadingMore: loadingMoreKlines,
+    loadMoreHistory,
+  } = useKlines(activeSymbol, timeframe, category, activeExchange);
   const { fundingRates, loading: loadingFunding } = useFundingRates(
     activeSymbol,
     category,
@@ -41,7 +46,12 @@ const MainWorkspace: React.FC = () => {
         {activeTab === 'chart' && (
           <main className="main-chart-area">
             {/* Primary Candlestick Chart with Volume & Drag-and-Drop */}
-            <CandleChart data={klines} loading={loadingKlines} />
+            <CandleChart
+              data={klines}
+              loading={loadingKlines}
+              loadingMore={loadingMoreKlines}
+              onLoadMore={loadMoreHistory}
+            />
 
             {/* Sub-panel: Resizable Funding Rate with Weekend Dot Markers */}
             {showSubChart && (

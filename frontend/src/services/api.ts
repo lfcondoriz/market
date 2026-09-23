@@ -52,14 +52,18 @@ export async function fetchKlines(
   symbol: string,
   interval: Timeframe = '1',
   category: BybitCategory = 'linear',
-  limit: number = 1000
+  limit: number = 1000,
+  exchange: string = 'bybit',
+  endTime?: string
 ): Promise<KlineResponse> {
   const params = new URLSearchParams({
     category,
     interval,
     limit: limit.toString(),
     ascending: 'true',
+    exchange: exchange.toLowerCase(),
   });
+  if (endTime) params.append('end_time', endTime);
 
   const res = await fetch(`${API_BASE_URL}/klines/${symbol}?${params.toString()}`);
   if (!res.ok) {

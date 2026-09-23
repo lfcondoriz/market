@@ -12,6 +12,7 @@ router = APIRouter()
 def get_symbol_klines(
     symbol: str,
     category: str = Query("linear", description="Bybit category (e.g. linear, spot)"),
+    exchange: str = Query("bybit", description="Exchange (e.g. bybit, bingx)"),
     interval: str = Query(
         "1",
         description="Kline interval (e.g. 1, 3, 5, 15, 30, 60, 120, 240, 360, 720, D, W, M)",
@@ -43,6 +44,7 @@ def get_symbol_klines(
         symbol=symbol.upper(),
         category=category,
         interval=interval,
+        exchange=exchange.lower(),
         start_time=start_time,
         end_time=end_time,
         limit=limit,

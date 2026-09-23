@@ -19,13 +19,17 @@ import type { KlinePoint } from '../../types';
 interface CandleChartProps {
   data: KlinePoint[];
   loading: boolean;
+  loadingMore?: boolean;
   onLogicalRangeChange?: (range: LogicalRange | null) => void;
+  onLoadMore?: () => void;
 }
 
 export const CandleChart: React.FC<CandleChartProps> = ({
   data,
   loading,
+  loadingMore = false,
   onLogicalRangeChange,
+  onLoadMore,
 }) => {
   const { activeSymbol, category, timeframe, setActiveSymbol, activeExchange, activeInstrument, loadWatchlistToCompare } = useMarket();
   const isBingX = (activeExchange || activeInstrument?.exchange || '').toLowerCase() === 'bingx' || activeSymbol.includes('-');
@@ -45,6 +49,20 @@ export const CandleChart: React.FC<CandleChartProps> = ({
 
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const prevDataLengthRef = useRef(0);
+  const prevSymbolRef = useRef(activeSymbol);
+  const prevTimeframeRef = useRef(timeframe);
+
+  const handleLogicalRange = useCallback(
+    (range: LogicalRange | null) => {
+      onLogicalRangeChange?.(range);
+      // Trigger backward infinite pagination when the user scrolls near the leftmost edge
+      if (range && range.from < 50 && onLoadMore && !loading && !loadingMore) {
+        onLoadMore();
+      }
+    },
+    [onLogicalRangeChange, onLoadMore, loading, loadingMore]
+  );
 
   const { containerRef, chartRef, isReady, fitContent } = useLightweightChart({
     customOptions: {
@@ -60,7 +78,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
         rightOffset: 8,
       },
     },
-    onLogicalRangeChange,
+    onLogicalRangeChange: handleLogicalRange,
   });
 
   // Handle Real-Time Kline Ticks from Bybit WebSocket
@@ -174,8 +192,16 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       candleSeriesRef.current.setData([]);
       volumeSeriesRef.current.setData([]);
       setLegendData(null);
+      prevDataLengthRef.current = 0;
       return;
     }
+
+    const isSymbolOrTfChange =
+      prevSymbolRef.current !== activeSymbol ||
+      prevTimeframeRef.current !== timeframe;
+
+    prevSymbolRef.current = activeSymbol;
+    prevTimeframeRef.current = timeframe;
 
     const formattedCandles = data.map((d) => ({
       time: d.time as any,
@@ -191,8 +217,12 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       color: d.close >= d.open ? 'rgba(8, 153, 129, 0.45)' : 'rgba(242, 54, 69, 0.45)',
     }));
 
+    const currentRange = chartRef.current?.timeScale().getVisibleLogicalRange();
+    const prependedCount = data.length - prevDataLengthRef.current;
+
     candleSeriesRef.current.setData(formattedCandles);
     volumeSeriesRef.current.setData(formattedVolume);
+    prevDataLengthRef.current = data.length;
 
     const last = data[data.length - 1];
     if (last) {
@@ -209,8 +239,16 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       });
     }
 
-    fitContent();
-  }, [data, fitContent]);
+    if (isSymbolOrTfChange) {
+      fitContent();
+    } else if (prependedCount > 0 && currentRange) {
+      // Retain viewport position when loading older historical candles
+      chartRef.current?.timeScale().setVisibleLogicalRange({
+        from: currentRange.from + prependedCount,
+        to: currentRange.to + prependedCount,
+      });
+    }
+  }, [data, fitContent, activeSymbol, timeframe]);
 
   // Drag and Drop Handling
   const handleDragOver = (e: React.DragEvent) => {
@@ -348,6 +386,14 @@ export const CandleChart: React.FC<CandleChartProps> = ({
           <code className="empty-chart-command">
             uv run market klines --category {category} --symbol {activeSymbol} --interval {timeframe}
           </code>
+        </div>
+      )}
+
+      {/* Backward Pagination Loading Indicator */}
+      {loadingMore && (
+        <div className="absolute top-12 left-4 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#1e2230]/90 border border-[#2d3244] text-[11px] text-sky-300 shadow-md backdrop-blur-sm">
+          <div className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
+          <span>Cargando velas anteriores...</span>
         </div>
       )}
 

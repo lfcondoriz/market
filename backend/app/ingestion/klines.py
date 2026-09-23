@@ -141,8 +141,11 @@ def sync_symbol_kline_history(
             interval=interval,
             exchange=exchange,
         )
+        if len(klines_data) > 500:
+            print(f"[*] Guardando {len(klines_data):,} velas en base de datos para {symbol}...", flush=True)
         processed = upsert_klines(klines_data)
         total_processed += processed
+        print(f"[✓] {symbol} ({interval}m): {processed:,} velas sincronizadas correctamente.", flush=True)
 
         logger.info(
             "Kline sync finished: processed=%s category=%s exchange=%s symbol=%s interval=%s range=(%s,%s)",
@@ -188,7 +191,14 @@ def ingest_klines(
 
     active_client = client or create_client()
 
-    for symbol in symbols_to_sync:
+    print(
+        f"[*] Sincronizando velas para {len(symbols_to_sync)} símbolo(s) en {exchange.upper()} (intervalo: {interval}m)...",
+        flush=True,
+    )
+
+    for idx, symbol in enumerate(symbols_to_sync, start=1):
+        if len(symbols_to_sync) > 1:
+            print(f"\n[{idx}/{len(symbols_to_sync)}] Símbolo: {symbol}", flush=True)
         try:
             sync_symbol_kline_history(
                 client=active_client,

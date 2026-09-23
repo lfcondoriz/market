@@ -32,6 +32,7 @@ def ensure_tables_exist() -> None:
                 "CREATE INDEX IF NOT EXISTS idx_funding_rates_lookup ON funding_rates (exchange, symbol, funding_rate_timestamp DESC);"
                 "CREATE INDEX IF NOT EXISTS idx_instruments_lookup ON instruments (exchange, symbol);"
                 "CREATE INDEX IF NOT EXISTS idx_funding_metrics_exchange ON funding_metrics_summary (exchange);"
+                "CREATE INDEX IF NOT EXISTS idx_klines_lookup ON klines (exchange, category, symbol, interval, open_time DESC);"
                 "ALTER TABLE instruments ALTER COLUMN max_order_qty TYPE NUMERIC;"
                 "ALTER TABLE instruments ALTER COLUMN min_order_qty TYPE NUMERIC;"
                 "ALTER TABLE instruments ALTER COLUMN qty_step TYPE NUMERIC;"
