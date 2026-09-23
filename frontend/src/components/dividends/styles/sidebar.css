@@ -198,3 +198,37 @@
   color: var(--text-secondary);
   margin: 0;
 }
+
+.combo-quick-presets {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.preset-btn {
+  flex: 1;
+  background-color: var(--bg-surface-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 4px 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.preset-btn:hover {
+  color: var(--text-bright);
+  border-color: var(--accent-blue);
+  background-color: rgba(37, 99, 235, 0.1);
+}
+
+.preset-btn.active {
+  background-color: rgba(37, 99, 235, 0.2);
+  color: #93c5fd;
+  border-color: rgba(59, 130, 246, 0.45);
+  font-weight: 600;
+}

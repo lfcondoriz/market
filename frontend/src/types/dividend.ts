@@ -82,6 +82,7 @@ export interface DividendHistoryResponse {
 
 export type DividendViewMode = 'month' | 'week' | 'day' | 'list';
 export type DividendScopeFilter = 'all' | 'bybit' | 'bingx' | 'quantfury';
+export type DividendExchange = 'bybit' | 'bingx' | 'quantfury';
 export type DividendTypeFilter = 'all' | 'cash' | 'etf' | 'special';
 
 export type DividendColumnId =

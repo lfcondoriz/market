@@ -14,12 +14,16 @@ import type {
   DividendCalendarResponse,
   DividendScopeFilter,
   DividendViewMode,
+  DividendExchange,
 } from '../../types/dividend';
 
 interface DividendTopBarProps {
   scopeFilter: DividendScopeFilter;
   onScopeChange: (scope: DividendScopeFilter) => void;
   calendarData: DividendCalendarResponse | null;
+  comboExchanges?: DividendExchange[];
+  onToggleComboExchange?: (exchange: DividendExchange) => void;
+  comboTotalCount?: number;
   currentYear: number;
   currentMonth: number;
   onPrevYear: () => void;
@@ -42,6 +46,9 @@ export const DividendTopBar: React.FC<DividendTopBarProps> = ({
   scopeFilter,
   onScopeChange,
   calendarData,
+  comboExchanges = ['bybit', 'bingx', 'quantfury'],
+  onToggleComboExchange,
+  comboTotalCount,
   currentYear,
   currentMonth,
   onPrevYear,
@@ -103,14 +110,68 @@ export const DividendTopBar: React.FC<DividendTopBarProps> = ({
           <button
             className={`scope-btn ${scopeFilter === 'all' ? 'active' : ''}`}
             onClick={() => onScopeChange('all')}
-            title="Mostrar todos los activos de Wall Street (Acciones y ETFs de EE.UU.)"
+            title="Mostrar combinación de exchanges configurada"
           >
             <Globe size={13} color="var(--accent-blue)" />
             <span>Todos</span>
             {calendarData && (
-              <span className="count-pill">{calendarData.total_events}</span>
+              <span className="count-pill">
+                {scopeFilter === 'all' && comboExchanges.length < 3 && comboTotalCount !== undefined
+                  ? comboTotalCount
+                  : calendarData.total_events}
+              </span>
             )}
           </button>
+
+          {scopeFilter === 'all' && onToggleComboExchange && (
+            <div className="dividend-combo-pills" title="Elige qué exchanges combinar en 'Todos'">
+              <button
+                type="button"
+                className={`combo-pill bybit ${comboExchanges.includes('bybit') ? 'active' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleComboExchange('bybit');
+                }}
+                title={
+                  comboExchanges.includes('bybit')
+                    ? 'Bybit ACTIVO en Todos (clic para desactivar)'
+                    : 'Bybit DESACTIVADO (clic para activar)'
+                }
+              >
+                <span className="combo-dot" /> BYB
+              </button>
+              <button
+                type="button"
+                className={`combo-pill bingx ${comboExchanges.includes('bingx') ? 'active' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleComboExchange('bingx');
+                }}
+                title={
+                  comboExchanges.includes('bingx')
+                    ? 'BingX ACTIVO en Todos (clic para desactivar)'
+                    : 'BingX DESACTIVADO (clic para activar)'
+                }
+              >
+                <span className="combo-dot" /> BNG
+              </button>
+              <button
+                type="button"
+                className={`combo-pill quantfury ${comboExchanges.includes('quantfury') ? 'active' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleComboExchange('quantfury');
+                }}
+                title={
+                  comboExchanges.includes('quantfury')
+                    ? 'Quantfury ACTIVO en Todos (clic para desactivar)'
+                    : 'Quantfury DESACTIVADO (clic para activar)'
+                }
+              >
+                <span className="combo-dot" /> QF
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="topbar-divider" />

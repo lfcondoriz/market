@@ -27,6 +27,7 @@ import type {
   DividendItem,
   DividendViewMode,
   DividendScopeFilter,
+  DividendExchange,
   DividendColumnId,
   DividendSortConfig,
   InsightsSubTab,
@@ -51,6 +52,40 @@ export const DividendCalendarPage: React.FC = () => {
     setScopeFilter(newScope);
     localStorage.setItem('dividend_scope_filter', newScope);
   };
+
+  // Active exchanges to combine when in 'all' ("Todos") mode
+  const [comboExchanges, setComboExchanges] = useState<DividendExchange[]>(() => {
+    try {
+      const saved = localStorage.getItem('dividend_combo_exchanges');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return ['bybit', 'bingx', 'quantfury'];
+  });
+
+  const handleToggleComboExchange = useCallback((ex: DividendExchange) => {
+    setComboExchanges((prev) => {
+      let next: DividendExchange[];
+      if (prev.includes(ex)) {
+        if (prev.length === 1) return prev; // Keep at least one active
+        next = prev.filter((item) => item !== ex);
+      } else {
+        next = [...prev, ex];
+      }
+      localStorage.setItem('dividend_combo_exchanges', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const handleSetComboExchanges = useCallback((exchanges: DividendExchange[]) => {
+    if (exchanges.length === 0) return;
+    setComboExchanges(exchanges);
+    localStorage.setItem('dividend_combo_exchanges', JSON.stringify(exchanges));
+  }, []);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
@@ -311,7 +346,17 @@ export const DividendCalendarPage: React.FC = () => {
     setSelectedDay(newDayStr);
   }, [selectedDay, year, month]);
 
-  // Filter events based on checklist checkboxes
+  // Total events matching active combo when in 'all' ("Todos") scope
+  const comboTotalCount = useMemo(() => {
+    if (!calendarData?.events) return 0;
+    return calendarData.events.filter((item) =>
+      (comboExchanges.includes('bybit') && !!item.bybit_symbol) ||
+      (comboExchanges.includes('bingx') && !!item.bingx_symbol) ||
+      (comboExchanges.includes('quantfury') && !!item.quantfury_symbol)
+    ).length;
+  }, [calendarData, comboExchanges]);
+
+  // Filter events based on checklist checkboxes and active combo scope
   const filteredEvents = useMemo(() => {
     if (!calendarData?.events) return [];
 
@@ -323,6 +368,18 @@ export const DividendCalendarPage: React.FC = () => {
       if (assetLower === 'etf' && !filterETF) return false;
       if (typeLower.includes('special') && !filterSpecial) return false;
       if (!typeLower.includes('special') && !item.is_projected && assetLower !== 'etf' && !filterCash) return false;
+
+      // Exchange scope filter
+      if (scopeFilter === 'bybit' && !item.bybit_symbol) return false;
+      if (scopeFilter === 'bingx' && !item.bingx_symbol) return false;
+      if (scopeFilter === 'quantfury' && !item.quantfury_symbol) return false;
+      if (scopeFilter === 'all') {
+        const inCombo =
+          (comboExchanges.includes('bybit') && !!item.bybit_symbol) ||
+          (comboExchanges.includes('bingx') && !!item.bingx_symbol) ||
+          (comboExchanges.includes('quantfury') && !!item.quantfury_symbol);
+        if (!inCombo) return false;
+      }
 
       // If user chooses to hide paused contracts
       if (filterHidePaused) {
@@ -336,7 +393,7 @@ export const DividendCalendarPage: React.FC = () => {
 
       return true;
     });
-  }, [calendarData, filterCash, filterETF, filterSpecial, filterProjected, filterHidePaused, scopeFilter]);
+  }, [calendarData, filterCash, filterETF, filterSpecial, filterProjected, filterHidePaused, scopeFilter, comboExchanges]);
 
   // Group filtered events by date
   const eventsByDate = useMemo(() => {
@@ -533,6 +590,9 @@ export const DividendCalendarPage: React.FC = () => {
             scopeFilter={scopeFilter}
             onScopeChange={handleScopeChange}
             calendarData={calendarData}
+            comboExchanges={comboExchanges}
+            onToggleComboExchange={handleToggleComboExchange}
+            comboTotalCount={comboTotalCount}
             currentYear={year}
             currentMonth={month}
             onPrevYear={handlePrevYear}
@@ -565,6 +625,11 @@ export const DividendCalendarPage: React.FC = () => {
               filterHidePaused={filterHidePaused}
               onFilterHidePausedChange={setFilterHidePaused}
               stats={stats}
+              scopeFilter={scopeFilter}
+              comboExchanges={comboExchanges}
+              onToggleComboExchange={handleToggleComboExchange}
+              onSetComboExchanges={handleSetComboExchanges}
+              calendarData={calendarData}
             />
 
             {/* Central Content Area */}

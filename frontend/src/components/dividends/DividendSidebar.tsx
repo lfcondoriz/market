@@ -1,6 +1,11 @@
 import React from 'react';
-import { Filter, TrendingUp, DollarSign } from 'lucide-react';
-import type { DividendItem } from '../../types/dividend';
+import { Filter, TrendingUp, DollarSign, Layers } from 'lucide-react';
+import type {
+  DividendItem,
+  DividendScopeFilter,
+  DividendExchange,
+  DividendCalendarResponse,
+} from '../../types/dividend';
 
 export interface DividendMonthStats {
   total: number;
@@ -26,6 +31,11 @@ interface DividendSidebarProps {
   filterHidePaused: boolean;
   onFilterHidePausedChange: (checked: boolean) => void;
   stats: DividendMonthStats;
+  scopeFilter?: DividendScopeFilter;
+  comboExchanges?: DividendExchange[];
+  onToggleComboExchange?: (exchange: DividendExchange) => void;
+  onSetComboExchanges?: (exchanges: DividendExchange[]) => void;
+  calendarData?: DividendCalendarResponse | null;
 }
 
 export const DividendSidebar: React.FC<DividendSidebarProps> = ({
@@ -40,6 +50,11 @@ export const DividendSidebar: React.FC<DividendSidebarProps> = ({
   filterHidePaused,
   onFilterHidePausedChange,
   stats,
+  scopeFilter = 'all',
+  comboExchanges = ['bybit', 'bingx', 'quantfury'],
+  onToggleComboExchange,
+  onSetComboExchanges,
+  calendarData,
 }) => {
   return (
     <aside className="dividend-sidebar">
@@ -104,6 +119,79 @@ export const DividendSidebar: React.FC<DividendSidebarProps> = ({
           </label>
         </div>
       </div>
+
+      {/* Scope Combination Selector when in 'Todos' */}
+      {scopeFilter === 'all' && onToggleComboExchange && (
+        <div className="dividend-sidebar-section">
+          <div className="sidebar-section-title">
+            <Layers size={13} />
+            <span>Exchanges en Todos</span>
+          </div>
+
+          <div className="dividend-checklist">
+            <label className="checklist-item" title="Incluir activos con contratos en Bybit">
+              <input
+                type="checkbox"
+                checked={comboExchanges.includes('bybit')}
+                onChange={() => onToggleComboExchange('bybit')}
+              />
+              <span className="live-exchange-pill bybit">BYB</span>
+              <span className="check-label">
+                Bybit ({calendarData?.bybit_events_count ?? stats.bybitCount})
+              </span>
+            </label>
+
+            <label className="checklist-item" title="Incluir activos con contratos en BingX">
+              <input
+                type="checkbox"
+                checked={comboExchanges.includes('bingx')}
+                onChange={() => onToggleComboExchange('bingx')}
+              />
+              <span className="live-exchange-pill bingx">BNG</span>
+              <span className="check-label">
+                BingX ({calendarData?.bingx_events_count ?? stats.bingxCount})
+              </span>
+            </label>
+
+            <label className="checklist-item" title="Incluir activos disponibles en Quantfury">
+              <input
+                type="checkbox"
+                checked={comboExchanges.includes('quantfury')}
+                onChange={() => onToggleComboExchange('quantfury')}
+              />
+              <span className="live-exchange-pill quantfury">QF</span>
+              <span className="check-label">
+                Quantfury ({calendarData?.quantfury_events_count ?? stats.quantfuryCount})
+              </span>
+            </label>
+          </div>
+
+          <div className="combo-quick-presets">
+            <button
+              type="button"
+              className={`preset-btn ${comboExchanges.length === 3 ? 'active' : ''}`}
+              onClick={() => onSetComboExchanges && onSetComboExchanges(['bybit', 'bingx', 'quantfury'])}
+              title="Incluir todos los exchanges (Bybit + BingX + Quantfury)"
+            >
+              Todos (3)
+            </button>
+            <button
+              type="button"
+              className={`preset-btn ${
+                comboExchanges.length === 2 &&
+                comboExchanges.includes('bybit') &&
+                comboExchanges.includes('bingx')
+                  ? 'active'
+                  : ''
+              }`}
+              onClick={() => onSetComboExchanges && onSetComboExchanges(['bybit', 'bingx'])}
+              title="Combinar solo Bybit y BingX (sin Quantfury)"
+            >
+              Bybit + BingX
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Month Summary Card */}
       <div className="dividend-sidebar-section">

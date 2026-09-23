@@ -72,6 +72,72 @@
   color: var(--text-muted);
 }
 
+.dividend-combo-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+  padding: 1px 2px;
+  background-color: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+}
+
+.combo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: 1px solid transparent;
+  padding: 2px 5px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0.38;
+  transition: all 0.15s ease;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.combo-pill:hover {
+  opacity: 0.75;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.combo-pill.active {
+  opacity: 1;
+}
+
+.combo-pill.bybit.active {
+  background-color: rgba(16, 185, 129, 0.18);
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.2);
+}
+
+.combo-pill.bingx.active {
+  background-color: rgba(59, 130, 246, 0.18);
+  color: #60a5fa;
+  border-color: rgba(59, 130, 246, 0.45);
+  box-shadow: 0 1px 3px rgba(59, 130, 246, 0.2);
+}
+
+.combo-pill.quantfury.active {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.45);
+  box-shadow: 0 1px 3px rgba(245, 158, 11, 0.2);
+}
+
+.combo-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
 .dividend-month-nav {
   display: flex;
   align-items: center;

@@ -81,7 +81,18 @@ def get_calendar_events(
         if not search:
             if exchange:
                 ex_clean = exchange.lower().strip()
-                if ex_clean == "bybit":
+                if "," in ex_clean:
+                    ex_list = [e.strip() for e in ex_clean.split(",") if e.strip()]
+                    conds = []
+                    if "bybit" in ex_list:
+                        conds.append(Dividend.bybit_symbol.is_not(None))
+                    if "bingx" in ex_list:
+                        conds.append(Dividend.bingx_symbol.is_not(None))
+                    if "quantfury" in ex_list:
+                        conds.append(Dividend.quantfury_symbol.is_not(None))
+                    if conds:
+                        stmt = stmt.where(or_(*conds))
+                elif ex_clean == "bybit":
                     stmt = stmt.where(Dividend.bybit_symbol.is_not(None))
                 elif ex_clean == "bingx":
                     stmt = stmt.where(Dividend.bingx_symbol.is_not(None))

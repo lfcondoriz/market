@@ -72,14 +72,27 @@ def generate_projected_events(
             continue
 
         if not search:
-            if exchange == "bybit" and not latest.bybit_symbol:
-                continue
-            elif exchange == "bingx" and not latest.bingx_symbol:
-                continue
-            elif exchange == "quantfury" and not latest.quantfury_symbol:
-                continue
-            elif exchange == "both" and not (latest.bybit_symbol and latest.bingx_symbol):
-                continue
+            if exchange:
+                ex_clean = exchange.lower().strip()
+                if "," in ex_clean:
+                    ex_list = [e.strip() for e in ex_clean.split(",") if e.strip()]
+                    has_match = False
+                    if "bybit" in ex_list and latest.bybit_symbol:
+                        has_match = True
+                    if "bingx" in ex_list and latest.bingx_symbol:
+                        has_match = True
+                    if "quantfury" in ex_list and latest.quantfury_symbol:
+                        has_match = True
+                    if not has_match:
+                        continue
+                elif ex_clean == "bybit" and not latest.bybit_symbol:
+                    continue
+                elif ex_clean == "bingx" and not latest.bingx_symbol:
+                    continue
+                elif ex_clean == "quantfury" and not latest.quantfury_symbol:
+                    continue
+                elif ex_clean == "both" and not (latest.bybit_symbol and latest.bingx_symbol):
+                    continue
 
         if asset_type and asset_type != "all":
             if (latest.asset_type or "stock").lower() != asset_type.lower():
