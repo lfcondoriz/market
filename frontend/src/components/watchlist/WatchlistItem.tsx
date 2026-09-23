@@ -38,7 +38,7 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
   // Auto-scroll the active item into view when navigating with keyboard arrows
   useEffect(() => {
     if (isActive && rowRef.current && typeof rowRef.current.scrollIntoView === 'function') {
-      rowRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      rowRef.current.scrollIntoView({ block: 'nearest', behavior: 'auto' });
     }
   }, [isActive]);
 

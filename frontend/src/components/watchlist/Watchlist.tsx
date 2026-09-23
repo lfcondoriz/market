@@ -131,23 +131,41 @@ export const Watchlist: React.FC = () => {
         if (filtered.length === 0) return;
         e.preventDefault();
 
-        const currentIndex = filtered.findIndex((item) => item.symbol === activeSymbol);
+        // 1. Find index matching BOTH symbol AND exchange (critical when both Bybit and BingX share the same symbol!)
+        let currentIndex = filtered.findIndex((item) => {
+          const isSymbolMatch = item.symbol.toUpperCase() === activeSymbol.toUpperCase();
+          if (!isSymbolMatch) return false;
+          const itemExch = (item.exchange || 'bybit').toLowerCase();
+          const currExch = (activeExchange || 'bybit').toLowerCase();
+          return itemExch === currExch;
+        });
+
+        // Fallback: match by symbol if exchange mismatch
+        if (currentIndex === -1) {
+          currentIndex = filtered.findIndex(
+            (item) => item.symbol.toUpperCase() === activeSymbol.toUpperCase()
+          );
+        }
 
         let nextIndex = 0;
         if (e.key === 'ArrowDown') {
-          nextIndex = currentIndex >= 0 ? (currentIndex + 1) % filtered.length : 0;
+          // Clamp at the bottom of the list (do not wrap around to top)
+          nextIndex = currentIndex >= 0 ? Math.min(filtered.length - 1, currentIndex + 1) : 0;
         } else if (e.key === 'ArrowUp') {
-          nextIndex = currentIndex > 0 ? currentIndex - 1 : filtered.length - 1;
+          // Clamp at the top of the list (do not wrap around to bottom)
+          nextIndex = currentIndex >= 0 ? Math.max(0, currentIndex - 1) : 0;
         }
 
         const nextItem = filtered[nextIndex];
-        setActiveSymbol(nextItem.symbol, nextItem.exchange);
+        if (nextItem) {
+          setActiveSymbol(nextItem.symbol, nextItem.exchange);
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [filtered, activeSymbol, setActiveSymbol]);
+  }, [filtered, activeSymbol, activeExchange, setActiveSymbol]);
 
   return (
     <aside className="watchlist-sidebar">
