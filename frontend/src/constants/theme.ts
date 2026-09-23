@@ -26,12 +26,70 @@ export const CHART_COLORS = {
 
 // Line colors for multi-asset overlay charts
 export const OVERLAY_LINE_COLORS = [
-  '#2962ff', // Royal Blue
-  '#00e676', // Bright Green
-  '#ff9100', // Bright Orange
-  '#e040fb', // Vivid Purple
-  '#00e5ff', // Cyan
-  '#ff5252', // Coral Red
-  '#ffd600', // Yellow
-  '#76ff03', // Lime
+  '#F59E0B', // Bybit Amber/Orange
+  '#38BDF8', // BingX Sky Blue
+  '#10B981', // Emerald Green
+  '#A855F7', // Vivid Purple
+  '#EC4899', // Pink / Fuchsia
+  '#FACC15', // Vibrant Yellow
+  '#84CC16', // Lime Green
+  '#EF4444', // Coral Red
+  '#14B8A6', // Teal / Mint
+  '#818CF8', // Indigo
 ];
+
+// Semantic Brand Exchange Colors
+export const EXCHANGE_COLORS = {
+  bybit: '#F59E0B', // Bybit Amber
+  bingx: '#38BDF8', // BingX Sky Blue
+};
+
+// High-contrast distinct palette for secondary / multi-curve overlays
+export const DISTINCT_CURVE_COLORS = [
+  '#10B981', // Emerald Green
+  '#A855F7', // Vivid Purple
+  '#EC4899', // Pink / Fuchsia
+  '#FACC15', // Vibrant Yellow
+  '#84CC16', // Lime Green
+  '#EF4444', // Coral Red
+  '#14B8A6', // Teal / Mint
+  '#818CF8', // Indigo
+  '#FB923C', // Tangerine
+  '#2DD4BF', // Turquoise
+];
+
+/**
+ * Asigna colores semánticos a las curvas de comparación:
+ * - 1er activo de Bybit -> Naranja/Ámbar Bybit (#F59E0B)
+ * - 1er activo de BingX -> Azul Cielo BingX (#38BDF8)
+ * - Curvas adicionales -> Paleta distintiva de alto contraste
+ */
+export function assignCompareColors<T extends { symbol: string; exchange?: string; color?: string }>(
+  items: T[]
+): (T & { color: string })[] {
+  let hasBybitPrimary = false;
+  let hasBingxPrimary = false;
+  let distinctIndex = 0;
+
+  return items.map((item) => {
+    const exch = (item.exchange || (item.symbol.includes('-') ? 'bingx' : 'bybit')).toLowerCase();
+    let assignedColor: string;
+
+    if (exch === 'bybit' && !hasBybitPrimary) {
+      assignedColor = EXCHANGE_COLORS.bybit;
+      hasBybitPrimary = true;
+    } else if (exch === 'bingx' && !hasBingxPrimary) {
+      assignedColor = EXCHANGE_COLORS.bingx;
+      hasBingxPrimary = true;
+    } else {
+      assignedColor = DISTINCT_CURVE_COLORS[distinctIndex % DISTINCT_CURVE_COLORS.length];
+      distinctIndex++;
+    }
+
+    return {
+      ...item,
+      color: assignedColor,
+    };
+  });
+}
+

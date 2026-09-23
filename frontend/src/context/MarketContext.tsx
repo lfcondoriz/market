@@ -20,7 +20,7 @@ import {
   addSymbolsBatchToWatchlist as apiAddSymbolsBatch,
   removeSymbolFromWatchlist as apiRemoveSymbol,
 } from '../services/api';
-import { OVERLAY_LINE_COLORS } from '../constants/theme';
+import { EXCHANGE_COLORS, assignCompareColors } from '../constants/theme';
 import type { AssetCategoryFilter } from '../constants/categories';
 import type {
   ActiveTabMode,
@@ -102,12 +102,12 @@ interface MarketContextType {
   clearCompare: () => void;
 }
 
-const DEFAULT_COMPARE_LIST: CompareItemState[] = [
-  { symbol: 'BTCUSDT', color: OVERLAY_LINE_COLORS[0], visible: true, exchange: 'bybit' },
-  { symbol: 'ETHUSDT', color: OVERLAY_LINE_COLORS[1], visible: true, exchange: 'bybit' },
-  { symbol: 'MARAUSDT', color: OVERLAY_LINE_COLORS[2], visible: true, exchange: 'bybit' },
-  { symbol: 'BITOUSDT', color: OVERLAY_LINE_COLORS[3], visible: true, exchange: 'bybit' },
-];
+const DEFAULT_COMPARE_LIST: CompareItemState[] = assignCompareColors([
+  { symbol: 'BTCUSDT', color: '', visible: true, exchange: 'bybit' },
+  { symbol: 'ETHUSDT', color: '', visible: true, exchange: 'bybit' },
+  { symbol: 'MARAUSDT', color: '', visible: true, exchange: 'bybit' },
+  { symbol: 'BITOUSDT', color: '', visible: true, exchange: 'bybit' },
+]);
 
 const MarketContext = createContext<MarketContextType | null>(null);
 
@@ -351,8 +351,9 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
           if (prev.length > 1) {
             setPreviousComparison(prev);
           }
+          const primaryColor = exch === 'bingx' ? EXCHANGE_COLORS.bingx : EXCHANGE_COLORS.bybit;
           const singleItem: CompareItemState[] = [
-            { symbol: sym, color: OVERLAY_LINE_COLORS[0], visible: true, exchange: exch },
+            { symbol: sym, color: primaryColor, visible: true, exchange: exch },
           ];
           try {
             localStorage.setItem('market_compare_items', JSON.stringify(singleItem));
@@ -669,17 +670,16 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
             idx === existingIdx ? { ...item, visible: true } : item
           );
         } else {
-          const nextColor =
-            OVERLAY_LINE_COLORS[prev.length % OVERLAY_LINE_COLORS.length];
           updated = [
             ...prev,
-            { symbol: sym, color: nextColor, visible: true, exchange: exch },
+            { symbol: sym, color: '', visible: true, exchange: exch },
           ];
         }
+        const colored = assignCompareColors(updated);
         try {
-          localStorage.setItem('market_compare_items', JSON.stringify(updated));
+          localStorage.setItem('market_compare_items', JSON.stringify(colored));
         } catch (e) {}
-        return updated;
+        return colored;
       });
     },
     []
@@ -689,17 +689,17 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     (symbol: string, exchange?: string) => {
       const sym = symbol.toUpperCase();
       const exch = exchange?.toLowerCase();
-      persistCompareItems(
-        compareItems.filter((item) => {
-          if (exch) {
-            return !(
-              item.symbol === sym &&
-              (item.exchange || 'bybit').toLowerCase() === exch
-            );
-          }
-          return item.symbol !== sym;
-        })
-      );
+      const remaining = compareItems.filter((item) => {
+        if (exch) {
+          return !(
+            item.symbol === sym &&
+            (item.exchange || 'bybit').toLowerCase() === exch
+          );
+        }
+        return item.symbol !== sym;
+      });
+      const colored = assignCompareColors(remaining);
+      persistCompareItems(colored);
       setFocusedSymbol((prev) => (prev === sym ? null : prev));
       if (soloSymbol === sym || (exch && soloSymbol === `${exch}_${sym}`)) {
         setSoloSymbol(null);
@@ -751,12 +751,14 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         }
       });
 
-      const selected = filtered.slice(0, 15).map((inst, index) => ({
-        symbol: inst.symbol,
-        color: OVERLAY_LINE_COLORS[index % OVERLAY_LINE_COLORS.length],
-        visible: true,
-        exchange: inst.exchange || 'bybit',
-      }));
+      const selected = assignCompareColors(
+        filtered.slice(0, 15).map((inst) => ({
+          symbol: inst.symbol,
+          color: '',
+          visible: true,
+          exchange: inst.exchange || 'bybit',
+        }))
+      );
 
       persistCompareItems(selected);
       setFocusedSymbol(selected.length > 0 ? selected[0].symbol : null);
@@ -766,16 +768,18 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   const applySymbolsPreset = useCallback((symbols: string[]) => {
     setSoloSymbol(null);
-    const selected = symbols.slice(0, 15).map((sym, index) => {
-      const cleanSym = sym.toUpperCase();
-      const exch = cleanSym.includes('-') ? 'bingx' : 'bybit';
-      return {
-        symbol: cleanSym,
-        color: OVERLAY_LINE_COLORS[index % OVERLAY_LINE_COLORS.length],
-        visible: true,
-        exchange: exch,
-      };
-    });
+    const selected = assignCompareColors(
+      symbols.slice(0, 15).map((sym) => {
+        const cleanSym = sym.toUpperCase();
+        const exch = cleanSym.includes('-') ? 'bingx' : 'bybit';
+        return {
+          symbol: cleanSym,
+          color: '',
+          visible: true,
+          exchange: exch,
+        };
+      })
+    );
     persistCompareItems(selected);
     setFocusedSymbol(selected.length > 0 ? selected[0].symbol : null);
   }, []);
