@@ -177,6 +177,7 @@ export const DividendCalendarPage: React.FC = () => {
   const [filterETF, setFilterETF] = useState(true);
   const [filterSpecial, setFilterSpecial] = useState(true);
   const [filterProjected, setFilterProjected] = useState(true);
+  const [filterHidePaused, setFilterHidePaused] = useState(false);
 
   // Data states
   const [calendarData, setCalendarData] = useState<DividendCalendarResponse | null>(null);
@@ -277,6 +278,39 @@ export const DividendCalendarPage: React.FC = () => {
     setSelectedDay(todayStr);
   };
 
+  // Day navigation helpers (step backward/forward day-by-day, syncing month when crossing boundaries)
+  const handlePrevDay = useCallback(() => {
+    const currentBase = selectedDay
+      ? new Date(Number(selectedDay.slice(0, 4)), Number(selectedDay.slice(5, 7)) - 1, Number(selectedDay.slice(8, 10)))
+      : new Date(year, month - 1, 1);
+    currentBase.setDate(currentBase.getDate() - 1);
+    const newY = currentBase.getFullYear();
+    const newM = currentBase.getMonth() + 1;
+    const newD = currentBase.getDate();
+    const newDayStr = `${newY}-${String(newM).padStart(2, '0')}-${String(newD).padStart(2, '0')}`;
+
+    if (newM !== month || newY !== year) {
+      setCurrentDate(new Date(newY, newM - 1, 1));
+    }
+    setSelectedDay(newDayStr);
+  }, [selectedDay, year, month]);
+
+  const handleNextDay = useCallback(() => {
+    const currentBase = selectedDay
+      ? new Date(Number(selectedDay.slice(0, 4)), Number(selectedDay.slice(5, 7)) - 1, Number(selectedDay.slice(8, 10)))
+      : new Date(year, month - 1, 1);
+    currentBase.setDate(currentBase.getDate() + 1);
+    const newY = currentBase.getFullYear();
+    const newM = currentBase.getMonth() + 1;
+    const newD = currentBase.getDate();
+    const newDayStr = `${newY}-${String(newM).padStart(2, '0')}-${String(newD).padStart(2, '0')}`;
+
+    if (newM !== month || newY !== year) {
+      setCurrentDate(new Date(newY, newM - 1, 1));
+    }
+    setSelectedDay(newDayStr);
+  }, [selectedDay, year, month]);
+
   // Filter events based on checklist checkboxes
   const filteredEvents = useMemo(() => {
     if (!calendarData?.events) return [];
@@ -290,9 +324,19 @@ export const DividendCalendarPage: React.FC = () => {
       if (typeLower.includes('special') && !filterSpecial) return false;
       if (!typeLower.includes('special') && !item.is_projected && assetLower !== 'etf' && !filterCash) return false;
 
+      // If user chooses to hide paused contracts
+      if (filterHidePaused) {
+        if (scopeFilter === 'bingx' && item.bingx_status === 'Closed') {
+          return false;
+        }
+        if (scopeFilter === 'all' && item.bingx_status === 'Closed' && !item.bybit_symbol && !item.quantfury_symbol) {
+          return false;
+        }
+      }
+
       return true;
     });
-  }, [calendarData, filterCash, filterETF, filterSpecial, filterProjected]);
+  }, [calendarData, filterCash, filterETF, filterSpecial, filterProjected, filterHidePaused, scopeFilter]);
 
   // Group filtered events by date
   const eventsByDate = useMemo(() => {
@@ -395,6 +439,13 @@ export const DividendCalendarPage: React.FC = () => {
     const total = filteredEvents.length;
     const bybitCount = filteredEvents.filter((e) => !!e.bybit_symbol).length;
     const bingxCount = filteredEvents.filter((e) => !!e.bingx_symbol).length;
+    const bingxActiveCount = filteredEvents.filter(
+      (e) => !!e.bingx_symbol && e.bingx_status === 'Trading'
+    ).length;
+    const bingxPausedCount = filteredEvents.filter(
+      (e) => !!e.bingx_symbol && e.bingx_status === 'Closed'
+    ).length;
+    const quantfuryCount = filteredEvents.filter((e) => !!e.quantfury_symbol).length;
     const projectedCount = filteredEvents.filter((e) => !!e.is_projected).length;
     const sumAmount = filteredEvents.reduce(
       (acc, e) => acc + (typeof e.amount === 'number' && !isNaN(e.amount) ? e.amount : 0),
@@ -414,7 +465,17 @@ export const DividendCalendarPage: React.FC = () => {
       }
     });
 
-    return { total, bybitCount, bingxCount, projectedCount, avgAmount, topDividend };
+    return {
+      total,
+      bybitCount,
+      bingxCount,
+      bingxActiveCount,
+      bingxPausedCount,
+      quantfuryCount,
+      projectedCount,
+      avgAmount,
+      topDividend,
+    };
   }, [filteredEvents]);
 
   return (
@@ -485,6 +546,9 @@ export const DividendCalendarPage: React.FC = () => {
             onViewModeChange={setViewMode}
             syncing={syncing}
             onSyncMonth={handleSyncMonth}
+            selectedDay={selectedDay}
+            onPrevDay={handlePrevDay}
+            onNextDay={handleNextDay}
           />
 
           {/* Main Split Layout: Left Sidebar + Central Calendar/Table */}
@@ -498,6 +562,8 @@ export const DividendCalendarPage: React.FC = () => {
               onFilterSpecialChange={setFilterSpecial}
               filterProjected={filterProjected}
               onFilterProjectedChange={setFilterProjected}
+              filterHidePaused={filterHidePaused}
+              onFilterHidePausedChange={setFilterHidePaused}
               stats={stats}
             />
 
@@ -558,6 +624,8 @@ export const DividendCalendarPage: React.FC = () => {
                       bingxTickerMap={bingxTickerMap}
                       isWsConnected={isBybitWsConnected || isBingXWsConnected}
                       scopeFilter={scopeFilter}
+                      onPrevDay={handlePrevDay}
+                      onNextDay={handleNextDay}
                     />
                   ) : (
                     <div className="dividend-calendar-hint-bar">

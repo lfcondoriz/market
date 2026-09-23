@@ -177,7 +177,14 @@ def get_live_exchange_prices() -> tuple[dict[str, tuple[float, float | None, flo
                         pnl = float(item.get("priceChangePercent", 0)) if item.get("priceChangePercent") else None
                         qv_val = item.get("quoteVolume")
                         turnover = float(qv_val) if qv_val else None
-                        bingx_map[sym] = (float(lp), pnl, turnover)
+                        val = (float(lp), pnl, turnover)
+                        bingx_map[sym] = val
+                        from app.transformations.bingx.bingx_instruments_transformer import to_canonical_bingx_symbol
+                        can = to_canonical_bingx_symbol(sym)
+                        if can:
+                            bingx_map[can] = val
+                            if can.endswith("USDT"):
+                                bingx_map[can[:-4]] = val
                     except ValueError:
                         pass
     except Exception as err:

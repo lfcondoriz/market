@@ -58,6 +58,8 @@ export const DividendDayCell: React.FC<DividendDayCellProps> = ({
                 ? 'is-bybit'
                 : ev.bingx_symbol
                 ? 'is-bingx'
+                : ev.quantfury_symbol
+                ? 'is-quantfury'
                 : ''
             }`}
             onClick={(e) => {
@@ -72,7 +74,9 @@ export const DividendDayCell: React.FC<DividendDayCellProps> = ({
               ev.ex_dividend_date
             }\nPay Date: ${ev.payment_date || '-'}${
               ev.bybit_symbol ? '\nBybit: ' + ev.bybit_symbol : ''
-            }${ev.bingx_symbol ? '\nBingX: ' + ev.bingx_symbol : ''}`}
+            }${ev.bingx_symbol ? '\nBingX: ' + ev.bingx_symbol + (ev.bingx_status === 'Closed' ? ' [PAUSADO]' : '') : ''}${
+              ev.quantfury_symbol ? '\nQuantfury: ' + ev.quantfury_symbol : ''
+            }`}
           >
             <span className="badge-dollar-icon">
               {ev.is_projected ? '~' : '$'}
@@ -81,9 +85,40 @@ export const DividendDayCell: React.FC<DividendDayCellProps> = ({
             {ev.is_projected && (
               <span className="badge-projected-tag">Est.</span>
             )}
-            {ev.bingx_symbol && !ev.bybit_symbol && !ev.is_projected && (
-              <span className="badge-tiny-tag">BX</span>
-            )}
+            {/* Exchange identifier tag in calendar cell */}
+            {(() => {
+              const count = (ev.bybit_symbol ? 1 : 0) + (ev.bingx_symbol ? 1 : 0) + (ev.quantfury_symbol ? 1 : 0);
+              if (count >= 3) {
+                return <span className="badge-tiny-tag all" title="Disponible en Bybit, BingX y Quantfury">3X</span>;
+              }
+              if (count === 2) {
+                const names = [
+                  ev.bybit_symbol && 'Bybit',
+                  ev.bingx_symbol && (ev.bingx_status === 'Closed' ? 'BingX (Pausado)' : 'BingX'),
+                  ev.quantfury_symbol && 'Quantfury',
+                ]
+                  .filter(Boolean)
+                  .join(' y ');
+                return <span className="badge-tiny-tag both" title={`Disponible en ${names}`}>2X</span>;
+              }
+              if (ev.bybit_symbol) {
+                return <span className="badge-tiny-tag bybit" title="Disponible en Bybit">BY</span>;
+              }
+              if (ev.bingx_symbol) {
+                return (
+                  <span
+                    className={`badge-tiny-tag bingx ${ev.bingx_status === 'Closed' ? 'paused' : ''}`}
+                    title={`Disponible en BingX${ev.bingx_status === 'Closed' ? ' (Pausado)' : ''}`}
+                  >
+                    {ev.bingx_status === 'Closed' ? 'BX⏸' : 'BX'}
+                  </span>
+                );
+              }
+              if (ev.quantfury_symbol) {
+                return <span className="badge-tiny-tag quantfury" title="Disponible en Quantfury">QF</span>;
+              }
+              return null;
+            })()}
           </div>
         ))}
 

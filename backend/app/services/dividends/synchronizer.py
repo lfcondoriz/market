@@ -32,29 +32,58 @@ _SYNCED_RANGES_CACHE: dict[str, datetime] = {}
 
 def clean_invalid_dividend_mappings() -> int:
     """
-    Cleans up any invalid bybit_symbol mappings in the dividends table that do NOT
-    belong to valid Bybit stock or ETF instruments (e.g. BZUSDT, CLUSDT, etc.).
+    Cleans up any invalid bybit_symbol and bingx_symbol mappings in the dividends table that do NOT
+    belong to active, currently trading Bybit or BingX stock/ETF instruments.
     """
     with Session(engine) as session:
-        valid_symbols_stmt = select(Instrument.symbol).where(
+        # 1. Clean invalid Bybit symbols
+        valid_bybit_stmt = select(Instrument.symbol).where(
+            Instrument.exchange == "bybit",
             Instrument.category == "linear",
+            Instrument.status == "Trading",
             func.lower(Instrument.symbol_type).in_(["stock", "etf"]),
         )
-        valid_symbols = set(session.execute(valid_symbols_stmt).scalars().all())
+        valid_bybit = set(session.execute(valid_bybit_stmt).scalars().all())
 
-        stmt = (
+        stmt_bybit = (
             update(Dividend)
             .where(
                 Dividend.bybit_symbol.is_not(None),
-                Dividend.bybit_symbol.not_in(valid_symbols),
+                Dividend.bybit_symbol.not_in(valid_bybit),
             )
             .values(bybit_symbol=None, updated_at=datetime.utcnow())
         )
-        result = session.execute(stmt)
-        cleaned_count = result.rowcount
+        res_bybit = session.execute(stmt_bybit)
+        cleaned_bybit = res_bybit.rowcount
+
+        # 2. Clean invalid BingX symbols (must exist in BingX linear stock/etf instruments)
+        valid_bingx_stmt = select(Instrument.api_symbol).where(
+            Instrument.exchange == "bingx",
+            Instrument.category == "linear",
+            func.lower(Instrument.symbol_type).in_(["stock", "etf"]),
+        )
+        valid_bingx = set(session.execute(valid_bingx_stmt).scalars().all())
+
+        stmt_bingx = (
+            update(Dividend)
+            .where(
+                Dividend.bingx_symbol.is_not(None),
+                Dividend.bingx_symbol.not_in(valid_bingx),
+            )
+            .values(bingx_symbol=None, updated_at=datetime.utcnow())
+        )
+        res_bingx = session.execute(stmt_bingx)
+        cleaned_bingx = res_bingx.rowcount
+
         session.commit()
-        logger.info("Cleaned %d invalid dividend bybit_symbol associations", cleaned_count)
-        return cleaned_count
+        total_cleaned = cleaned_bybit + cleaned_bingx
+        logger.info(
+            "Cleaned invalid dividend associations: %d Bybit, %d BingX (total %d)",
+            cleaned_bybit,
+            cleaned_bingx,
+            total_cleaned,
+        )
+        return total_cleaned
 
 
 def link_existing_dividends_to_bingx() -> int:
@@ -80,6 +109,33 @@ def link_existing_dividends_to_bingx() -> int:
             updated_count += res.rowcount
         session.commit()
     logger.info("Linked %d dividend records to BingX symbols", updated_count)
+    return updated_count
+
+
+def link_existing_dividends_to_quantfury() -> int:
+    """
+    Links existing rows in the dividends table to their corresponding Quantfury contract symbols.
+    """
+    from app.services.dividends.mapper import get_quantfury_stock_map
+    qf_map = get_quantfury_stock_map()
+    if not qf_map:
+        return 0
+
+    updated_count = 0
+    with Session(engine) as session:
+        for ticker, qf_sym in qf_map.items():
+            stmt = (
+                update(Dividend)
+                .where(
+                    Dividend.symbol == ticker,
+                    or_(Dividend.quantfury_symbol.is_(None), Dividend.quantfury_symbol != qf_sym),
+                )
+                .values(quantfury_symbol=qf_sym, updated_at=datetime.utcnow())
+            )
+            res = session.execute(stmt)
+            updated_count += res.rowcount
+        session.commit()
+    logger.info("Linked %d dividend records to Quantfury symbols", updated_count)
     return updated_count
 
 

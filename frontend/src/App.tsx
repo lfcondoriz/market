@@ -14,8 +14,9 @@ import { useFundingRates } from './hooks/useFundingRates';
 const MainWorkspace: React.FC = () => {
   const {
     activeSymbol,
-    timeframe,
+    activeExchange,
     category,
+    timeframe,
     activeTab,
     showSubChart,
     showWatchlist,
@@ -26,7 +27,8 @@ const MainWorkspace: React.FC = () => {
   const { fundingRates, loading: loadingFunding } = useFundingRates(
     activeSymbol,
     category,
-    showSubChart
+    showSubChart,
+    activeExchange
   );
 
   return (

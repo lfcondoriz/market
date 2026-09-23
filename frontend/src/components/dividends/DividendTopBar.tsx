@@ -33,6 +33,9 @@ interface DividendTopBarProps {
   onViewModeChange: (mode: DividendViewMode) => void;
   syncing: boolean;
   onSyncMonth: () => void;
+  selectedDay?: string | null;
+  onPrevDay?: () => void;
+  onNextDay?: () => void;
 }
 
 export const DividendTopBar: React.FC<DividendTopBarProps> = ({
@@ -52,6 +55,9 @@ export const DividendTopBar: React.FC<DividendTopBarProps> = ({
   onViewModeChange,
   syncing,
   onSyncMonth,
+  selectedDay,
+  onPrevDay,
+  onNextDay,
 }) => {
   return (
     <div className="dividend-topbar">
@@ -79,6 +85,18 @@ export const DividendTopBar: React.FC<DividendTopBarProps> = ({
             <span>BingX</span>
             {calendarData && (
               <span className="count-pill">{calendarData.bingx_events_count}</span>
+            )}
+          </button>
+
+          <button
+            className={`scope-btn ${scopeFilter === 'quantfury' ? 'active' : ''}`}
+            onClick={() => onScopeChange('quantfury')}
+            title="Mostrar solo activos disponibles en Quantfury (Acciones y ETFs al contado NYSE/NASDAQ)"
+          >
+            <DollarSign size={13} color="#F59E0B" />
+            <span>Quantfury</span>
+            {calendarData && (
+              <span className="count-pill">{calendarData.quantfury_events_count ?? 0}</span>
             )}
           </button>
 
@@ -121,6 +139,21 @@ export const DividendTopBar: React.FC<DividendTopBarProps> = ({
             <ChevronsRight size={15} />
           </button>
         </div>
+
+        {selectedDay && onPrevDay && onNextDay && (
+          <div className="dividend-day-nav-topbar">
+            <div className="topbar-divider" />
+            <button className="icon-btn day-step-topbar-btn" onClick={onPrevDay} title="Día anterior (←)">
+              <ChevronLeft size={14} />
+            </button>
+            <span className="dividend-current-day-pill" title={`Día seleccionado: ${selectedDay}`}>
+              Día {parseInt(selectedDay.slice(8), 10)}
+            </span>
+            <button className="icon-btn day-step-topbar-btn" onClick={onNextDay} title="Día siguiente (→)">
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Topbar Right: Search + View Modes + Sync */}

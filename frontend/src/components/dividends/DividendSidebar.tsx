@@ -6,6 +6,9 @@ export interface DividendMonthStats {
   total: number;
   bybitCount: number;
   bingxCount: number;
+  bingxActiveCount: number;
+  bingxPausedCount: number;
+  quantfuryCount: number;
   projectedCount: number;
   avgAmount: number;
   topDividend: DividendItem | null;
@@ -20,6 +23,8 @@ interface DividendSidebarProps {
   onFilterSpecialChange: (checked: boolean) => void;
   filterProjected: boolean;
   onFilterProjectedChange: (checked: boolean) => void;
+  filterHidePaused: boolean;
+  onFilterHidePausedChange: (checked: boolean) => void;
   stats: DividendMonthStats;
 }
 
@@ -32,6 +37,8 @@ export const DividendSidebar: React.FC<DividendSidebarProps> = ({
   onFilterSpecialChange,
   filterProjected,
   onFilterProjectedChange,
+  filterHidePaused,
+  onFilterHidePausedChange,
   stats,
 }) => {
   return (
@@ -85,6 +92,16 @@ export const DividendSidebar: React.FC<DividendSidebarProps> = ({
             <span className="check-badge badge-projected">~P</span>
             <span className="check-label">Estimados / Proyectados</span>
           </label>
+
+          <label className="checklist-item" title="Ocultar activos que solo tienen contratos pausados/cerrados en BingX (status 25)">
+            <input
+              type="checkbox"
+              checked={filterHidePaused}
+              onChange={(e) => onFilterHidePausedChange(e.target.checked)}
+            />
+            <span className="check-badge badge-paused">⏸</span>
+            <span className="check-label">Ocultar Pausados BingX</span>
+          </label>
         </div>
       </div>
 
@@ -108,8 +125,21 @@ export const DividendSidebar: React.FC<DividendSidebarProps> = ({
           </div>
           <div className="stat-row">
             <span className="stat-name">Activos en BingX:</span>
-            <span className="stat-val font-mono font-bold" style={{ color: '#60A5FA' }}>
-              {stats.bingxCount}
+            <div className="stat-val-stacked">
+              <span className="stat-val font-mono font-bold" style={{ color: '#60A5FA' }}>
+                {stats.bingxCount}
+              </span>
+              {stats.bingxPausedCount > 0 && (
+                <span className="stat-subval-tag" title={`${stats.bingxActiveCount} operables activos, ${stats.bingxPausedCount} pausados/cerrados por BingX`}>
+                  {stats.bingxActiveCount} act · {stats.bingxPausedCount} paus
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="stat-row">
+            <span className="stat-name">Activos en Quantfury:</span>
+            <span className="stat-val font-mono font-bold" style={{ color: '#F59E0B' }}>
+              {stats.quantfuryCount}
             </span>
           </div>
           <div className="stat-row">

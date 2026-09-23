@@ -49,10 +49,12 @@ def get_bybit_stock_map(session: Session) -> dict[str, tuple[str, str]]:
     Returns a mapping of uppercase base_coin/normalized ticker -> (bybit_symbol, symbol_type)
     e.g. 'AAPL' -> ('AAPLUSDT', 'stock')
     e.g. 'CVX' -> ('CVXSTOCKUSDT', 'stock')
-    Strictly filters for symbol_type in ('stock', 'etf') to avoid commodities like BZUSDT or crypto.
+    Strictly filters for exchange == 'bybit', status == 'Trading', and symbol_type in ('stock', 'etf').
     """
     stmt = select(Instrument.base_coin, Instrument.symbol, Instrument.symbol_type).where(
+        Instrument.exchange == "bybit",
         Instrument.category == "linear",
+        Instrument.status == "Trading",
         func.lower(Instrument.symbol_type).in_(["stock", "etf"]),
     )
     rows = session.execute(stmt).all()
@@ -86,10 +88,10 @@ def extract_bingx_stock_ticker(symbol: str) -> str:
     return clean.upper()
 
 
-def get_bingx_stock_map() -> dict[str, str]:
+def get_bingx_stock_map(session: Session | None = None) -> dict[str, str]:
     """
-    Returns a mapping of normalized ticker -> BingX contract symbol.
-    e.g. 'AAPL' -> 'NCSKAAPL2USD-USDT'
+    Returns a mapping of normalized ticker -> BingX contract symbol for all TradFi contracts.
+    e.g. 'AAPL' -> 'NCSKAAPL2USD-USDT', 'SCHD' -> 'NCSKSCHD2USD-USDT'
     Caches results in memory for 2 hours.
     """
     global _BINGX_STOCK_MAP_CACHE, _BINGX_MAP_LAST_FETCH
@@ -97,6 +99,30 @@ def get_bingx_stock_map() -> dict[str, str]:
     if _BINGX_STOCK_MAP_CACHE and _BINGX_MAP_LAST_FETCH:
         if (now - _BINGX_MAP_LAST_FETCH).total_seconds() < 7200:
             return _BINGX_STOCK_MAP_CACHE
+
+    # Attempt to load from PostgreSQL instruments table first
+    try:
+        from app.db.connection import engine
+        from sqlalchemy.orm import Session as DbSession
+        with DbSession(engine) as s:
+            stmt = select(Instrument.base_coin, Instrument.api_symbol).where(
+                Instrument.exchange == "bingx",
+                Instrument.category == "linear",
+                func.lower(Instrument.symbol_type).in_(["stock", "etf"]),
+            )
+            db_rows = s.execute(stmt).all()
+            if db_rows:
+                mapping = {
+                    base_coin.upper().strip(): api_sym
+                    for base_coin, api_sym in db_rows
+                    if base_coin and api_sym
+                }
+                _BINGX_STOCK_MAP_CACHE = mapping
+                _BINGX_MAP_LAST_FETCH = now
+                logger.info("Loaded %d BingX stock contracts from database", len(mapping))
+                return mapping
+    except Exception as e:
+        logger.debug("Could not load BingX map from DB: %s", e)
 
     try:
         url = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts"
@@ -111,8 +137,55 @@ def get_bingx_stock_map() -> dict[str, str]:
                     mapping[ticker] = sym
             _BINGX_STOCK_MAP_CACHE = mapping
             _BINGX_MAP_LAST_FETCH = now
-            logger.info("Loaded %d BingX stock contracts", len(mapping))
+            logger.info("Loaded %d BingX stock contracts from API", len(mapping))
             return mapping
     except Exception as err:
         logger.warning("Error fetching BingX stock contracts: %s", err)
-        return _BINGX_STOCK_MAP_CACHE
+        return _BINGX_STOCK_MAP_CACHE or {}
+
+
+_QUANTFURY_STOCK_MAP_CACHE: dict[str, str] = {}
+_QUANTFURY_MAP_LAST_FETCH: datetime | None = None
+
+
+def get_quantfury_stock_map() -> dict[str, str]:
+    """
+    Returns a mapping of normalized US ticker -> Quantfury contract symbol (shortName).
+    e.g. 'AAPL' -> 'AAPL.OQ', 'SCHD' -> 'SCHD', 'NVDA' -> 'NVDA.OQ'
+    Fetches the institutional instruments directory from Quantfury API.
+    Caches results in memory for 6 hours.
+    """
+    global _QUANTFURY_STOCK_MAP_CACHE, _QUANTFURY_MAP_LAST_FETCH
+    now = datetime.utcnow()
+    if _QUANTFURY_STOCK_MAP_CACHE and _QUANTFURY_MAP_LAST_FETCH:
+        if (now - _QUANTFURY_MAP_LAST_FETCH).total_seconds() < 21600:
+            return _QUANTFURY_STOCK_MAP_CACHE
+
+    try:
+        from curl_cffi import requests
+        from app.services.dividends.quantfury import QUANTFURY_BASE_URL, QUANTFURY_HEADERS
+
+        url = f"{QUANTFURY_BASE_URL}/instruments"
+        resp = requests.get(url, headers=QUANTFURY_HEADERS, impersonate="chrome120", timeout=12)
+        resp.raise_for_status()
+        data = resp.json().get("data", {})
+        updated = data.get("updated", [])
+
+        mapping: dict[str, str] = {}
+        for it in updated:
+            if it.get("s") == "share" and it.get("eci") == "US":
+                sn = it.get("sn", "")
+                snd = it.get("snd") or sn
+                ticker = snd.split(".")[0].upper().strip()
+                if ticker:
+                    mapping[ticker] = sn
+
+        if mapping:
+            _QUANTFURY_STOCK_MAP_CACHE = mapping
+            _QUANTFURY_MAP_LAST_FETCH = now
+            logger.info("Loaded %d Quantfury US stock/ETF instruments", len(mapping))
+            return mapping
+    except Exception as err:
+        logger.warning("Error fetching Quantfury stock instruments: %s", err)
+
+    return _QUANTFURY_STOCK_MAP_CACHE or {}

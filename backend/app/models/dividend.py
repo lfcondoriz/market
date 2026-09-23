@@ -15,6 +15,7 @@ class Dividend(Base):
     company_name: Mapped[str | None] = mapped_column(String(200))
     bybit_symbol: Mapped[str | None] = mapped_column(String(50), index=True)  # e.g. AAPLUSDT
     bingx_symbol: Mapped[str | None] = mapped_column(String(60), index=True)  # e.g. NCSKAAPL2USD-USDT
+    quantfury_symbol: Mapped[str | None] = mapped_column(String(30), index=True)  # e.g. AAPL, SCHD
     asset_type: Mapped[str] = mapped_column(String(30), default="stock", index=True)  # stock / etf
     dividend_type: Mapped[str] = mapped_column(String(30), default="Cash")  # Cash, Special, ETF
 

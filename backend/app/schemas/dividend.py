@@ -10,6 +10,7 @@ class DividendItemResponse(BaseModel):
     company_name: str | None = None
     bybit_symbol: str | None = None
     bingx_symbol: str | None = None
+    quantfury_symbol: str | None = None
     asset_type: str = "stock"
     dividend_type: str = "Cash"
     amount: float
@@ -28,6 +29,7 @@ class DividendItemResponse(BaseModel):
     bingx_price: float | None = None
     bingx_pnl_pct: float | None = None
     bingx_volume_24h: float | None = None
+    bingx_status: str | None = None
 
 
 class SearchedAssetSummary(BaseModel):
@@ -35,6 +37,7 @@ class SearchedAssetSummary(BaseModel):
     company_name: str | None = None
     bybit_symbol: str | None = None
     bingx_symbol: str | None = None
+    quantfury_symbol: str | None = None
     total_recorded_payments: int = 0
     latest_dividend_date: date | None = None
     latest_dividend_amount: float | None = None
@@ -50,6 +53,9 @@ class DividendCalendarResponse(BaseModel):
     total_events: int
     bybit_events_count: int
     bingx_events_count: int = 0
+    bingx_active_count: int = 0
+    bingx_paused_count: int = 0
+    quantfury_events_count: int = 0
     projected_events_count: int = 0
     events: list[DividendItemResponse]
     by_date: dict[str, list[DividendItemResponse]]
@@ -72,6 +78,7 @@ class DividendHistoryResponse(BaseModel):
     symbol: str
     bybit_symbol: str | None = None
     bingx_symbol: str | None = None
+    quantfury_symbol: str | None = None
     company_name: str | None = None
     current_yield_pct: float | None = None
     annualized_amount: float | None = None
