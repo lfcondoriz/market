@@ -15,7 +15,6 @@ import { TIMEFRAME_OPTIONS } from '../../constants/timeframes';
 export const TopBar: React.FC = () => {
   const {
     activeSymbol,
-    category,
     activeInstrument,
     timeframe,
     setTimeframe,
@@ -55,7 +54,6 @@ export const TopBar: React.FC = () => {
           >
             {isBingX ? 'BingX' : 'Bybit'}
           </span>
-          <span className="symbol-category-badge">{category}</span>
           {activeInstrument?.symbol_type && activeInstrument.symbol_type !== 'uncategorized' && (
             <span className={`badge-type-label ${activeInstrument.symbol_type.toLowerCase()}`}>
               {activeInstrument.symbol_type}

@@ -692,7 +692,17 @@ interface FloatingTooltipState {
             )}
 
             {/* Live Arbitrage Spread Indicator */}
-            {spreadInfo && (
+            {arbitragePair ? (
+              <span
+                className="live-spread-badge cursor-help"
+                title={`Arbitraje Delta-Neutral ${arbitragePair.base}: Short en ${arbitragePair.higherExchange} (${arbitragePair.higherExchange === 'Bybit' ? arbitragePair.bybitApr.toFixed(2) : arbitragePair.bingxApr.toFixed(2)}% APR) + Long en ${arbitragePair.lowerExchange} (${arbitragePair.lowerExchange === 'Bybit' ? arbitragePair.bybitApr.toFixed(2) : arbitragePair.bingxApr.toFixed(2)}% APR)`}
+              >
+                <Zap size={11} />
+                <span>
+                  Arbitraje {arbitragePair.base}: Spread +{arbitragePair.spreadApr.toFixed(2)}% APR
+                </span>
+              </span>
+            ) : spreadInfo ? (
               <span
                 className="live-spread-badge"
                 title={`Diferencial máximo entre activos seleccionados (${spreadInfo.highestSymbol} vs ${spreadInfo.lowestSymbol})`}
@@ -703,7 +713,7 @@ interface FloatingTooltipState {
                   {spreadInfo.lowestSymbol})
                 </span>
               </span>
-            )}
+            ) : null}
 
             {/* Solo Mode Banner Indicator (#5) */}
             {soloSymbol ? (
@@ -875,38 +885,6 @@ interface FloatingTooltipState {
             )}
           </div>
         </div>
-
-        {/* Delta-Neutral Arbitrage Banner */}
-        {arbitragePair && (
-          <div className="mx-4 mb-3 p-3 bg-gradient-to-r from-blue-950/40 via-purple-950/30 to-amber-950/40 border border-sky-500/30 rounded-lg flex flex-wrap items-center justify-between gap-3 text-xs shadow-lg">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30">
-                <Zap size={18} />
-              </div>
-              <div>
-                <div className="font-bold text-white text-sm flex items-center gap-2">
-                  <span>Arbitraje Bybit vs BingX: <span className="text-sky-300">{arbitragePair.base}</span></span>
-                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                    Spread APR: +{arbitragePair.spreadApr.toFixed(2)}%
-                  </span>
-                </div>
-                <div className="text-gray-400 text-[11px] mt-0.5">
-                  Estrategia Delta-Neutral: <strong className="text-emerald-400">Short en {arbitragePair.higherExchange}</strong> (tasa alta) + <strong className="text-sky-400">Long en {arbitragePair.lowerExchange}</strong> (tasa baja).
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2.5 font-mono text-[11px]">
-              <div className="px-2.5 py-1 rounded bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
-                <span>Bybit ({arbitragePair.bybitSymbol}): <strong>{arbitragePair.bybitApr.toFixed(2)}% APR</strong></span>
-              </div>
-              <div className="px-2.5 py-1 rounded bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
-                <span>BingX ({arbitragePair.bingxSymbol}): <strong>{arbitragePair.bingxApr.toFixed(2)}% APR</strong></span>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Multi-Asset Legend Chips with Live Ticker Values */}
         <div className="compare-legend-chips">

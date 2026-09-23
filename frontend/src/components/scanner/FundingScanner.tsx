@@ -524,9 +524,6 @@ export const FundingScanner: React.FC = () => {
                 </span>
               )}
             </div>
-            <p className="scanner-subtitle">
-              Screener institucional con cotizaciones en vivo, Open Interest y métricas acumuladas de base de datos.
-            </p>
           </div>
 
           <div className="scanner-top-actions">
