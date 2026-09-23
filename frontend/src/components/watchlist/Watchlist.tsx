@@ -13,7 +13,6 @@ import { CATEGORY_FILTERS, type AssetCategoryFilter } from '../../constants/cate
 import { useMarket } from '../../context/MarketContext';
 import { useBybitMultiTickers } from '../../hooks/useBybitMultiTickers';
 import { WatchlistItem } from './WatchlistItem';
-import { AssetDetailsCard } from './AssetDetailsCard';
 import { WatchlistManagerModal } from './WatchlistManagerModal';
 import { AddToListModal } from './AddToListModal';
 
@@ -22,7 +21,6 @@ export const Watchlist: React.FC = () => {
     activeSymbol,
     activeExchange,
     activeTab,
-    activeInstrument,
     setActiveSymbol,
     filterInstruments,
     loadingInstruments,
@@ -359,15 +357,6 @@ export const Watchlist: React.FC = () => {
           ))
         )}
       </div>
-
-      {/* Bottom Selected Asset Details */}
-      {activeInstrument && (
-        <AssetDetailsCard
-          instrument={activeInstrument}
-          currentSymbol={activeSymbol}
-          liveTicker={tickerMap.get(activeSymbol.toUpperCase())}
-        />
-      )}
 
       {/* Watchlist Manager Modal */}
       <WatchlistManagerModal

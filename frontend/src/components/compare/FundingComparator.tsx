@@ -26,8 +26,6 @@ import {
   Target,
   Zap,
   Radio,
-  Star,
-  Folder,
   RotateCcw,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
@@ -70,11 +68,8 @@ export const FundingComparator: React.FC = () => {
     removeCompareSymbol,
     toggleCompareVisibility,
     setAllCompareVisibility,
-    applyCategoryPreset,
-    applySymbolsPreset,
     clearCompare,
     filterInstruments,
-    customWatchlists,
     instruments,
   } = useMarket();
 
@@ -772,83 +767,6 @@ interface FloatingTooltipState {
             </div>
 
             <div className="topbar-divider" />
-
-            {/* Cross-Exchange Arbitrage Presets */}
-            <div className="preset-group">
-              <span className="preset-label">Arbitraje Bybit vs BingX:</span>
-              <button
-                className="chip-btn chip-btn-accent text-sky-400 border-sky-500/40 hover:bg-sky-500/10"
-                onClick={() => applySymbolsPreset(['BTCUSDT', 'BTC-USDT'])}
-                title="Comparar BTC Bybit vs BingX"
-              >
-                ⚡ BTC Arbitraje
-              </button>
-              <button
-                className="chip-btn chip-btn-accent text-sky-400 border-sky-500/40 hover:bg-sky-500/10"
-                onClick={() => applySymbolsPreset(['ETHUSDT', 'ETH-USDT'])}
-                title="Comparar ETH Bybit vs BingX"
-              >
-                ⚡ ETH Arbitraje
-              </button>
-              <button
-                className="chip-btn chip-btn-accent text-sky-400 border-sky-500/40 hover:bg-sky-500/10"
-                onClick={() => applySymbolsPreset(['SOLUSDT', 'SOL-USDT'])}
-                title="Comparar SOL Bybit vs BingX"
-              >
-                ⚡ SOL Arbitraje
-              </button>
-            </div>
-
-            {/* Category Presets */}
-            <div className="preset-group">
-              <span className="preset-label">Presets:</span>
-              <button
-                className="chip-btn"
-                onClick={() => applyCategoryPreset('crypto')}
-                title="Cargar principales criptomonedas"
-              >
-                Top Crypto
-              </button>
-              <button
-                className="chip-btn"
-                onClick={() => applyCategoryPreset('etf')}
-                title="Cargar todos los ETFs"
-              >
-                Todos los ETFs
-              </button>
-              <button
-                className="chip-btn"
-                onClick={() => applyCategoryPreset('stock')}
-                title="Cargar acciones (Stocks)"
-              >
-                Stocks
-              </button>
-            </div>
-
-            {/* Custom Watchlist Presets */}
-            {customWatchlists.length > 0 && (
-              <div className="preset-group">
-                <span className="preset-label">Mis Listas:</span>
-                {customWatchlists.map((wl) => (
-                  <button
-                    key={wl.id}
-                    className="chip-btn"
-                    onClick={() => applySymbolsPreset(wl.symbols)}
-                    title={`Cargar y comparar todos los activos de la lista ${wl.name}`}
-                    disabled={wl.symbols.length === 0}
-                  >
-                    {wl.is_default ? (
-                      <Star size={11} color="#F59E0B" fill="#F59E0B" />
-                    ) : (
-                      <Folder size={11} color="var(--accent-cyan)" />
-                    )}
-                    <span>
-                      {wl.name} ({wl.count})
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
 
             {/* Mass visibility toggle */}
             <button
