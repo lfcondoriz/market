@@ -35,7 +35,7 @@ export const SearchModal: React.FC = () => {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (filtered[selectedIndex]) {
-        setActiveSymbol(filtered[selectedIndex].symbol);
+        setActiveSymbol(filtered[selectedIndex].symbol, filtered[selectedIndex].exchange);
         closeSearch();
       }
     }
@@ -104,7 +104,7 @@ export const SearchModal: React.FC = () => {
                   key={`${inst.exchange || 'x'}_${inst.symbol}`}
                   className={`search-result-item ${index === selectedIndex ? 'selected' : ''}`}
                   onClick={() => {
-                    setActiveSymbol(inst.symbol);
+                    setActiveSymbol(inst.symbol, inst.exchange);
                     closeSearch();
                   }}
                 >

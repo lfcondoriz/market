@@ -9,7 +9,7 @@ interface WatchlistItemProps {
   item: InstrumentItem;
   isActive: boolean;
   liveTicker?: LiveTickerData;
-  onSelect: (symbol: string, exchange?: string) => void;
+  onSelect: (symbol: string, exchange?: string, e?: React.MouseEvent) => void;
   onAddToCompare?: (symbol: string, exchange?: string) => void;
   onOpenAddToList?: (symbol: string) => void;
 }
@@ -98,10 +98,10 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
     <div
       ref={rowRef}
       className={`watchlist-row ${isActive ? 'active' : ''}`}
-      onClick={() => onSelect(item.symbol, item.exchange)}
+      onClick={(e) => onSelect(item.symbol, item.exchange, e)}
       draggable
       onDragStart={handleDragStart}
-      title={`Arrastra ${item.symbol} (${item.exchange || 'Bybit'}) hacia el gráfico o comparador`}
+      title={`Clic para ver ${item.symbol}. Arrastra al gráfico o Ctrl+Clic para superponer en el comparador`}
     >
       {/* Star Favorite Button */}
       <button

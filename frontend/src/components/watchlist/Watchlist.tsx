@@ -140,8 +140,8 @@ export const Watchlist: React.FC = () => {
           nextIndex = currentIndex > 0 ? currentIndex - 1 : filtered.length - 1;
         }
 
-        const nextSymbol = filtered[nextIndex].symbol;
-        setActiveSymbol(nextSymbol);
+        const nextItem = filtered[nextIndex];
+        setActiveSymbol(nextItem.symbol, nextItem.exchange);
       }
     };
 
@@ -346,8 +346,8 @@ export const Watchlist: React.FC = () => {
                 (item.exchange || 'bybit').toLowerCase() === (activeExchange || 'bybit').toLowerCase()
               }
               liveTicker={tickerMap.get(item.symbol.toUpperCase())}
-              onSelect={(sym, exch) => {
-                if (activeTab === 'compare') {
+              onSelect={(sym, exch, e) => {
+                if (activeTab === 'compare' && (e?.ctrlKey || e?.metaKey)) {
                   addCompareSymbol(sym, exch);
                 } else {
                   setActiveSymbol(sym, exch);

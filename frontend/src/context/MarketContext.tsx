@@ -87,6 +87,8 @@ interface MarketContextType {
 
   // Comparison State & Actions
   compareItems: CompareItemState[];
+  previousComparison: CompareItemState[] | null;
+  restorePreviousComparison: () => void;
   focusedSymbol: string | null;
   setFocusedSymbol: (symbol: string | null) => void;
   soloSymbol: string | null;
@@ -346,26 +348,16 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       let nextTab = activeTab;
       if (activeTab === 'compare') {
         setCompareItems((prev) => {
-          const existingIdx = prev.findIndex(
-            (item) =>
-              item.symbol === sym &&
-              (item.exchange || 'bybit').toLowerCase() === exch
-          );
-          if (existingIdx >= 0) {
-            return prev.map((item, idx) =>
-              idx === existingIdx ? { ...item, visible: true } : item
-            );
+          if (prev.length > 1) {
+            setPreviousComparison(prev);
           }
-          const nextColor =
-            OVERLAY_LINE_COLORS[prev.length % OVERLAY_LINE_COLORS.length];
-          const updated = [
-            ...prev,
-            { symbol: sym, color: nextColor, visible: true, exchange: exch },
+          const singleItem: CompareItemState[] = [
+            { symbol: sym, color: OVERLAY_LINE_COLORS[0], visible: true, exchange: exch },
           ];
           try {
-            localStorage.setItem('market_compare_items', JSON.stringify(updated));
+            localStorage.setItem('market_compare_items', JSON.stringify(singleItem));
           } catch (e) {}
-          return updated;
+          return singleItem;
         });
       } else if (activeTab === 'scanner') {
         nextTab = 'chart';
@@ -454,6 +446,8 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     return DEFAULT_COMPARE_LIST;
   });
 
+  const [previousComparison, setPreviousComparison] = useState<CompareItemState[] | null>(null);
+
   const persistCompareItems = (items: CompareItemState[]) => {
     setCompareItems(items);
     try {
@@ -462,6 +456,13 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       console.error('Error persisting compare items:', e);
     }
   };
+
+  const restorePreviousComparison = useCallback(() => {
+    if (previousComparison && previousComparison.length > 0) {
+      persistCompareItems(previousComparison);
+      setPreviousComparison(null);
+    }
+  }, [previousComparison]);
 
   // Load instruments catalog and baseline market summary prices
   useEffect(() => {
@@ -832,6 +833,8 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       filterInstruments,
 
       compareItems,
+      previousComparison,
+      restorePreviousComparison,
       focusedSymbol,
       setFocusedSymbol,
       soloSymbol,
@@ -884,6 +887,8 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       closeSearch,
       filterInstruments,
       compareItems,
+      previousComparison,
+      restorePreviousComparison,
       focusedSymbol,
       soloSymbol,
       toggleSoloSymbol,

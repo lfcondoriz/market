@@ -28,6 +28,7 @@ import {
   Radio,
   Star,
   Folder,
+  RotateCcw,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { useMultiFundingRates } from '../../hooks/useMultiFundingRates';
@@ -59,6 +60,8 @@ const getSeriesKey = (s: { symbol: string; exchange?: string }) =>
 export const FundingComparator: React.FC = () => {
   const {
     compareItems,
+    previousComparison,
+    restorePreviousComparison,
     focusedSymbol,
     setFocusedSymbol,
     soloSymbol,
@@ -633,6 +636,35 @@ interface FloatingTooltipState {
                 ? `Funding Rate (${compareItems[0].symbol})`
                 : `Comparativa de Funding (${compareItems.length} activos superpuestos)`}
             </span>
+
+            {compareItems.length === 1 && (
+              <span className="text-[11px] text-gray-400 font-normal px-2 py-0.5 rounded bg-white/5 border border-white/10 hidden md:inline-flex items-center gap-1.5">
+                <span>Modo individual</span>
+                <span className="text-gray-500">•</span>
+                <span className="text-sky-400/90">Arrastra o pulsa '+' para superponer</span>
+              </span>
+            )}
+
+            {previousComparison && previousComparison.length > 1 && compareItems.length === 1 && (
+              <button
+                className="chip-btn restore-btn"
+                onClick={restorePreviousComparison}
+                title={`Restaurar la comparativa previa de ${previousComparison.length} activos`}
+                style={{
+                  borderColor: 'rgba(56, 189, 248, 0.4)',
+                  backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                  color: '#38bdf8',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '3px 8px',
+                  fontSize: '11px',
+                }}
+              >
+                <RotateCcw size={12} />
+                <span>Restaurar Comparativa ({previousComparison.length})</span>
+              </button>
+            )}
 
             {/* Live WebSocket Status Pill */}
             {isConnected && (
