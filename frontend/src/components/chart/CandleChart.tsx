@@ -27,7 +27,9 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   loading,
   onLogicalRangeChange,
 }) => {
-  const { activeSymbol, category, timeframe, setActiveSymbol } = useMarket();
+  const { activeSymbol, category, timeframe, setActiveSymbol, activeExchange, activeInstrument } = useMarket();
+  const isBingX = (activeExchange || activeInstrument?.exchange || '').toLowerCase() === 'bingx' || activeSymbol.includes('-');
+  const exchangeLabel = isBingX ? 'BingX' : 'Bybit';
   const [isDragOver, setIsDragOver] = useState(false);
 
   // Floating OHLC Legend State
@@ -100,7 +102,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
     symbol: activeSymbol,
     category,
     timeframe,
-    enabled: true,
+    enabled: !isBingX,
     onKlineUpdate: handleKlineTick,
   });
 
@@ -243,11 +245,11 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       <div className="chart-legend">
         <div className="legend-title">
           <span className="legend-symbol">{activeSymbol}</span>
-          <span className="legend-desc">{timeframe} • Bybit</span>
+          <span className="legend-desc">{timeframe} • {exchangeLabel}</span>
 
           {/* Live WebSocket Status Pill */}
           {isConnected && (
-            <span className="live-status-pill" title="Conexión en vivo WebSocket activa con Bybit">
+            <span className="live-status-pill" title={`Conexión en vivo WebSocket activa con ${exchangeLabel}`}>
               <span className="live-dot" />
               <span>EN VIVO</span>
             </span>

@@ -22,7 +22,8 @@ const DEFAULT_HEIGHT = 190;
 const MIN_HEIGHT = 90;
 
 export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => {
-  const { activeSymbol, toggleSubChart, subChartHeight, setSubChartHeight } = useMarket();
+  const { activeSymbol, toggleSubChart, subChartHeight, setSubChartHeight, activeExchange, activeInstrument } = useMarket();
+  const isBingX = (activeExchange || activeInstrument?.exchange || '').toLowerCase() === 'bingx' || activeSymbol.includes('-');
 
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -37,7 +38,7 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
   // Connect real-time WebSocket for live ticking funding rate
   const { isConnected, liveTicker, countdown } = useBybitWebSocket({
     symbol: activeSymbol,
-    enabled: true,
+    enabled: !isBingX,
   });
 
   // Resize Drag Handling
