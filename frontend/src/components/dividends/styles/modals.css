@@ -1,0 +1,363 @@
+/* ==========================================================================
+   Dividend Modals (History Details & Column Settings)
+   ========================================================================== */
+
+/* Modal: Dividend History Details */
+.dividend-modal-card {
+  background-color: #131722;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  width: 90%;
+  max-width: 720px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.dividend-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dividend-modal-title-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.div-icon-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: rgba(16, 185, 129, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.div-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.div-symbol {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.div-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.dividend-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dividend-modal-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.dividend-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.dividend-metric-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.div-m-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.div-m-value {
+  font-size: 15px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.div-m-hint {
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+/* Bar Chart */
+.dividend-bars-container {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dividend-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.dividend-bars-chart {
+  display: flex;
+  align-items: flex-end;
+  height: 100px;
+  gap: 8px;
+  padding-top: 15px;
+  overflow-x: auto;
+}
+
+.div-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
+.div-bar-amt {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  color: #10b981;
+}
+
+.div-bar-track {
+  flex: 1;
+  width: 14px;
+  background-color: rgba(255, 255, 255, 0.04);
+  border-radius: 3px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.div-bar-fill {
+  width: 100%;
+  background: linear-gradient(to top, #059669, #10b981);
+  border-radius: 3px;
+  transition: height 0.3s ease;
+}
+
+.div-bar-date {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.dividend-history-table-box {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 240px;
+}
+
+.dividend-history-table-box .dividend-table-wrapper {
+  max-height: 200px;
+}
+
+/* Column Settings Modal */
+.dividend-col-modal-card {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  width: 520px;
+  max-width: 95vw;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  animation: fadeIn 0.15s ease;
+}
+
+.dividend-col-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+}
+
+.col-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text-bright);
+}
+
+.col-modal-pill {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  background: rgba(37, 99, 235, 0.15);
+  color: #60a5fa;
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+.dividend-col-modal-actions {
+  display: flex;
+  gap: 8px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface-hover);
+}
+
+.dividend-col-modal-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  padding: 8px 18px;
+  background: rgba(37, 99, 235, 0.05);
+  border-bottom: 1px solid rgba(37, 99, 235, 0.12);
+  line-height: 1.4;
+}
+
+.dividend-col-list {
+  padding: 10px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  max-height: 380px;
+}
+
+.dividend-col-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  transition: all 0.15s ease;
+}
+
+.dividend-col-item:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.dividend-col-item.is-active {
+  border-color: rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.04);
+}
+
+.dividend-col-item.is-inactive {
+  opacity: 0.55;
+}
+
+.col-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  flex: 1;
+}
+
+.check-icon-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.col-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.col-item-label {
+  font-size: 12px;
+  color: var(--text-bright);
+}
+
+.col-item-desc {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.col-item-order-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.order-btn {
+  background: var(--bg-surface-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.order-btn:hover:not(:disabled) {
+  color: var(--text-bright);
+  border-color: var(--accent-blue);
+  background: rgba(37, 99, 235, 0.15);
+}
+
+.order-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.dividend-col-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.footer-save-note {
+  font-size: 11px;
+  color: var(--text-muted);
+}

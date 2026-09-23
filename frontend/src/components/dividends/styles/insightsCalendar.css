@@ -1,0 +1,434 @@
+/* ==========================================================================
+   Insights Sub-Navigation (Dividendos / Earnings / Datos Económicos)
+   ========================================================================== */
+
+.insights-subnav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.insights-subnav-tabs {
+  display: inline-flex;
+  background-color: var(--bg-surface-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.insights-subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  border: none;
+  padding: 5px 14px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.insights-subtab-btn:hover {
+  color: var(--text-bright);
+}
+
+.insights-subtab-btn.active {
+  background-color: var(--bg-surface);
+  color: var(--accent-blue);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.insights-subnav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ==========================================================================
+   Economic Calendar & Earnings Calendar View Styling
+   ========================================================================== */
+
+.economic-calendar-container,
+.earnings-calendar-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  background-color: #0b0e14;
+  padding: 16px 20px;
+  gap: 16px;
+}
+
+.economic-header,
+.earnings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 14px 18px;
+}
+
+.economic-title-area,
+.earnings-title-area {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.economic-subtitle,
+.earnings-subtitle {
+  font-size: 12px;
+}
+
+.economic-actions,
+.earnings-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.economic-search-input,
+.earnings-search-input {
+  background-color: var(--bg-surface-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--text-bright);
+  min-width: 220px;
+}
+
+.economic-search-input:focus,
+.earnings-search-input:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+}
+
+.economic-select {
+  background-color: var(--bg-surface-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--text-bright);
+  cursor: pointer;
+}
+
+.economic-groups-list,
+.earnings-groups-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.economic-date-group,
+.earnings-date-group {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.economic-date-header,
+.earnings-date-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background-color: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--text-bright);
+}
+
+.economic-date-header .count-tag,
+.earnings-date-header .count-tag {
+  margin-left: auto;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  background-color: rgba(255, 255, 255, 0.06);
+  padding: 2px 8px;
+  border-radius: 10px;
+  color: var(--text-muted);
+}
+
+.economic-table-wrapper,
+.earnings-table-wrapper {
+  overflow-x: auto;
+}
+
+.economic-table,
+.earnings-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.earnings-table {
+  min-width: 820px;
+}
+
+.economic-table {
+  min-width: 860px;
+}
+
+.economic-table th,
+.earnings-table th {
+  padding: 9px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: rgba(0, 0, 0, 0.22);
+  vertical-align: middle;
+  letter-spacing: 0.3px;
+}
+
+.economic-table td,
+.earnings-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  vertical-align: middle;
+}
+
+.economic-row:hover,
+.earnings-row:hover {
+  background-color: rgba(255, 255, 255, 0.025);
+}
+
+/* Specific Column Widths & Strict Alignments for Earnings Table */
+.earnings-table .col-symbol {
+  width: 20%;
+  text-align: left;
+}
+
+.earnings-table .col-time {
+  width: 24%;
+  text-align: left;
+}
+
+.earnings-table .col-estimate {
+  width: 15%;
+  text-align: right;
+}
+
+.earnings-table .col-actual {
+  width: 15%;
+  text-align: right;
+}
+
+.earnings-table .col-diff {
+  width: 16%;
+  text-align: right;
+}
+
+.earnings-table .col-currency {
+  width: 10%;
+  text-align: center;
+}
+
+/* Specific Column Widths & Strict Alignments for Economic Table */
+.economic-table .col-country {
+  width: 20%;
+  text-align: left;
+}
+
+.economic-table .col-time {
+  width: 13%;
+  text-align: left;
+}
+
+.economic-table .col-indicator {
+  width: 37%;
+  text-align: left;
+}
+
+.economic-table .col-forecast {
+  width: 12%;
+  text-align: right;
+}
+
+.economic-table .col-prev {
+  width: 12%;
+  text-align: right;
+}
+
+.economic-table .col-unit {
+  width: 6%;
+  text-align: center;
+}
+
+.country-cell {
+  vertical-align: middle;
+}
+
+.country-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.time-cell-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.country-flag {
+  font-size: 16px;
+}
+
+.country-name {
+  color: var(--text-bright);
+}
+
+.country-iso {
+  font-size: 10px;
+  background-color: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--text-secondary);
+}
+
+.event-cell {
+  color: var(--text-bright);
+  font-weight: 500;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+.time-cell {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.unit-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  background-color: rgba(255, 255, 255, 0.06);
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+}
+
+.symbol-badge-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+  color: var(--text-bright);
+  transition: all 0.15s ease;
+}
+
+.symbol-badge-link:hover {
+  background-color: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.symbol-badge-link .text-accent {
+  color: #38bdf8 !important;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.symbol-badge-link .exchange-tag {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  background-color: rgba(255, 255, 255, 0.06);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.symbol-badge-link:hover .exchange-tag {
+  color: var(--text-bright);
+}
+
+.diff-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  min-width: 56px;
+}
+
+.diff-pill.up {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.diff-pill.down {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.currency-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  background-color: rgba(255, 255, 255, 0.08);
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  min-width: 44px;
+}
+
+.economic-error-banner,
+.earnings-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  font-size: 12px;
+}
+
+.economic-loading-state,
+.earnings-loading-state,
+.economic-empty-state,
+.earnings-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  text-align: center;
+  gap: 8px;
+}

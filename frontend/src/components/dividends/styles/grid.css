@@ -1,0 +1,253 @@
+/* ==========================================================================
+   Dividend Calendar Grid View
+   ========================================================================== */
+
+/* Central Content Area */
+.dividend-main-content,
+.dividend-content-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  background-color: #0b0e14;
+}
+
+/* Calendar Grid Mode */
+.dividend-calendar-wrapper {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: #0d1017;
+  overflow: hidden;
+}
+
+.dividend-calendar-header-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.calendar-col-header {
+  padding: 6px 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-right: 1px solid rgba(42, 46, 57, 0.3);
+}
+
+.calendar-col-header:last-child {
+  border-right: none;
+}
+
+.dividend-calendar-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: minmax(85px, 1fr);
+  overflow-y: auto;
+}
+
+.calendar-day-cell {
+  border-right: 1px solid rgba(42, 46, 57, 0.3);
+  border-bottom: 1px solid rgba(42, 46, 57, 0.3);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  min-height: 85px;
+  position: relative;
+  background-color: transparent;
+}
+
+.calendar-day-cell:nth-child(7n) {
+  border-right: none;
+}
+
+.calendar-day-cell.faded {
+  opacity: 0.3;
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.calendar-day-cell:hover:not(.faded) {
+  background-color: rgba(41, 98, 255, 0.05);
+}
+
+.calendar-day-cell.selected {
+  background-color: rgba(14, 116, 144, 0.25) !important;
+  border: 1px solid var(--accent-blue) !important;
+  box-shadow: inset 0 0 10px rgba(14, 116, 144, 0.3);
+}
+
+.calendar-day-cell.today {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.16) 0%, rgba(15, 23, 42, 0.65) 100%) !important;
+  border-top: 3px solid #3b82f6 !important;
+  border-left: 1px solid rgba(59, 130, 246, 0.4) !important;
+  border-right: 1px solid rgba(59, 130, 246, 0.4) !important;
+  border-bottom: 1px solid rgba(59, 130, 246, 0.4) !important;
+  box-shadow: inset 0 0 14px rgba(37, 99, 235, 0.18), 0 0 8px rgba(37, 99, 235, 0.12);
+  z-index: 2;
+}
+
+.calendar-day-cell.today.selected {
+  background: linear-gradient(180deg, rgba(14, 116, 144, 0.4) 0%, rgba(37, 99, 235, 0.28) 100%) !important;
+  border: 1px solid #38bdf8 !important;
+  border-top: 3px solid #38bdf8 !important;
+  box-shadow: inset 0 0 16px rgba(56, 189, 248, 0.35), 0 0 12px rgba(56, 189, 248, 0.25) !important;
+}
+
+.day-cell-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.day-number-badge-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.day-number {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+.day-number.is-today-pill {
+  background-color: #2563eb;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 11px;
+  min-width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  padding: 0 5px;
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.5);
+}
+
+.today-badge-chip {
+  font-size: 8.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #bfdbfe;
+  background: rgba(37, 99, 235, 0.28);
+  border: 1px solid rgba(96, 165, 250, 0.5);
+  padding: 1px 5px;
+  border-radius: 3px;
+  line-height: 1.2;
+}
+
+.dividend-row.is-today-row {
+  background-color: rgba(37, 99, 235, 0.1) !important;
+  border-left: 3px solid #3b82f6 !important;
+}
+
+.dividend-row.is-today-row:hover {
+  background-color: rgba(37, 99, 235, 0.18) !important;
+}
+
+.ex-date-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.record-date-box,
+.payment-date-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.badge-pending-announcement {
+  font-size: 10px;
+  font-family: var(--font-sans);
+  color: #94a3b8;
+  background-color: rgba(148, 163, 184, 0.1);
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+  display: inline-block;
+  cursor: help;
+}
+
+.day-event-count {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  padding: 1px 4px;
+  border-radius: 8px;
+}
+
+.day-cell-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.event-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background-color: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-size: 10px;
+  color: #e2e8f0;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.12s ease;
+}
+
+.event-badge:hover {
+  background-color: rgba(16, 185, 129, 0.28);
+  border-color: #10b981;
+  transform: translateY(-1px);
+}
+
+.event-badge.is-bybit {
+  border-color: #10b981;
+  box-shadow: 0 0 4px rgba(16, 185, 129, 0.25);
+  font-weight: 600;
+}
+
+.badge-dollar-icon {
+  color: #10b981;
+  font-weight: 700;
+  font-size: 9px;
+}
+
+.badge-sym-text {
+  font-family: var(--font-mono);
+}
+
+.event-badge-more {
+  font-size: 9px;
+  color: var(--text-muted);
+  padding: 1px 4px;
+  cursor: pointer;
+  text-align: right;
+}
+
+.event-badge-more:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}

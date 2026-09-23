@@ -1,0 +1,215 @@
+/* ==========================================================================
+   Dividend TopBar & Layout Container
+   ========================================================================== */
+
+.dividend-page-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background-color: #0b0e14;
+  height: calc(100vh - 46px);
+  overflow: hidden;
+}
+
+.dividend-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 14px;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.dividend-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dividend-scope-selector {
+  display: flex;
+  background-color: var(--bg-surface-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.scope-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 4px 10px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.scope-btn:hover {
+  color: var(--text-bright);
+}
+
+.scope-btn.active {
+  background-color: var(--bg-surface);
+  color: var(--text-bright);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.count-pill {
+  background-color: rgba(255, 255, 255, 0.08);
+  font-size: 10px;
+  font-family: var(--font-mono);
+  padding: 1px 5px;
+  border-radius: 10px;
+  color: var(--text-muted);
+}
+
+.dividend-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dividend-today-btn {
+  background: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.dividend-today-btn:hover {
+  color: var(--text-bright);
+  border-color: var(--accent-blue);
+}
+
+.dividend-current-month {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-bright);
+  min-width: 140px;
+  text-align: center;
+}
+
+.dividend-day-nav-topbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.day-step-topbar-btn {
+  padding: 2px 4px;
+}
+
+.dividend-current-day-pill {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  border-radius: 4px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+.dividend-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dividend-search-box {
+  display: flex;
+  align-items: center;
+  background-color: var(--bg-surface-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 4px 8px;
+  gap: 6px;
+  width: 220px;
+}
+
+.dividend-search-input {
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 11px;
+  color: var(--text-bright);
+  width: 100%;
+}
+
+.dividend-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.dividend-view-tabs {
+  display: flex;
+  background-color: var(--bg-surface-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 2px;
+}
+
+.view-tab-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.view-tab-btn:hover {
+  color: var(--text-bright);
+}
+
+.view-tab-btn.active {
+  background-color: var(--accent-blue);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.dividend-sync-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: rgba(41, 98, 255, 0.1);
+  border: 1px solid var(--accent-blue);
+  border-radius: 4px;
+  color: var(--accent-blue);
+  font-size: 11px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.dividend-sync-btn:hover:not(:disabled) {
+  background-color: var(--accent-blue);
+  color: #ffffff;
+}
+
+.dividend-sync-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Main Split Layout */
+.dividend-main-layout {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}

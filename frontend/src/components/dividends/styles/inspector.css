@@ -1,0 +1,616 @@
+/* ==========================================================================
+   Dividend Day Inspector & Table Component Styles
+   ========================================================================== */
+
+/* Bottom Table Section (Thinkorswim Table) */
+.dividend-table-section {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--bg-surface);
+}
+
+.dividend-table-section.full-list {
+  flex: 1;
+  height: 100%;
+}
+
+.dividend-table-section.day-inspector {
+  height: 230px;
+  max-height: 260px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.dividend-calendar-hint-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 14px;
+  background-color: #0d111a;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.text-link-btn {
+  background: none;
+  border: none;
+  color: var(--accent-blue);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.12s ease;
+}
+
+.text-link-btn:hover {
+  text-decoration: underline;
+  color: #60a5fa;
+}
+
+.dividend-table-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px;
+  background-color: #131722;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.table-title-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.table-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+.table-count-badge {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.day-nav-arrow-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.day-nav-arrow-btn:hover {
+  background-color: rgba(59, 130, 246, 0.18);
+  border-color: rgba(59, 130, 246, 0.45);
+  color: #93c5fd;
+  transform: translateY(-1px);
+}
+
+.day-nav-arrow-btn:active {
+  transform: scale(0.97);
+}
+
+.dividend-table-wrapper {
+  flex: 1;
+  overflow: auto;
+}
+
+.dividend-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  text-align: left;
+}
+
+.dividend-data-table th {
+  background-color: #131722;
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: 7px 10px;
+  position: sticky;
+  top: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: 2;
+  white-space: nowrap;
+}
+
+.dividend-data-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(42, 46, 57, 0.25);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.dividend-row {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.dividend-row:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.symbol-name-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.sym-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sym-code {
+  color: var(--text-bright);
+  font-size: 12px;
+}
+
+.comp-name {
+  font-size: 10px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge-bybit-live {
+  display: inline-block;
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.badge-bingx-live {
+  display: inline-block;
+  background-color: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.badge-quantfury-live {
+  display: inline-block;
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.exchange-badges-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+
+.event-badge.is-bingx {
+  border-left: 2px solid #3b82f6;
+}
+
+.event-badge.is-quantfury {
+  border-left: 2px solid #f59e0b;
+}
+
+.event-badge.is-both {
+  border-left: 2px solid #10b981;
+  border-right: 2px solid #3b82f6;
+}
+
+.badge-tiny-tag {
+  font-size: 8px;
+  font-weight: 700;
+  padding: 0 3px;
+  border-radius: 2px;
+  background-color: rgba(59, 130, 246, 0.3);
+  color: #93c5fd;
+  margin-left: 2px;
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 1.2;
+}
+
+.badge-tiny-tag.bybit {
+  background-color: rgba(16, 185, 129, 0.25);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.badge-tiny-tag.bingx {
+  background-color: rgba(59, 130, 246, 0.25);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.4);
+}
+
+.badge-tiny-tag.bingx.paused {
+  background-color: rgba(245, 158, 11, 0.25);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.badge-tiny-tag.quantfury {
+  background-color: rgba(245, 158, 11, 0.25);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.badge-contract-status {
+  font-size: 8px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 2px;
+  margin-left: 5px;
+  letter-spacing: 0.3px;
+  line-height: 1.1;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.badge-contract-status.paused {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.badge-tiny-tag.both {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.35) 0%, rgba(59, 130, 246, 0.35) 100%);
+  color: #f1f5f9;
+  border: 1px solid rgba(16, 185, 129, 0.5);
+}
+
+.badge-tiny-tag.all {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.4) 0%, rgba(245, 158, 11, 0.4) 50%, rgba(59, 130, 246, 0.4) 100%);
+  color: #f1f5f9;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+/* ==========================================================================
+   Sortable Columns & Header Actions
+   ========================================================================== */
+
+.sortable-th {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sortable-th:hover {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-bright);
+}
+
+.sortable-th.active-sort {
+  color: var(--accent-blue) !important;
+  background-color: rgba(37, 99, 235, 0.08);
+}
+
+.th-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.th-content.justify-end {
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.sort-icon-box {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sort-idle {
+  opacity: 0.35;
+  transition: opacity 0.15s ease;
+}
+
+.sortable-th:hover .sort-idle {
+  opacity: 0.8;
+  color: var(--text-secondary);
+}
+
+.table-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge-frequency {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  background: rgba(168, 85, 247, 0.15);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+   Live Price Cell & WebSocket Indicator Styles
+   ========================================================================== */
+
+.live-price-cell {
+  vertical-align: middle;
+}
+
+.single-live-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.live-price-cell-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.live-price-sub-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.live-exchange-pill {
+  font-size: 8px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 2px;
+  line-height: 1.2;
+  letter-spacing: 0.3px;
+}
+
+.live-exchange-pill.bybit {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.live-exchange-pill.bingx {
+  background-color: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+
+.live-exchange-pill.quantfury {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.live-exchange-pill.bingx.paused {
+  background-color: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.single-live-price.paused {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.price-status-badge.paused {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #f59e0b;
+  background-color: rgba(245, 158, 11, 0.12);
+  border: 1px dashed rgba(245, 158, 11, 0.4);
+  border-radius: 3px;
+  padding: 1px 5px;
+  letter-spacing: 0.4px;
+}
+
+.stat-val-stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.stat-subval-tag {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  color: #94a3b8;
+  letter-spacing: -0.2px;
+}
+
+.check-badge.badge-paused {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  font-size: 10px;
+}
+
+.live-price-text {
+  font-size: 11px;
+  color: var(--text-bright);
+}
+
+.live-pnl-badge {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.live-pnl-badge.up {
+  color: #10b981;
+}
+
+.live-pnl-badge.down {
+  color: #ef4444;
+}
+
+/* WebSocket Live Indicator */
+.live-ws-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: #10b981;
+  background-color: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  padding: 3px 8px;
+  border-radius: 12px;
+}
+
+.live-ws-dot {
+  width: 6px;
+  height: 6px;
+  background-color: #10b981;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #10b981;
+  animation: liveWsPulse 1.8s infinite ease-in-out;
+}
+
+@keyframes liveWsPulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+    box-shadow: 0 0 8px #10b981;
+  }
+  100% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+}
+
+/* Capital Simulator Widget in Table Header */
+.capital-sim-widget {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--bg-surface-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 3px 8px;
+  transition: border-color 0.15s ease;
+}
+
+.capital-sim-widget:focus-within {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 1px var(--accent-blue);
+}
+
+.sim-label {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.sim-input-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sim-currency {
+  font-size: 11px;
+  color: #10b981;
+  font-weight: 700;
+}
+
+.sim-input {
+  background: none;
+  border: none;
+  color: var(--text-bright);
+  font-size: 11px;
+  width: 62px;
+  padding: 0;
+  text-align: right;
+  outline: none;
+}
+
+.sim-input::-webkit-inner-spin-button,
+.sim-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.sim-unit {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* Payout per Investment Cell */
+.payout-invest-cell {
+  white-space: nowrap;
+}
+
+.payout-invest-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.15;
+}
+
+.payout-cash-value {
+  font-size: 12px;
+  color: #10b981;
+  letter-spacing: -0.2px;
+}
+
+.payout-shares-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* Volume 24h Cell */
+.volume-24h-cell {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.volume-24h-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.volume-24h-val {
+  font-size: 11px;
+  color: var(--text-bright);
+}
