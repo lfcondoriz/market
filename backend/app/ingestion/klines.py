@@ -22,12 +22,17 @@ def get_symbols_for_klines(
     category: str,
     symbol_type: str | None = None,
     symbols: list[str] | None = None,
+    exchange: str = "bybit",
 ) -> list[str]:
     if symbols:
         return symbols
 
     with Session(engine) as database:
-        query = select(Instrument.symbol).where(Instrument.category == category)
+        query = select(Instrument.symbol).where(
+            Instrument.category == category,
+            Instrument.exchange == exchange,
+            Instrument.status == "Trading",
+        )
 
         if symbol_type is not None:
             query = query.where(Instrument.symbol_type == symbol_type)
@@ -41,6 +46,7 @@ def build_ranges_for_symbol(
     category: str,
     symbol: str,
     interval: str,
+    exchange: str = "bybit",
     start_time: int | None = None,
     end_time: int | None = None,
     reset_history: bool = False,
@@ -57,6 +63,7 @@ def build_ranges_for_symbol(
         category=category,
         symbol=symbol,
         interval=interval,
+        exchange=exchange,
     )
 
     if oldest_ts is None and newest_ts is None:
@@ -75,6 +82,7 @@ def sync_symbol_kline_history(
     client: HTTP,
     category: str,
     symbol: str,
+    exchange: str = "bybit",
     interval: str = "1",
     start_time: int | None = None,
     end_time: int | None = None,
@@ -87,6 +95,7 @@ def sync_symbol_kline_history(
         category=category,
         symbol=symbol,
         interval=interval,
+        exchange=exchange,
         start_time=start_time,
         end_time=end_time,
         reset_history=reset_history,
@@ -94,9 +103,10 @@ def sync_symbol_kline_history(
 
     if not ranges:
         logger.info(
-            "No kline sync needed for symbol=%s category=%s interval=%s",
+            "No kline sync needed for symbol=%s category=%s exchange=%s interval=%s",
             symbol,
             category,
+            exchange,
             interval,
         )
         return 0
@@ -114,9 +124,10 @@ def sync_symbol_kline_history(
 
         if not raw_klines:
             logger.info(
-                "No kline data found for symbol=%s category=%s interval=%s range=(%s,%s)",
+                "No kline data found for symbol=%s category=%s exchange=%s interval=%s range=(%s,%s)",
                 symbol,
                 category,
+                exchange,
                 interval,
                 current_start_time,
                 current_end_time,
@@ -128,14 +139,16 @@ def sync_symbol_kline_history(
             category=category,
             symbol=symbol,
             interval=interval,
+            exchange=exchange,
         )
         processed = upsert_klines(klines_data)
         total_processed += processed
 
         logger.info(
-            "Kline sync finished: processed=%s category=%s symbol=%s interval=%s range=(%s,%s)",
+            "Kline sync finished: processed=%s category=%s exchange=%s symbol=%s interval=%s range=(%s,%s)",
             processed,
             category,
+            exchange,
             symbol,
             interval,
             current_start_time,
@@ -149,6 +162,7 @@ def ingest_klines(
     category: str = "linear",
     symbols: list[str] | None = None,
     symbol_type: str | None = None,
+    exchange: str = "bybit",
     interval: str = "1",
     start_time: int | None = None,
     end_time: int | None = None,
@@ -160,11 +174,13 @@ def ingest_klines(
         category=category,
         symbol_type=symbol_type,
         symbols=symbols,
+        exchange=exchange,
     )
 
     if not symbols_to_sync:
         logger.warning(
-            "No symbols selected for kline ingestion: category=%s symbol_type=%s",
+            "No symbols selected for kline ingestion: exchange=%s category=%s symbol_type=%s",
+            exchange,
             category,
             symbol_type,
         )
@@ -173,16 +189,25 @@ def ingest_klines(
     active_client = client or create_client()
 
     for symbol in symbols_to_sync:
-        sync_symbol_kline_history(
-            client=active_client,
-            category=category,
-            symbol=symbol,
-            interval=interval,
-            start_time=start_time,
-            end_time=end_time,
-            limit=limit,
-            reset_history=reset_history,
-        )
+        try:
+            sync_symbol_kline_history(
+                client=active_client,
+                category=category,
+                symbol=symbol,
+                exchange=exchange,
+                interval=interval,
+                start_time=start_time,
+                end_time=end_time,
+                limit=limit,
+                reset_history=reset_history,
+            )
+        except Exception as exc:
+            logger.warning(
+                "Error syncing klines for symbol=%s (exchange=%s): %s",
+                symbol,
+                exchange,
+                exc,
+            )
 
 
 def main() -> None:

@@ -70,17 +70,23 @@ def _get_bingx_live_tickers() -> dict[str, dict]:
         # 1. Fetch 24h ticker data
         url_tickers = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker"
         req_tickers = urllib.request.Request(url_tickers, headers={"User-Agent": "MarketApp/1.0"})
+        from app.transformations.bingx.bingx_instruments_transformer import to_canonical_bingx_symbol
+
         with urllib.request.urlopen(req_tickers, timeout=4.0) as res:
             p = json.loads(res.read().decode("utf-8"))
             for item in p.get("data", []):
                 sym = item.get("symbol")
                 if sym:
-                    merged[sym] = {
+                    data = {
                         "lastPrice": item.get("lastPrice"),
                         "price24hPcnt": item.get("priceChangePercent"),
                         "turnover24h": item.get("quoteVolume"),
                         "volume24h": item.get("volume"),
                     }
+                    merged[sym] = data
+                    can_sym = to_canonical_bingx_symbol(sym)
+                    if can_sym:
+                        merged[can_sym] = data
 
         # 2. Fetch live premium index & funding rates
         url_pi = "https://open-api.bingx.com/openApi/swap/v2/quote/premiumIndex"
@@ -90,11 +96,19 @@ def _get_bingx_live_tickers() -> dict[str, dict]:
             for item in p.get("data", []):
                 sym = item.get("symbol")
                 if sym:
+                    pi_data = {
+                        "fundingRate": item.get("lastFundingRate"),
+                        "nextFundingTime": item.get("nextFundingTime"),
+                        "markPrice": item.get("markPrice"),
+                    }
                     if sym not in merged:
                         merged[sym] = {}
-                    merged[sym]["fundingRate"] = item.get("lastFundingRate")
-                    merged[sym]["nextFundingTime"] = item.get("nextFundingTime")
-                    merged[sym]["markPrice"] = item.get("markPrice")
+                    merged[sym].update(pi_data)
+                    can_sym = to_canonical_bingx_symbol(sym)
+                    if can_sym:
+                        if can_sym not in merged:
+                            merged[can_sym] = {}
+                        merged[can_sym].update(pi_data)
 
         _BINGX_TICKERS_CACHE = {"timestamp": now, "data": merged}
         return merged
@@ -110,14 +124,17 @@ def get_funding_rate_history(
     exchange: str = "bybit",
     start_time: datetime | None = None,
     end_time: datetime | None = None,
-    limit: int = 1000,
+    limit: int = 10000,
     session: Session | None = None,
 ) -> FundingRateHistoryResponse:
-    # Normalize exchange by symbol pattern if needed
     clean_sym = symbol.strip().upper()
     active_exchange = exchange.lower()
     if "-" in clean_sym and active_exchange != "bingx":
         active_exchange = "bingx"
+
+    if active_exchange == "bingx":
+        from app.transformations.bingx.bingx_instruments_transformer import to_canonical_bingx_symbol
+        clean_sym = to_canonical_bingx_symbol(clean_sym)
 
     def _execute(db: Session) -> FundingRateHistoryResponse:
         query = select(FundingRate).where(
@@ -137,11 +154,23 @@ def get_funding_rate_history(
         # If BingX and no records found in DB yet, dynamically sync on demand
         if not records and active_exchange == "bingx":
             try:
-                from app.ingestion.bingx_ingestion import ingest_bingx_funding_history_for_symbol
+                from app.ingestion.bingx_ingestion import (
+                    ingest_bingx_funding_history_for_symbol,
+                    resolve_bingx_symbol,
+                )
                 from app.sources.bingx.client import BingXClient
-                logger.info("On-demand funding sync for BingX symbol %s...", clean_sym)
-                ingest_bingx_funding_history_for_symbol(BingXClient(), clean_sym, category=category, limit=limit)
-                records = list(db.execute(query).scalars().all())
+
+                can_sym, api_sym, stat = resolve_bingx_symbol(clean_sym)
+                if stat == "Trading":
+                    logger.info("On-demand funding sync for BingX symbol %s (%s)...", can_sym, api_sym)
+                    ingest_bingx_funding_history_for_symbol(
+                        client=BingXClient(),
+                        api_symbol=api_sym,
+                        canonical_symbol=can_sym,
+                        category=category,
+                        limit=limit,
+                    )
+                    records = list(db.execute(query).scalars().all())
             except Exception as ex:
                 logger.warning("Dynamic BingX sync failed for %s: %s", clean_sym, ex)
 
@@ -368,7 +397,8 @@ def get_market_summary(
                 m.total_pos_ratio_pct,
                 m.history_days,
                 i.symbol_type,
-                i.display_name
+                i.display_name,
+                i.api_symbol
             FROM funding_metrics_summary m
             LEFT JOIN instruments i ON m.exchange = i.exchange AND m.category = i.category AND m.symbol = i.symbol
             {where_clause}
@@ -458,6 +488,7 @@ def get_market_summary(
                     category=r.category,
                     symbol_type=r.symbol_type or "crypto",
                     display_name=r.display_name,
+                    api_symbol=r.api_symbol,
                     last_price=last_price,
                     price_24h_pct=price_24h_pct,
                     turnover_24h=turnover_24h,
@@ -551,7 +582,7 @@ def get_cross_exchange_arbitrage(
     """
     clean_base = normalize_base_asset(base_asset)
     bybit_symbol = f"{clean_base}USDT"
-    bingx_symbol = f"{clean_base}-USDT"
+    bingx_symbol = f"{clean_base}USDT"
 
     # Fetch histories for both
     bybit_hist = get_funding_rate_history(category=category, symbol=bybit_symbol, exchange="bybit", limit=1000)

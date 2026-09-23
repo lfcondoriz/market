@@ -146,6 +146,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     parser_klines.add_argument(
+        "--exchange",
+        choices=["bybit", "bingx"],
+        default="bybit",
+        help="Exchange to ingest klines from (default: bybit).",
+    )
+
+    parser_klines.add_argument(
         "--reset-history",
         action="store_true",
         help="Force a full historical backfill for the selected kline symbols.",
@@ -208,27 +215,32 @@ def validate_args(
             parser.error("--symbol-type can only be used with --all")
 
 
-def ensure_instruments(category: str) -> None:
+def ensure_instruments(category: str, exchange: str = "bybit") -> None:
     """
     Ensure that instruments exist before running operations that depend on them.
     """
-    count = count_instruments(category=category)
+    count = count_instruments(category=category, exchange=exchange)
 
     if count > 0:
         return
 
     logger.info(
-        "No instruments found for category '%s'. Initializing instruments...",
+        "No instruments found for category '%s' on %s. Initializing instruments...",
         category,
+        exchange,
     )
 
-    ingest_instruments(category=category)
+    if exchange == "bingx":
+        from app.ingestion.bingx_ingestion import ingest_bingx_instruments
+        ingest_bingx_instruments(category=category)
+    else:
+        ingest_instruments(category=category)
 
-    count = count_instruments(category=category)
+    count = count_instruments(category=category, exchange=exchange)
 
     if count == 0:
         raise RuntimeError(
-            f"Could not initialize instruments for category '{category}'."
+            f"Could not initialize instruments for category '{category}' on {exchange}."
         )
 
 
@@ -248,17 +260,19 @@ def run_funding(args: argparse.Namespace) -> None:
     exchange = getattr(args, "exchange", "bybit")
     if exchange == "bingx":
         from app.ingestion.bingx_ingestion import ingest_bingx_funding
-        ingest_bingx_funding(
+        total = ingest_bingx_funding(
             symbols=args.symbol,
             category=args.category,
             sync_all=args.all,
         )
+        print(f"\n[BingX Funding] Sincronización finalizada. Total registros guardados: {total}")
         return
 
-    ensure_instruments(category=args.category)
+    ensure_instruments(category=args.category, exchange=exchange)
 
     if args.symbol:
         ingest_funding_rates(
+            exchange=exchange,
             category=args.category,
             symbols=args.symbol,
             reset_history=args.reset_history,
@@ -266,6 +280,7 @@ def run_funding(args: argparse.Namespace) -> None:
         return
 
     ingest_funding_rates(
+        exchange=exchange,
         category=args.category,
         symbol_type=args.symbol_type,
         reset_history=args.reset_history,
@@ -276,10 +291,12 @@ def run_klines(args: argparse.Namespace) -> None:
     """
     Run klines ingestion after ensuring its prerequisites.
     """
-    ensure_instruments(category=args.category)
+    exchange = getattr(args, "exchange", "bybit")
+    ensure_instruments(category=args.category, exchange=exchange)
 
     if args.symbol:
         ingest_klines(
+            exchange=exchange,
             category=args.category,
             symbols=args.symbol,
             interval=args.interval,
@@ -288,6 +305,7 @@ def run_klines(args: argparse.Namespace) -> None:
         return
 
     ingest_klines(
+        exchange=exchange,
         category=args.category,
         symbol_type=args.symbol_type,
         interval=args.interval,
@@ -344,6 +362,10 @@ def run_dividends(args: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
     parser = build_parser()
     args = parser.parse_args(argv)
 

@@ -337,7 +337,7 @@ export const Watchlist: React.FC = () => {
         ) : (
           filtered.map((item) => (
             <WatchlistItem
-              key={item.symbol}
+              key={`${item.exchange || 'bybit'}_${item.symbol}`}
               item={item}
               isActive={item.symbol === activeSymbol}
               liveTicker={tickerMap.get(item.symbol.toUpperCase())}

@@ -54,11 +54,36 @@ def classify_bingx_symbol(symbol: str, display_name: str | None = None) -> tuple
         return "crypto", base
 
 
+def to_canonical_bingx_symbol(raw_symbol: str, display_name: str | None = None) -> str:
+    """
+    Transforms any raw BingX contract name (e.g. 'NCSKNVDA2USD-USDT', 'BTC-USDT', 'NVDA-USDT')
+    to universal canonical format 'NVDAUSDT', 'BTCUSDT'.
+    """
+    s = raw_symbol.strip().upper()
+    if not s:
+        return ""
+    if s.startswith("NCSK"):
+        if display_name and "-" in display_name:
+            ticker = display_name.split("-")[0].upper().strip()
+            return f"{ticker}USDT"
+        m = re.match(r"^NCSK(.+?)2[A-Z]{3}-USDT$", s)
+        if m:
+            return f"{m.group(1)}USDT"
+        clean = re.sub(r"^NCSK", "", s)
+        clean = re.sub(r"2[A-Z]{3}-USDT$", "", clean)
+        clean = re.sub(r"-?USDT$", "", clean)
+        return f"{clean}USDT"
+    elif s.startswith(("NCCO", "NCSI", "NCFX")):
+        clean = re.sub(r"^NC[A-Z]{2}", "", s)
+        return clean.replace("-", "")
+    return s.replace("-", "")
+
+
 def transform_bingx_instrument_record(
     data: dict[str, Any],
     category: str = "linear",
 ) -> dict[str, Any]:
-    symbol = data.get("symbol", "")
+    raw_symbol = data.get("symbol", "")
     precision = data.get("pricePrecision")
     tick_size = None
     if precision is not None:
@@ -72,18 +97,21 @@ def transform_bingx_instrument_record(
     if cid.isdigit():
         symbol_id = int(cid)
 
-    raw_display_name = data.get("displayName") or symbol
-    symbol_type, clean_base = classify_bingx_symbol(symbol, raw_display_name)
-    base_coin = clean_base or data.get("asset") or symbol.split("-")[0]
+    raw_display_name = data.get("displayName") or raw_symbol
+    symbol_type, clean_base = classify_bingx_symbol(raw_symbol, raw_display_name)
+    base_coin = (clean_base or data.get("asset") or raw_symbol.split("-")[0]).upper().replace("-", "").strip()
+    quote_coin = (data.get("currency") or "USDT").upper().strip()
+    canonical_symbol = f"{base_coin}{quote_coin}"
 
     return {
         "exchange": "bingx",
         "category": category,
-        "symbol": symbol,
+        "symbol": canonical_symbol,
+        "api_symbol": raw_symbol,
         "contract_type": "LinearPerpetual",
         "status": "Trading" if data.get("status") == 1 else "Closed",
         "base_coin": base_coin,
-        "quote_coin": data.get("currency") or "USDT",
+        "quote_coin": quote_coin,
         "launch_time": to_datetime(data.get("launchTime")),
         "delivery_time": None,
         "delivery_fee_rate": to_decimal(data.get("feeRate")),
@@ -102,14 +130,14 @@ def transform_bingx_instrument_record(
         "min_notional_value": to_decimal(data.get("tradeMinUSDT")),
         "unified_margin_trade": True,
         "funding_interval": 480,
-        "settle_coin": data.get("currency") or "USDT",
+        "settle_coin": quote_coin,
         "copy_trading": "1",
         "upper_funding_rate": to_decimal("0.0030"),
         "lower_funding_rate": to_decimal("-0.0030"),
         "is_pre_listing": False,
         "pre_listing_info": None,
         "risk_parameters": None,
-        "display_name": raw_display_name,
+        "display_name": canonical_symbol,
         "symbol_type": symbol_type,
         "forbid_upl_withdrawal": False,
         "symbol_id": symbol_id,

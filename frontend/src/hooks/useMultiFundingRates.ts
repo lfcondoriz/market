@@ -19,18 +19,22 @@ export function useMultiFundingRates(
     let isMounted = true;
 
     const loadAll = async () => {
+      const getCacheKey = (it: CompareItemState) => `${(it.exchange || 'bybit').toLowerCase()}_${it.symbol}`;
+
       // Find items not in cache
-      const uncached = items.filter((item) => !cacheRef.current.has(item.symbol));
+      const uncached = items.filter((item) => !cacheRef.current.has(getCacheKey(item)));
 
       if (uncached.length > 0) {
         setLoading(true);
         const fetchPromises = uncached.map(async (item) => {
+          const key = getCacheKey(item);
           try {
-            const res = await fetchFundingRateHistory(item.symbol, category, 1000);
-            cacheRef.current.set(item.symbol, res.data || []);
+            const exch = (item.exchange || 'bybit').toLowerCase();
+            const res = await fetchFundingRateHistory(item.symbol, category, 10000, exch);
+            cacheRef.current.set(key, res.data || []);
           } catch (err) {
             console.error(`Error loading funding for ${item.symbol}:`, err);
-            cacheRef.current.set(item.symbol, []);
+            cacheRef.current.set(key, []);
           }
         });
         await Promise.all(fetchPromises);
@@ -39,7 +43,8 @@ export function useMultiFundingRates(
       if (!isMounted) return;
 
       const builtList: CompareSeriesItem[] = items.map((item) => {
-        const data = cacheRef.current.get(item.symbol) || [];
+        const key = getCacheKey(item);
+        const data = cacheRef.current.get(key) || [];
         const lastPoint = data.length > 0 ? data[data.length - 1] : null;
         const latestPct = lastPoint ? lastPoint.funding_rate_percentage : 0;
         const latestApr = latestPct * 3 * 365;
@@ -52,6 +57,7 @@ export function useMultiFundingRates(
           loading: false,
           latestPct,
           latestApr,
+          exchange: item.exchange || 'bybit',
         };
       });
 

@@ -17,13 +17,22 @@ logger = logging.getLogger(__name__)
 
 def ingest_bingx_instruments(category: str = "linear") -> int:
     """
-    Fetch all active perpetual contracts from BingX Swap API and upsert into instruments table.
+    Fetch all perpetual contracts from BingX Swap API and upsert into instruments table.
+    Ensures legacy symbols with hyphens or raw prefixes are cleared first.
     """
     client = BingXClient()
     raw_contracts = client.fetch_contracts()
     if not raw_contracts:
         logger.warning("No contracts received from BingX API")
         return 0
+
+    from sqlalchemy import text
+    from sqlalchemy.orm import Session
+    from app.db.connection import engine
+
+    with Session(engine) as session:
+        session.execute(text("DELETE FROM instruments WHERE exchange = 'bingx';"))
+        session.commit()
 
     instruments = transform_bingx_instrument_list(raw_contracts, category=category)
     count = upsert_instruments(instruments)
@@ -33,124 +42,179 @@ def ingest_bingx_instruments(category: str = "linear") -> int:
 
 def ingest_bingx_funding_history_for_symbol(
     client: BingXClient,
-    symbol: str,
+    api_symbol: str,
+    canonical_symbol: str | None = None,
     category: str = "linear",
-    limit: int = 1000,
+    limit: int | None = None,
 ) -> int:
     """
     Fetch and save historical funding rates for a single BingX symbol.
+    Queries BingX using api_symbol and stores canonical_symbol in funding_rates table.
+    If limit is None, paginates backwards to fetch the complete available history.
     """
-    raw_history = client.fetch_funding_history(symbol=symbol, limit=limit)
+    raw_history = client.fetch_funding_history(symbol=api_symbol, limit=limit)
     if not raw_history:
         return 0
 
-    records = transform_bingx_funding_list(raw_history, category=category)
+    records = transform_bingx_funding_list(
+        raw_history,
+        category=category,
+        canonical_symbol=canonical_symbol,
+    )
     return upsert_funding_rates(records)
 
 
 def resolve_bingx_symbol(term: str) -> tuple[str, str, str]:
     """
-    Translates a clean ticker or symbol (e.g. 'IEF', 'IEF-USDT', 'AAPL', 'BTC')
-    to (raw_bingx_symbol, display_name, status).
+    Translates any user/CLI ticker input (e.g. 'NVDAUSDT', 'NVDA', 'NVDA-USDT', 'NCSKNVDA2USD-USDT')
+    to (canonical_symbol, api_symbol, status).
+    Example: 'NVDA' -> ('NVDAUSDT', 'NCSKNVDA2USD-USDT', 'Trading')
+    Example: 'BTC'  -> ('BTCUSDT', 'BTC-USDT', 'Trading')
     """
     clean = term.strip().upper()
-    dash = clean if "-" in clean else f"{clean}-USDT"
+    clean_no_dash = clean.replace("-", "")
+    term_usdt = clean_no_dash if clean_no_dash.endswith("USDT") else f"{clean_no_dash}USDT"
+
     from sqlalchemy import text
     from sqlalchemy.orm import Session
     from app.db.connection import engine
+    from app.transformations.bingx.bingx_instruments_transformer import to_canonical_bingx_symbol
 
     with Session(engine) as session:
         row = session.execute(
             text("""
-                SELECT symbol, display_name, status 
+                SELECT symbol, api_symbol, status 
                 FROM instruments 
                 WHERE exchange = 'bingx' 
                   AND (
                     UPPER(symbol) = :c 
-                    OR UPPER(display_name) = :c 
-                    OR UPPER(display_name) = :d
+                    OR UPPER(symbol) = :u
+                    OR UPPER(api_symbol) = :c
                     OR UPPER(base_coin) = :c
+                    OR UPPER(base_coin) = :b
                   )
-                ORDER BY CASE WHEN UPPER(symbol) = :c THEN 1 WHEN UPPER(display_name) = :c THEN 2 ELSE 3 END
+                ORDER BY 
+                  CASE 
+                    WHEN UPPER(symbol) = :u THEN 1
+                    WHEN UPPER(symbol) = :c THEN 2
+                    WHEN UPPER(api_symbol) = :c THEN 3
+                    ELSE 4 
+                  END
                 LIMIT 1;
             """),
-            {"c": clean, "d": dash},
+            {
+                "c": clean,
+                "u": term_usdt,
+                "b": clean_no_dash[:-4] if clean_no_dash.endswith("USDT") else clean_no_dash,
+            },
         ).fetchone()
         if row:
-            return str(row[0]), str(row[1] or row[0]), str(row[2])
-    return clean, clean, "Trading"
+            can_sym = str(row[0])
+            api_sym = str(row[1] or row[0])
+            stat = str(row[2])
+            return can_sym, api_sym, stat
+
+    # Fallback if instruments table is not populated yet
+    can_sym = to_canonical_bingx_symbol(clean)
+    api_sym = clean if ("-" in clean or clean.startswith("NC")) else f"{clean.replace('USDT', '')}-USDT"
+    return can_sym, api_sym, "Trading"
 
 
 def ingest_bingx_funding(
     symbols: Sequence[str] | None = None,
     category: str = "linear",
-    limit: int = 1000,
+    limit: int | None = None,
     sync_all: bool = False,
 ) -> int:
     """
-    Ingest funding rates for BingX symbols.
-    Supports clean canonical tickers (e.g. 'IEF-USDT', 'AAPL', 'BTC-USDT').
+    Ingest funding rates for BingX symbols using clean canonical tickers.
     Automatically skips paused/closed contracts to avoid API 109415 errors.
+    If limit is None, downloads the full available history.
     """
     client = BingXClient()
+    from app.transformations.bingx.bingx_instruments_transformer import to_canonical_bingx_symbol
+
+    target_items: list[tuple[str, str]] = []  # (canonical_symbol, api_symbol)
 
     if symbols:
-        target_items: list[tuple[str, str]] = []
         for s in symbols:
-            raw_sym, disp_name, _ = resolve_bingx_symbol(s)
-            target_items.append((raw_sym, disp_name))
+            can_sym, api_sym, status = resolve_bingx_symbol(s)
+            if status != "Trading":
+                msg = (
+                    f"[-] AVISO: El contrato '{can_sym}' (BingX ID: {api_sym}) está en estado '{status}' (pausado/cerrado) en BingX.\n"
+                    f"    La API oficial de BingX bloquea consultas de fondeo para contratos pausados con el error 109415.\n"
+                    f"    Omitiendo descarga de fondeo para '{can_sym}'."
+                )
+                print(msg)
+                logger.info(msg)
+                continue
+            print(f"[*] Identificado activo BingX: {can_sym} (API: {api_sym}, Estado: {status})")
+            target_items.append((can_sym, api_sym))
     elif sync_all:
+        print("[*] Obteniendo lista completa de contratos perpetuos activos en BingX...")
         contracts = client.fetch_contracts()
-        # Only fetch active trading contracts (status == 1)
-        target_items = [
-            (c["symbol"], c.get("displayName") or c["symbol"])
-            for c in contracts
-            if c.get("symbol") and c.get("currency") == "USDT" and c.get("status") == 1
-        ]
+        for c in contracts:
+            if c.get("symbol") and c.get("currency") == "USDT" and c.get("status") == 1:
+                raw_sym = c["symbol"]
+                disp_name = c.get("displayName")
+                can_sym = to_canonical_bingx_symbol(raw_sym, disp_name)
+                target_items.append((can_sym, raw_sym))
     else:
-        # Top 50 popular symbols
+        # Default top popular crypto + top stock perps
         top_symbols = [
-            "BTC-USDT", "ETH-USDT", "SOL-USDT", "BNB-USDT", "XRP-USDT",
-            "DOGE-USDT", "ADA-USDT", "AVAX-USDT", "SUI-USDT", "LINK-USDT",
-            "NEAR-USDT", "APT-USDT", "PEPE-USDT", "SHIB-USDT", "LTC-USDT",
-            "DOT-USDT", "BCH-USDT", "UNI-USDT", "FET-USDT", "TAO-USDT",
-            "RENDER-USDT", "AAVE-USDT", "TIA-USDT", "AR-USDT", "ICP-USDT",
-            "ETC-USDT", "FIL-USDT", "ATOM-USDT", "OP-USDT", "ARB-USDT",
-            "INJ-USDT", "KAS-USDT", "WIF-USDT", "FLOKI-USDT", "BONK-USDT",
-            "STX-USDT", "FTM-USDT", "MATIC-USDT", "POL-USDT", "SEI-USDT",
-            "RUNE-USDT", "GALA-USDT", "JUP-USDT", "PENDLE-USDT", "ONDO-USDT",
-            "ENA-USDT", "WLD-USDT", "ORDI-USDT", "CFX-USDT", "TRX-USDT"
+            "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT",
+            "DOGEUSDT", "ADAUSDT", "AVAXUSDT", "SUIUSDT", "LINKUSDT",
+            "NEARUSDT", "APTUSDT", "PEPEUSDT", "SHIBUSDT", "LTCUSDT",
+            "DOTUSDT", "BCHUSDT", "UNIUSDT", "FETUSDT", "TAOUSDT",
+            "RENDERUSDT", "AAVEUSDT", "TIAUSDT", "ARUSDT", "ICPUSDT",
+            "ETCUSDT", "FILUSDT", "ATOMUSDT", "OPUSDT", "ARBUSDT",
+            "INJUSDT", "KASUSDT", "WIFUSDT", "FLOKIUSDT", "BONKUSDT",
+            "STXUSDT", "FTMUSDT", "MATICUSDT", "POLUSDT", "SEIUSDT",
+            "RUNEUSDT", "GALAUSDT", "JUPUSDT", "PENDLEUSDT", "ONDOUSDT",
+            "ENAUSDT", "WLDUSDT", "ORDIUSDT", "CFXUSDT", "TRXUSDT"
         ]
-        target_items = [(s, s) for s in top_symbols]
+        for s in top_symbols:
+            can_sym, api_sym, status = resolve_bingx_symbol(s)
+            if status == "Trading":
+                target_items.append((can_sym, api_sym))
+
+    if not target_items:
+        print("[!] No se encontraron activos activos para sincronizar.")
+        return 0
 
     total_records = 0
+    print(f"[*] Iniciando sincronización de fondeo en BingX para {len(target_items)} símbolo(s)...")
     logger.info("Starting BingX funding ingestion for %d active symbols...", len(target_items))
 
-    for idx, (raw_sym, disp_name) in enumerate(target_items, 1):
+    for idx, (can_sym, api_sym) in enumerate(target_items, 1):
         try:
             count = ingest_bingx_funding_history_for_symbol(
                 client=client,
-                symbol=raw_sym,
+                api_symbol=api_sym,
+                canonical_symbol=can_sym,
                 category=category,
                 limit=limit,
             )
             total_records += count
-            if idx % 10 == 0 or idx == len(target_items):
-                logger.info(
-                    "BingX funding progress: [%d/%d] (%s -> %s) %d records saved",
-                    idx,
-                    len(target_items),
-                    disp_name,
-                    raw_sym,
-                    total_records,
-                )
+            print(f"[+] [{idx}/{len(target_items)}] {can_sym} ({api_sym}): {count} registros históricos guardados.")
+            logger.info(
+                "BingX funding progress: [%d/%d] (%s -> %s) %d records saved",
+                idx,
+                len(target_items),
+                can_sym,
+                api_sym,
+                total_records,
+            )
         except Exception as exc:
-            logger.warning("Error ingesting BingX funding for symbol %s: %s", raw_sym, exc)
+            print(f"[!] Error descargando fondeo para {can_sym} ({api_sym}): {exc}")
+            logger.warning("Error ingesting BingX funding for symbol %s (%s): %s", can_sym, api_sym, exc)
 
     # Trigger precalculation of metrics for BingX
     try:
         from app.services.funding_rate_service import refresh_funding_metrics_summary
+        print("[*] Actualizando métricas y resúmenes de fondeo precalculados en PostgreSQL...")
         cnt = refresh_funding_metrics_summary(category=category, exchange="bingx")
+        print(f"[+] Métricas de fondeo de BingX recalculadas para {cnt} símbolos.")
         logger.info("Refreshed BingX funding metrics for %d symbols", cnt)
     except Exception as exc:
         logger.warning("Error refreshing BingX funding metrics: %s", exc)

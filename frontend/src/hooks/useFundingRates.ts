@@ -5,7 +5,8 @@ import type { BybitCategory, FundingRatePoint } from '../types';
 export function useFundingRates(
   symbol: string,
   category: BybitCategory = 'linear',
-  enabled: boolean = true
+  enabled: boolean = true,
+  exchange: string = 'bybit'
 ) {
   const [fundingRates, setFundingRates] = useState<FundingRatePoint[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -20,7 +21,7 @@ export function useFundingRates(
       try {
         setLoading(true);
         setError(null);
-        const res = await fetchFundingRateHistory(symbol, category, 1000);
+        const res = await fetchFundingRateHistory(symbol, category, 10000, exchange);
         if (isMounted) {
           setFundingRates(res.data || []);
         }
@@ -42,7 +43,7 @@ export function useFundingRates(
     return () => {
       isMounted = false;
     };
-  }, [symbol, category, enabled]);
+  }, [symbol, category, enabled, exchange]);
 
   return { fundingRates, loading, error };
 }

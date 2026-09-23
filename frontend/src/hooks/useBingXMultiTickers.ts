@@ -27,7 +27,14 @@ export function useBingXMultiTickers({
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
+  const desiredSymbolsRef = useRef<Set<string>>(new Set());
   const subscribedTopicsRef = useRef<Set<string>>(new Set());
+  const isEnabledRef = useRef(enabled);
+  isEnabledRef.current = enabled;
+
+  // Keep desiredSymbolsRef up to date on every render
+  const desiredSymbols = new Set(symbols.map((s) => s.trim().toUpperCase()).filter(Boolean));
+  desiredSymbolsRef.current = desiredSymbols;
 
   useEffect(() => {
     if (!enabled || symbols.length === 0) {
@@ -36,24 +43,31 @@ export function useBingXMultiTickers({
         wsRef.current = null;
       }
       setIsConnected(false);
+      subscribedTopicsRef.current.clear();
       return;
     }
 
-    let isMounted = true;
     const wsUrl = 'wss://open-api-swap.bingx.com/swap-market';
-    const desiredSymbols = new Set(symbols.filter(Boolean));
 
     const connect = () => {
       try {
+        if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
+          return;
+        }
+
         const ws = new WebSocket(wsUrl);
         ws.binaryType = 'arraybuffer';
         wsRef.current = ws;
 
         ws.onopen = () => {
-          if (!isMounted) return;
+          if (!isEnabledRef.current) {
+            ws.close();
+            return;
+          }
           setIsConnected(true);
 
-          desiredSymbols.forEach((sym) => {
+          const toSub = Array.from(desiredSymbolsRef.current);
+          toSub.forEach((sym) => {
             if (ws.readyState === WebSocket.OPEN) {
               ws.send(
                 JSON.stringify({
@@ -64,11 +78,10 @@ export function useBingXMultiTickers({
               );
             }
           });
-          subscribedTopicsRef.current = new Set(desiredSymbols);
+          subscribedTopicsRef.current = new Set(toSub);
         };
 
         ws.onmessage = async (event) => {
-          if (!isMounted) return;
           try {
             let text = '';
             if (typeof event.data === 'string') {
@@ -92,7 +105,7 @@ export function useBingXMultiTickers({
 
             const json = JSON.parse(text);
             if (json.data && json.data.s) {
-              const sym = json.data.s;
+              const sym = String(json.data.s).toUpperCase();
               const lastPrice =
                 json.data.c !== undefined && json.data.c !== ''
                   ? parseFloat(json.data.c)
@@ -147,10 +160,23 @@ export function useBingXMultiTickers({
                     : existing?.turnover,
               };
 
+              // Store under primary symbol
               tickerMapRef.current.set(sym, merged);
+
+              // Also store under clean alias (e.g. NCSKSCHD2USD-USDT -> SCHD and SCHDUSDT)
+              const clean = sym.replace(/^NCSK/, '').replace(/2USD-USDT$/, '').replace(/-USDT$/, '');
+              if (clean && clean !== sym) {
+                tickerMapRef.current.set(clean, merged);
+                tickerMapRef.current.set(`${clean}USDT`, merged);
+              }
+
               setTickerMap((prev) => {
                 const copy = new Map(prev);
                 copy.set(sym, merged);
+                if (clean && clean !== sym) {
+                  copy.set(clean, merged);
+                  copy.set(`${clean}USDT`, merged);
+                }
                 return copy;
               });
 
@@ -162,11 +188,13 @@ export function useBingXMultiTickers({
         };
 
         ws.onclose = () => {
-          if (!isMounted) return;
           setIsConnected(false);
-          reconnectTimeoutRef.current = window.setTimeout(() => {
-            if (isMounted) connect();
-          }, 4000);
+          subscribedTopicsRef.current.clear();
+          if (isEnabledRef.current) {
+            reconnectTimeoutRef.current = window.setTimeout(() => {
+              if (isEnabledRef.current) connect();
+            }, 3000);
+          }
         };
 
         ws.onerror = (err) => {
@@ -209,7 +237,6 @@ export function useBingXMultiTickers({
     }
 
     return () => {
-      isMounted = false;
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
     };
   }, [symbols.join(','), enabled, onTickerUpdate]);

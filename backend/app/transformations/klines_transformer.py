@@ -8,6 +8,7 @@ def transform_kline_record(
     category: str,
     symbol: str,
     interval: str,
+    exchange: str = "bybit",
 ) -> dict[str, Any]:
     if len(row) < 6:
         raise ValueError(f"Invalid kline row length: {len(row)} for symbol={symbol}")
@@ -35,6 +36,7 @@ def transform_kline_record(
         raise ValueError(f"Missing volume for symbol={symbol}")
 
     return {
+        "exchange": exchange,
         "category": category,
         "symbol": symbol,
         "interval": interval,
@@ -53,6 +55,7 @@ def transform_kline_list(
     category: str,
     symbol: str,
     interval: str,
+    exchange: str = "bybit",
 ) -> list[dict[str, Any]]:
     return [
         transform_kline_record(
@@ -60,6 +63,7 @@ def transform_kline_list(
             category=category,
             symbol=symbol,
             interval=interval,
+            exchange=exchange,
         )
         for row in rows
     ]

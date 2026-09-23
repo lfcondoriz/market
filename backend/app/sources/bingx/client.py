@@ -80,20 +80,54 @@ class BingXClient:
         symbol: str,
         start_time: int | None = None,
         end_time: int | None = None,
-        limit: int = 1000,
+        limit: int | None = 1000,
     ) -> list[dict[str, Any]]:
         """
         Fetch historical funding rate records for a specific symbol (e.g. BTC-USDT).
+        Supports automatic pagination backward via endTime.
         Returns list of dicts: {'symbol': 'BTC-USDT', 'fundingRate': '0.00001300', 'fundingTime': 1789776000000, ...}
         """
-        params: dict[str, Any] = {"symbol": symbol, "limit": min(limit, 1000)}
-        if start_time is not None:
-            params["startTime"] = start_time
-        if end_time is not None:
-            params["endTime"] = end_time
+        all_records: list[dict[str, Any]] = []
+        current_end_time = end_time
 
-        data = self._get("/openApi/swap/v2/quote/fundingRate", params)
-        return data if isinstance(data, list) else []
+        while True:
+            if limit is not None:
+                remaining = limit - len(all_records)
+                if remaining <= 0:
+                    break
+                request_limit = min(remaining, 1000)
+            else:
+                request_limit = 1000
+
+            params: dict[str, Any] = {"symbol": symbol, "limit": request_limit}
+            if start_time is not None:
+                params["startTime"] = start_time
+            if current_end_time is not None:
+                params["endTime"] = current_end_time
+
+            data = self._get("/openApi/swap/v2/quote/fundingRate", params)
+            if not isinstance(data, list) or not data:
+                break
+
+            all_records.extend(data)
+
+            if len(data) < request_limit:
+                break
+
+            oldest_ms = data[-1].get("fundingTime")
+            if not oldest_ms:
+                break
+
+            next_end_time = int(oldest_ms) - 1
+            if current_end_time == next_end_time:
+                break
+
+            if start_time is not None and next_end_time <= start_time:
+                break
+
+            current_end_time = next_end_time
+
+        return all_records
 
     def fetch_klines(
         self,

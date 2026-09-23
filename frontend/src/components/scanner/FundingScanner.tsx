@@ -465,8 +465,8 @@ export const FundingScanner: React.FC = () => {
   };
 
   const handleOpenChart = useCallback(
-    (symbol: string) => {
-      setActiveSymbol(symbol);
+    (symbol: string, exchange?: string) => {
+      setActiveSymbol(symbol, exchange);
       setActiveTab('chart');
     },
     [setActiveSymbol, setActiveTab]
@@ -579,7 +579,7 @@ export const FundingScanner: React.FC = () => {
             {topPos && (
               <div
                 className="scanner-kpi-card clickable"
-                onClick={() => handleOpenChart(topPos.symbol)}
+                onClick={() => handleOpenChart(topPos.symbol, topPos.exchange)}
                 title={`Ver gráfico de ${topPos.symbol}`}
               >
                 <div className="kpi-icon-wrap icon-bull">
@@ -604,7 +604,7 @@ export const FundingScanner: React.FC = () => {
             {topNeg && (
               <div
                 className="scanner-kpi-card clickable"
-                onClick={() => handleOpenChart(topNeg.symbol)}
+                onClick={() => handleOpenChart(topNeg.symbol, topNeg.exchange)}
                 title={`Ver gráfico de ${topNeg.symbol}`}
               >
                 <div className="kpi-icon-wrap icon-bear">
@@ -849,7 +849,7 @@ export const FundingScanner: React.FC = () => {
                     </div>
                   ) : (
                     sortedItems.map((item, idx) => {
-                      const isBingX = item.exchange === 'bingx' || item.symbol.includes('-');
+                      const isBingX = (item.exchange || '').toLowerCase() === 'bingx';
                       const bybitT = isBingX ? undefined : bybitTickerMap.get(item.symbol);
                       const bingxT = isBingX ? bingxTickerMap.get(item.symbol) : undefined;
                       const isWsLive = isBingX ? (bingxT?.lastPrice !== undefined) : (bybitT?.fundingRatePct !== undefined);
@@ -881,7 +881,7 @@ export const FundingScanner: React.FC = () => {
                           key={`${item.exchange || (isBingX ? 'bingx' : 'bybit')}_${item.symbol}`}
                           className="screener-tr screener-row"
                           style={{ gridTemplateColumns: gridTemplateStyle }}
-                          onClick={() => handleOpenChart(item.symbol)}
+                          onClick={() => handleOpenChart(item.symbol, item.exchange)}
                           title={`Clic para abrir gráfico de ${item.symbol}`}
                         >
                           <span className="screener-td td-rank sticky-rank">{idx + 1}</span>
@@ -911,39 +911,27 @@ export const FundingScanner: React.FC = () => {
                                     </button>
 
                                     <div className="sym-title-wrap">
-                                      {(() => {
-                                        const hasCleanDisplayName = Boolean(
-                                          item.display_name &&
-                                            (item.symbol.startsWith('NCSK') ||
-                                              item.symbol.startsWith('NC') ||
-                                              item.display_name !== item.symbol)
-                                        );
-                                        const primarySym = hasCleanDisplayName ? item.display_name : item.symbol;
-
-                                        return (
-                                          <div className="flex flex-col min-w-0">
-                                            <div className="flex items-center gap-1.5 min-w-0">
-                                              <span className="sym-title" title={primarySym}>{primarySym}</span>
-                                              <span
-                                                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                                                  isBingX
-                                                    ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
-                                                    : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
-                                                }`}
-                                              >
-                                                {isBingX ? 'BingX' : 'Bybit'}
-                                              </span>
-                                              {item.symbol_type && (
-                                                <span
-                                                  className={`badge-type-label ${item.symbol_type.toLowerCase()}`}
-                                                >
-                                                  {item.symbol_type}
-                                                </span>
-                                              )}
-                                            </div>
-                                          </div>
-                                        );
-                                      })()}
+                                      <div className="flex flex-col min-w-0">
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                          <span className="sym-title" title={item.symbol}>{item.symbol}</span>
+                                          <span
+                                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                                              isBingX
+                                                ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                                                : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
+                                            }`}
+                                          >
+                                            {isBingX ? 'BingX' : 'Bybit'}
+                                          </span>
+                                          {item.symbol_type && (
+                                            <span
+                                              className={`badge-type-label ${item.symbol_type.toLowerCase()}`}
+                                            >
+                                              {item.symbol_type}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
                                     </div>
 
                                     <button

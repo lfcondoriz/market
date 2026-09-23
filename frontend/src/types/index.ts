@@ -14,6 +14,7 @@ export interface InstrumentItem {
   exchange?: 'bybit' | 'bingx' | string;
   symbol_type?: string;
   display_name?: string;
+  api_symbol?: string;
   min_price?: string;
   max_price?: string;
   tick_size?: string;
@@ -62,6 +63,7 @@ export interface FundingRateSummaryItem {
   category: string;
   symbol_type?: string;
   display_name?: string;
+  api_symbol?: string;
 
   // Market live ticker metrics
   last_price?: number;

@@ -34,9 +34,12 @@ export async function fetchInstruments(
   return data.items || data.data || [];
 }
 
-export async function fetchInstrumentDetail(symbol: string): Promise<InstrumentItem | null> {
+export async function fetchInstrumentDetail(symbol: string, exchange?: string): Promise<InstrumentItem | null> {
   try {
-    const res = await fetch(`${API_BASE_URL}/instruments/${symbol}`);
+    const params = new URLSearchParams();
+    if (exchange && exchange !== 'all') params.append('exchange', exchange);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const res = await fetch(`${API_BASE_URL}/instruments/${symbol}${qs}`);
     if (!res.ok) return null;
     return await res.json();
   } catch (err) {
@@ -68,11 +71,11 @@ export async function fetchKlines(
 export async function fetchFundingRateHistory(
   symbol: string,
   category: BybitCategory = 'linear',
-  limit: number = 1000,
+  limit: number = 10000,
   exchange: string = 'bybit'
 ): Promise<FundingRateHistoryResponse> {
   const cleanSym = symbol.trim().toUpperCase();
-  const effectiveExchange = cleanSym.includes('-') ? 'bingx' : exchange;
+  const effectiveExchange = exchange || (cleanSym.includes('-') ? 'bingx' : 'bybit');
   const params = new URLSearchParams({
     category,
     limit: limit.toString(),

@@ -66,14 +66,18 @@ def get_instrument_by_symbol(
     session: Session | None = None,
 ) -> InstrumentResponse | None:
     def _execute(db: Session) -> InstrumentResponse | None:
+        from sqlalchemy import case
+
         query = select(Instrument).where(
             Instrument.category == category,
             Instrument.symbol == symbol,
         )
         if exchange and exchange != "all":
             query = query.where(Instrument.exchange == exchange.lower())
+        else:
+            query = query.order_by(case((Instrument.exchange == "bybit", 1), else_=2))
 
-        item = db.execute(query).scalar_one_or_none()
+        item = db.execute(query.limit(1)).scalars().first()
         return InstrumentResponse.model_validate(item) if item else None
 
     if session:

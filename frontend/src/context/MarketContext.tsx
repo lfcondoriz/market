@@ -39,6 +39,7 @@ export interface MarketPriceSnapshot {
 interface MarketContextType {
   // Active Navigation & Market
   activeSymbol: string;
+  activeExchange: string;
   category: BybitCategory;
   timeframe: Timeframe;
   activeTab: ActiveTabMode;
@@ -69,7 +70,8 @@ interface MarketContextType {
   isSearchOpen: boolean;
 
   // Actions
-  setActiveSymbol: (symbol: string) => void;
+  setActiveSymbol: (symbol: string, exchange?: string) => void;
+  setActiveExchange: (exchange: string) => void;
   setTimeframe: (tf: Timeframe) => void;
   setActiveTab: (tab: ActiveTabMode) => void;
   setShowSubChart: React.Dispatch<React.SetStateAction<boolean>>;
@@ -118,6 +120,17 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       if (saved) return saved.toUpperCase();
     } catch (e) {}
     return 'BTCUSDT';
+  });
+
+  const [activeExchange, setActiveExchangeState] = useState<string>(() => {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const fromUrl = urlParams.get('exchange');
+      if (fromUrl) return fromUrl.toLowerCase();
+      const saved = localStorage.getItem('market_active_exchange');
+      if (saved) return saved.toLowerCase();
+    } catch (e) {}
+    return 'bybit';
   });
 
   const [category] = useState<BybitCategory>('linear');
@@ -302,33 +315,38 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   // Sync state to URL and localStorage
   const syncToStorageAndUrl = useCallback(
-    (sym: string, tab: ActiveTabMode, tf: Timeframe) => {
+    (sym: string, tab: ActiveTabMode, tf: Timeframe, exch?: string) => {
       try {
+        const effectiveExch = (exch || activeExchange || 'bybit').toLowerCase();
         localStorage.setItem('market_active_symbol', sym);
         localStorage.setItem('market_active_tab', tab);
         localStorage.setItem('market_timeframe', tf);
+        localStorage.setItem('market_active_exchange', effectiveExch);
 
         const url = new URL(window.location.href);
         url.searchParams.set('tab', tab);
         url.searchParams.set('symbol', sym);
         url.searchParams.set('tf', tf);
+        url.searchParams.set('exchange', effectiveExch);
         window.history.replaceState({}, '', url.toString());
       } catch (e) {}
     },
-    []
+    [activeExchange]
   );
 
   const setActiveSymbol = useCallback(
-    (symbol: string) => {
+    (symbol: string, exchange?: string) => {
       const sym = symbol.toUpperCase();
+      const exch = (exchange || activeExchange || 'bybit').toLowerCase();
       setActiveSymbolState(sym);
+      setActiveExchangeState(exch);
       setFocusedSymbol(sym);
       setSoloSymbol(null);
 
       let nextTab = activeTab;
       if (activeTab === 'compare') {
         const singleList: CompareItemState[] = [
-          { symbol: sym, color: OVERLAY_LINE_COLORS[0], visible: true },
+          { symbol: sym, color: OVERLAY_LINE_COLORS[0], visible: true, exchange: exch },
         ];
         persistCompareItems(singleList);
       } else if (activeTab === 'scanner') {
@@ -336,25 +354,34 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         setActiveTabState('chart');
       }
 
-      syncToStorageAndUrl(sym, nextTab, timeframe);
+      syncToStorageAndUrl(sym, nextTab, timeframe, exch);
     },
-    [activeTab, timeframe, syncToStorageAndUrl]
+    [activeTab, activeExchange, timeframe, syncToStorageAndUrl]
+  );
+
+  const setActiveExchange = useCallback(
+    (exch: string) => {
+      const cleanEx = exch.toLowerCase();
+      setActiveExchangeState(cleanEx);
+      syncToStorageAndUrl(activeSymbol, activeTab, timeframe, cleanEx);
+    },
+    [activeSymbol, activeTab, timeframe, syncToStorageAndUrl]
   );
 
   const setActiveTab = useCallback(
     (tab: ActiveTabMode) => {
       setActiveTabState(tab);
-      syncToStorageAndUrl(activeSymbol, tab, timeframe);
+      syncToStorageAndUrl(activeSymbol, tab, timeframe, activeExchange);
     },
-    [activeSymbol, timeframe, syncToStorageAndUrl]
+    [activeSymbol, activeExchange, timeframe, syncToStorageAndUrl]
   );
 
   const setTimeframe = useCallback(
     (tf: Timeframe) => {
       setTimeframeState(tf);
-      syncToStorageAndUrl(activeSymbol, activeTab, tf);
+      syncToStorageAndUrl(activeSymbol, activeTab, tf, activeExchange);
     },
-    [activeSymbol, activeTab, syncToStorageAndUrl]
+    [activeSymbol, activeExchange, activeTab, syncToStorageAndUrl]
   );
 
   const setShowSubChart: React.Dispatch<React.SetStateAction<boolean>> = useCallback((val) => {
@@ -437,10 +464,15 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
             const priceMap = new Map<string, MarketPriceSnapshot>();
             for (const item of summaryRes.value.items) {
               if (item.symbol) {
-                priceMap.set(item.symbol.toUpperCase(), {
+                const sym = item.symbol.toUpperCase();
+                const snap: MarketPriceSnapshot = {
                   last_price: item.last_price,
                   price_24h_pct: item.price_24h_pct,
-                });
+                };
+                priceMap.set(sym, snap);
+                if (item.exchange) {
+                  priceMap.set(`${item.exchange.toLowerCase()}_${sym}`, snap);
+                }
               }
             }
             setMarketPriceMap(priceMap);
@@ -462,14 +494,14 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   useEffect(() => {
     let isMounted = true;
     const loadDetail = async () => {
-      const detail = await fetchInstrumentDetail(activeSymbol);
+      const detail = await fetchInstrumentDetail(activeSymbol, activeExchange);
       if (isMounted) setActiveInstrument(detail);
     };
     loadDetail();
     return () => {
       isMounted = false;
     };
-  }, [activeSymbol]);
+  }, [activeSymbol, activeExchange]);
 
   const toggleSubChart = useCallback(() => {
     setShowSubChart((prev) => !prev);
@@ -690,6 +722,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const value = useMemo(
     () => ({
       activeSymbol,
+      activeExchange,
       category,
       timeframe,
       activeTab,
@@ -719,6 +752,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       isSearchOpen,
 
       setActiveSymbol,
+      setActiveExchange,
       setTimeframe,
       setActiveTab,
       setShowSubChart,
@@ -746,6 +780,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }),
     [
       activeSymbol,
+      activeExchange,
       category,
       timeframe,
       activeTab,
@@ -771,6 +806,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       showWatchlist,
       isSearchOpen,
       setActiveSymbol,
+      setActiveExchange,
       setTimeframe,
       setActiveTab,
       setShowSubChart,

@@ -65,7 +65,7 @@ def get_symbol_funding_history(
     exchange: str = Query("bybit", description="Exchange: 'bybit' or 'bingx'"),
     start_time: datetime | None = Query(None, description="Start datetime filter (ISO 8601)"),
     end_time: datetime | None = Query(None, description="End datetime filter (ISO 8601)"),
-    limit: int = Query(1000, ge=1, le=10000, description="Maximum number of historical points"),
+    limit: int = Query(10000, ge=1, le=50000, description="Maximum number of historical points"),
 ):
     """
     Get historical funding rates for a specific symbol formatted for TradingView Lightweight Charts.

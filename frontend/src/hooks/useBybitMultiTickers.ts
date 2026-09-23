@@ -29,8 +29,12 @@ export function useBybitMultiTickers({
   const wsRef = useRef<WebSocket | null>(null);
   const pingIntervalRef = useRef<number | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
+  const desiredTopicsRef = useRef<Set<string>>(new Set());
   const subscribedTopicsRef = useRef<Set<string>>(new Set());
+  const isEnabledRef = useRef(enabled);
+  isEnabledRef.current = enabled;
 
+  const desiredTopics = new Set(symbols.map((s) => `tickers.${s.toUpperCase()}`).filter(Boolean));
   // Unified Countdown Timer
   useEffect(() => {
     if (!nextFundingTimeMs) {
@@ -70,13 +74,11 @@ export function useBybitMultiTickers({
         wsRef.current = null;
       }
       setIsConnected(false);
+      subscribedTopicsRef.current.clear();
       return;
     }
 
-    let isMounted = true;
     const wsUrl = 'wss://stream.bybit.com/v5/public/linear';
-
-    const desiredTopics = new Set(symbols.map((s) => `tickers.${s.toUpperCase()}`));
 
     const sendInBatches = (ws: WebSocket, op: 'subscribe' | 'unsubscribe', topics: string[]) => {
       for (let i = 0; i < topics.length; i += 10) {
@@ -89,20 +91,28 @@ export function useBybitMultiTickers({
 
     const connect = () => {
       try {
+        if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
+          return;
+        }
+
         const ws = new WebSocket(wsUrl);
         wsRef.current = ws;
 
         ws.onopen = () => {
-          if (!isMounted) return;
+          if (!isEnabledRef.current) {
+            ws.close();
+            return;
+          }
           setIsConnected(true);
 
-          const topicsArray = Array.from(desiredTopics);
+          const topicsArray = Array.from(desiredTopicsRef.current);
           if (topicsArray.length > 0) {
             sendInBatches(ws, 'subscribe', topicsArray);
             subscribedTopicsRef.current = new Set(topicsArray);
           }
 
           // Heartbeat Ping every 20 seconds
+          if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
           pingIntervalRef.current = window.setInterval(() => {
             if (ws.readyState === WebSocket.OPEN) {
               ws.send(JSON.stringify({ op: 'ping' }));
@@ -111,7 +121,6 @@ export function useBybitMultiTickers({
         };
 
         ws.onmessage = (event) => {
-          if (!isMounted) return;
           try {
             const msg = JSON.parse(event.data);
             if (msg.op === 'pong') return;
@@ -182,13 +191,15 @@ export function useBybitMultiTickers({
         };
 
         ws.onclose = () => {
-          if (!isMounted) return;
           setIsConnected(false);
+          subscribedTopicsRef.current.clear();
           if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
 
-          reconnectTimeoutRef.current = window.setTimeout(() => {
-            if (isMounted) connect();
-          }, 3000);
+          if (isEnabledRef.current) {
+            reconnectTimeoutRef.current = window.setTimeout(() => {
+              if (isEnabledRef.current) connect();
+            }, 3000);
+          }
         };
 
         ws.onerror = (err) => {
@@ -218,7 +229,6 @@ export function useBybitMultiTickers({
     }
 
     return () => {
-      isMounted = false;
       if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
     };

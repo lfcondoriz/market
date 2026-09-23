@@ -50,30 +50,30 @@ class Instrument(Base):
 
     launch_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     delivery_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    delivery_fee_rate: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
+    delivery_fee_rate: Mapped[Decimal | None] = mapped_column(Numeric)
     price_scale: Mapped[int | None] = mapped_column(Integer)
 
-    min_leverage: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
-    max_leverage: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
-    leverage_step: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
+    min_leverage: Mapped[Decimal | None] = mapped_column(Numeric)
+    max_leverage: Mapped[Decimal | None] = mapped_column(Numeric)
+    leverage_step: Mapped[Decimal | None] = mapped_column(Numeric)
 
-    min_price: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
-    max_price: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
-    tick_size: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
+    min_price: Mapped[Decimal | None] = mapped_column(Numeric)
+    max_price: Mapped[Decimal | None] = mapped_column(Numeric)
+    tick_size: Mapped[Decimal | None] = mapped_column(Numeric)
 
-    max_order_qty: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
-    min_order_qty: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
-    qty_step: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
-    post_only_max_order_qty: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
-    max_mkt_order_qty: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
-    min_notional_value: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
+    max_order_qty: Mapped[Decimal | None] = mapped_column(Numeric)
+    min_order_qty: Mapped[Decimal | None] = mapped_column(Numeric)
+    qty_step: Mapped[Decimal | None] = mapped_column(Numeric)
+    post_only_max_order_qty: Mapped[Decimal | None] = mapped_column(Numeric)
+    max_mkt_order_qty: Mapped[Decimal | None] = mapped_column(Numeric)
+    min_notional_value: Mapped[Decimal | None] = mapped_column(Numeric)
 
     unified_margin_trade: Mapped[bool | None] = mapped_column(Boolean)
     funding_interval: Mapped[int | None] = mapped_column(Integer)
     settle_coin: Mapped[str | None] = mapped_column(String(30))
     copy_trading: Mapped[str | None] = mapped_column(String(30))
-    upper_funding_rate: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
-    lower_funding_rate: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
+    upper_funding_rate: Mapped[Decimal | None] = mapped_column(Numeric)
+    lower_funding_rate: Mapped[Decimal | None] = mapped_column(Numeric)
 
     is_pre_listing: Mapped[bool] = mapped_column(
         Boolean,
@@ -85,6 +85,7 @@ class Instrument(Base):
 
     display_name: Mapped[str | None] = mapped_column(String(100))
     symbol_type: Mapped[str | None] = mapped_column(String(50), index=True)
+    api_symbol: Mapped[str | None] = mapped_column(String(100), index=True)
     forbid_upl_withdrawal: Mapped[bool | None] = mapped_column(Boolean)
     symbol_id: Mapped[int | None] = mapped_column(Integer)
 

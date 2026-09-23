@@ -47,20 +47,22 @@ Ejecutar procesos de descarga y sincronización dentro del contenedor backend:
 docker compose exec backend python -m app.cli instruments --exchange bybit --category linear
 docker compose exec backend python -m app.cli instruments --exchange bingx
 
-# 2. Sincronizar tasas de fondeo para activos específicos
+# 2. Sincronizar tasas de fondeo para activos específicos (Notación unificada para ambos exchanges: NVDAUSDT o ticker limpio NVDA)
 docker compose exec backend python -m app.cli funding --exchange bybit --symbol BTCUSDT ETHUSDT
-docker compose exec backend python -m app.cli funding --exchange bingx --symbol BTC-USDT NCSKIEF2USD-USDT
+docker compose exec backend python -m app.cli funding --exchange bingx --symbol NVDAUSDT AAPLUSDT BTCUSDT
+docker compose exec backend python -m app.cli funding --exchange bingx --symbol NVDA AAPL SPY
 
 # 3. Sincronizar tasas de fondeo masivas
 docker compose exec backend python -m app.cli funding --exchange bybit --all
 docker compose exec backend python -m app.cli funding --exchange bingx --top    # Top 50 más líquidos
-docker compose exec backend python -m app.cli funding --exchange bingx --all    # Todo BingX (~1259 activos)
+docker compose exec backend python -m app.cli funding --exchange bingx --all    # Todo BingX activo (~1259 activos)
 
 # 4. Sincronizar velas (Klines) en intervalo de 1 hora
 docker compose exec backend python -m app.cli klines --category linear --symbol BTCUSDT --interval 60
 
 # 5. Recalcular métricas analíticas acumuladas (30D, 180D, 1Y, Sharpe ratio)
-curl -X POST http://localhost:8001/api/v1/funding-rates/summary/refresh
+curl -X POST "http://localhost:8001/api/v1/funding-rates/summary/refresh?exchange=bybit"
+curl -X POST "http://localhost:8001/api/v1/funding-rates/summary/refresh?exchange=bingx"
 ```
 
 ### Conexión Directa a la Base de Datos

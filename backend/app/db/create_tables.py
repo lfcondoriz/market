@@ -31,6 +31,21 @@ def ensure_tables_exist() -> None:
                 "CREATE INDEX IF NOT EXISTS idx_funding_rates_lookup ON funding_rates (exchange, symbol, funding_rate_timestamp DESC);"
                 "CREATE INDEX IF NOT EXISTS idx_instruments_lookup ON instruments (exchange, symbol);"
                 "CREATE INDEX IF NOT EXISTS idx_funding_metrics_exchange ON funding_metrics_summary (exchange);"
+                "ALTER TABLE instruments ALTER COLUMN max_order_qty TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN min_order_qty TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN qty_step TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN post_only_max_order_qty TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN max_mkt_order_qty TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN min_notional_value TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN min_price TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN max_price TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN tick_size TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN min_leverage TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN max_leverage TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN leverage_step TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN delivery_fee_rate TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN upper_funding_rate TYPE NUMERIC;"
+                "ALTER TABLE instruments ALTER COLUMN lower_funding_rate TYPE NUMERIC;"
             )
         )
         conn.commit()

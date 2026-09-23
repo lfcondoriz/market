@@ -89,13 +89,9 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
     prevPriceRef.current = lastPrice;
   }, [lastPrice]);
 
-  const isBingX = item.exchange?.toLowerCase() === 'bingx' || item.symbol.includes('-');
-  const hasCleanDisplayName = Boolean(
-    item.display_name && (item.symbol.startsWith('NCSK') || item.symbol.startsWith('NC') || item.display_name !== item.symbol)
-  );
-
-  const primarySymbol = hasCleanDisplayName ? (item.display_name as string) : item.symbol;
-  const secondarySymbol = item.base_coin || (item.display_name && item.display_name !== item.symbol ? item.display_name : null);
+  const isBingX = item.exchange?.toLowerCase() === 'bingx';
+  const primarySymbol = item.symbol;
+  const secondarySymbol = item.base_coin && item.base_coin !== item.symbol ? item.base_coin : null;
 
   return (
     <div

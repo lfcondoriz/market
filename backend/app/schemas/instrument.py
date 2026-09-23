@@ -21,6 +21,7 @@ class InstrumentResponse(BaseModel):
     funding_interval: int | None = None
     symbol_type: str | None = None
     display_name: str | None = None
+    api_symbol: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

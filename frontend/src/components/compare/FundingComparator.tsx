@@ -95,18 +95,19 @@ export const FundingComparator: React.FC = () => {
   const { seriesList, loading } = useMultiFundingRates(compareItems, 'linear');
 
   // Real-Time Multi-Asset WebSockets (Bybit + BingX)
-  const activeSymbolsList = useMemo(
-    () => compareItems.filter((i) => i.visible).map((i) => i.symbol),
+  const bybitSymbols = useMemo(
+    () =>
+      compareItems
+        .filter((i) => i.visible && (i.exchange || 'bybit').toLowerCase() === 'bybit')
+        .map((i) => i.symbol),
     [compareItems]
   );
-
-  const bybitSymbols = useMemo(
-    () => activeSymbolsList.filter((s) => !s.includes('-')),
-    [activeSymbolsList]
-  );
   const bingxSymbols = useMemo(
-    () => activeSymbolsList.filter((s) => s.includes('-')),
-    [activeSymbolsList]
+    () =>
+      compareItems
+        .filter((i) => i.visible && (i.exchange || '').toLowerCase() === 'bingx')
+        .map((i) => i.symbol),
+    [compareItems]
   );
 
   const { isConnected: isBybitConnected, tickerMap: bybitTickerMap, countdown, spreadInfo } = useBybitMultiTickers({
@@ -125,11 +126,11 @@ export const FundingComparator: React.FC = () => {
   const arbitragePair = useMemo(() => {
     const visibleSeries = seriesList.filter((s) => s.visible && s.data.length > 0);
     for (const s1 of visibleSeries) {
-      const isBingX1 = s1.symbol.includes('-');
-      const base1 = s1.symbol.replace('-USDT', '').replace('USDT', '').toUpperCase();
+      const isBingX1 = (s1.exchange || '').toLowerCase() === 'bingx';
+      const base1 = s1.symbol.replace('USDT', '').replace('-USDT', '').toUpperCase();
       for (const s2 of visibleSeries) {
-        const isBingX2 = s2.symbol.includes('-');
-        const base2 = s2.symbol.replace('-USDT', '').replace('USDT', '').toUpperCase();
+        const isBingX2 = (s2.exchange || '').toLowerCase() === 'bingx';
+        const base2 = s2.symbol.replace('USDT', '').replace('-USDT', '').toUpperCase();
         if (base1 === base2 && isBingX1 !== isBingX2) {
           const bybitItem = isBingX1 ? s2 : s1;
           const bingxItem = isBingX1 ? s1 : s2;
@@ -799,7 +800,7 @@ export const FundingComparator: React.FC = () => {
             const isHovered = hoveredLegendSymbol === item.symbol;
             const isFocused = focusedSymbol === item.symbol;
             const isSolo = soloSymbol === item.symbol;
-            const isBingX = item.symbol.includes('-');
+            const isBingX = (item.exchange || '').toLowerCase() === 'bingx';
 
             // Live WebSocket Ticker
             const bybitT = isBingX ? undefined : bybitTickerMap.get(item.symbol);
@@ -825,7 +826,7 @@ export const FundingComparator: React.FC = () => {
 
             return (
               <div
-                key={item.symbol}
+                key={`${item.exchange || 'bybit'}_${item.symbol}`}
                 className={`compare-legend-card ${!item.visible ? 'dimmed' : ''} ${
                   isHovered ? 'hovered' : ''
                 } ${isFocused ? 'focused' : ''} ${isSolo ? 'soloed' : ''}`}
