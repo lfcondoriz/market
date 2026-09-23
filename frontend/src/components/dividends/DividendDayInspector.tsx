@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   SlidersHorizontal,
   ArrowUp,
@@ -7,6 +7,8 @@ import {
   Calculator,
   ChevronLeft,
   ChevronRight,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { DIVIDEND_COLUMNS } from './dividendColumns';
@@ -108,6 +110,75 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
     setInvestmentCapital(clean);
     localStorage.setItem('dividend_sim_capital', String(clean));
   };
+
+  // Dynamic height state for the day inspector (persisted in localStorage)
+  const [inspectorHeight, setInspectorHeight] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('dividend_inspector_height');
+      if (saved) {
+        const val = parseInt(saved, 10);
+        if (!isNaN(val) && val >= 140 && val <= 900) {
+          return val;
+        }
+      }
+    } catch {}
+    return 280;
+  });
+
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const dragStartYRef = useRef<number>(0);
+  const startHeightRef = useRef<number>(0);
+
+  const handleMouseDownResizer = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+    dragStartYRef.current = e.clientY;
+    startHeightRef.current = inspectorHeight;
+  };
+
+  const handleDoubleClickResizer = () => {
+    setInspectorHeight((prev) => (prev > 420 ? 280 : 560));
+  };
+
+  const handleToggleExpand = () => {
+    setInspectorHeight((prev) => (prev > 420 ? 280 : 560));
+  };
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    document.body.style.cursor = 'ns-resize';
+    document.body.style.userSelect = 'none';
+
+    const handleMouseMove = (e: MouseEvent) => {
+      // Dragging upwards increases inspector height
+      const dy = dragStartYRef.current - e.clientY;
+      const maxHeight = Math.min(window.innerHeight - 150, 850);
+      const newHeight = Math.max(140, Math.min(startHeightRef.current + dy, maxHeight));
+      setInspectorHeight(newHeight);
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDragging]);
+
+  useEffect(() => {
+    if (!isDragging) {
+      try {
+        localStorage.setItem('dividend_inspector_height', String(inspectorHeight));
+      } catch {}
+    }
+  }, [isDragging, inspectorHeight]);
 
   // Filter columns based on order and visibility
   const activeColumns = useMemo(() => {
@@ -230,8 +301,20 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
     <div
       className={`dividend-table-section ${
         viewMode === 'month' ? 'day-inspector' : 'full-list'
-      }`}
+      } ${isDragging ? 'is-resizing' : ''}`}
+      style={viewMode === 'month' ? { height: `${inspectorHeight}px` } : undefined}
     >
+      {viewMode === 'month' && (
+        <div
+          className={`day-inspector-resizer ${isDragging ? 'is-dragging' : ''}`}
+          onMouseDown={handleMouseDownResizer}
+          onDoubleClick={handleDoubleClickResizer}
+          title="Arrastra hacia arriba o abajo para cambiar la altura del detalle • Doble clic para alternar tamaño"
+        >
+          <div className="resizer-handle-pill" />
+        </div>
+      )}
+
       <div className="dividend-table-header-row">
         <div className="table-title-box">
           {selectedDay && onPrevDay && (
@@ -307,6 +390,21 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
             <SlidersHorizontal size={13} />
             <span>Columnas ({activeColumns.length})</span>
           </button>
+
+          {selectedDay && (
+            <button
+              className="chip-btn"
+              onClick={handleToggleExpand}
+              title={
+                inspectorHeight > 420
+                  ? 'Reducir altura del detalle a 280px'
+                  : 'Expandir altura del detalle hacia arriba a 560px'
+              }
+            >
+              {inspectorHeight > 420 ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+              <span>{inspectorHeight > 420 ? 'Reducir' : 'Expandir'}</span>
+            </button>
+          )}
 
           {selectedDay && (
             <button
