@@ -1468,101 +1468,92 @@ button {
   border: 1px solid rgba(56, 189, 248, 0.45);
 }
 
-/* Floating Interactive Curve Tooltip Card (#2) */
+/* Floating Interactive Curve Tooltip Card - Compact Micro-Badge */
 .chart-floating-card {
   position: absolute;
   z-index: 50;
   pointer-events: none;
-  background-color: rgba(19, 23, 34, 0.94);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1.5px solid var(--accent-blue);
-  border-left-width: 4px;
-  border-radius: 8px;
-  padding: 8px 12px;
-  min-width: 175px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
+  background-color: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left-width: 3px;
+  border-radius: 6px;
+  padding: 4px 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   user-select: none;
-  transition: transform 0.05s ease-out;
+  transition: transform 0.04s ease-out;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
 }
 
-.floating-card-header {
+.floating-card-main-row {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin-bottom: 6px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 6px;
+  line-height: 1.2;
 }
 
 .floating-color-indicator {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
-  box-shadow: 0 0 6px currentColor;
 }
 
 .floating-symbol-title {
   font-family: var(--font-mono, monospace);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 11px;
   color: #ffffff;
 }
 
-.floating-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.floating-rate-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 11px;
-}
-
-.floating-label {
-  color: var(--text-muted);
-  font-size: 10px;
-  text-transform: uppercase;
-  font-weight: 600;
+.legend-exchange-badge.mini {
+  padding: 1px 4px;
+  font-size: 8px;
+  margin-left: 2px;
   letter-spacing: 0.3px;
 }
 
-.floating-value {
+.floating-rate-value {
   font-family: var(--font-mono, monospace);
   font-weight: 700;
-  font-size: 12px;
+  font-size: 11px;
+  margin-left: auto;
+  padding-left: 6px;
 }
 
-.floating-value.pos {
+.floating-rate-value.pos {
   color: var(--bull-green, #10b981);
 }
 
-.floating-value.neg {
+.floating-rate-value.neg {
   color: var(--bear-red, #ef4444);
 }
 
-.floating-apr-value {
-  font-family: var(--font-mono, monospace);
-  font-weight: 700;
-  color: #93c5fd;
-  font-size: 11px;
-}
-
-.floating-time-row {
+.floating-card-sub-row {
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin-top: 3px;
-  padding-top: 3px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.06);
-  font-size: 10px;
+  gap: 4px;
+  font-size: 9.5px;
   color: var(--text-muted);
   font-family: var(--font-mono, monospace);
+  line-height: 1.1;
+}
+
+.floating-sub-apr {
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.floating-sub-dot {
+  opacity: 0.5;
+}
+
+.floating-sub-time {
+  color: var(--text-muted);
 }
 
 .solo-active-badge {

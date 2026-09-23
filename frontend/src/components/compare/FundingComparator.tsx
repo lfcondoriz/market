@@ -201,6 +201,7 @@ interface FloatingTooltipState {
   const lineSeriesMapRef = useRef<Map<string, ISeriesApi<'Line'>>>(new Map());
   const markersMapRef = useRef<Map<string, any>>(new Map());
   const zeroBaselineRef = useRef<IPriceLine | null>(null);
+  const prevSymbolKeysRef = useRef<string>('');
 
   // Initialize Multi-Line Chart
   useEffect(() => {
@@ -260,7 +261,7 @@ interface FloatingTooltipState {
       const newHoverMap = new Map<string, number>();
 
       let closestKey: string | null = null;
-      let minDistance = Infinity;
+      let minDistance = 25; // 25px vertical proximity threshold to avoid invading chart
 
       for (const [key, series] of lineSeriesMapRef.current.entries()) {
         const pointData = param.seriesData.get(series) as { value: number } | undefined;
@@ -307,20 +308,23 @@ interface FloatingTooltipState {
               ? inst.display_name
               : seriesItem.symbol;
 
-          // Boundary clamping for tooltip box within container
+          // Boundary clamping for compact micro-card within container
           const containerWidth = containerRef.current.clientWidth;
           const containerHeight = containerRef.current.clientHeight;
 
-          let posX = param.point.x + 16;
-          if (posX + 195 > containerWidth) {
-            posX = Math.max(10, param.point.x - 205);
+          const CARD_WIDTH = 185;
+          const CARD_HEIGHT = 38;
+
+          let posX = param.point.x + 12;
+          if (posX + CARD_WIDTH > containerWidth) {
+            posX = Math.max(8, param.point.x - CARD_WIDTH - 12);
           }
 
-          let posY = param.point.y - 45;
-          if (posY < 10) {
-            posY = param.point.y + 20;
-          } else if (posY + 120 > containerHeight) {
-            posY = Math.max(10, containerHeight - 130);
+          let posY = param.point.y - CARD_HEIGHT - 8;
+          if (posY < 8) {
+            posY = param.point.y + 16;
+          } else if (posY + CARD_HEIGHT > containerHeight) {
+            posY = Math.max(8, containerHeight - CARD_HEIGHT - 8);
           }
 
           setFloatingTooltip({
@@ -388,7 +392,7 @@ interface FloatingTooltipState {
     };
   }, []);
 
-  // Update Series when data, scaleMode, focus, hoverHighlight, or weekend dots change
+  // Update Series when data, scaleMode, or weekend dots change
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart) return;
@@ -412,24 +416,10 @@ interface FloatingTooltipState {
       let series = currentMap.get(key);
       let markers = currentMarkersMap.get(key);
 
-      const isHovered = hoveredLegendSymbol === key || hoveredLegendSymbol === item.symbol;
-      const isFocused = focusedSymbol === item.symbol;
-      const isAnyHovered = hoveredLegendSymbol !== null;
-
-      // Dynamic Line Width & Dimming based on Hover/Focus (#5)
-      let lineWidth: 1 | 2 | 3 | 4 = 2;
-      if (isHovered) {
-        lineWidth = 4;
-      } else if (isFocused) {
-        lineWidth = 3;
-      } else if (isAnyHovered) {
-        lineWidth = 1;
-      }
-
       if (!series) {
         series = chart.addSeries(LineSeries, {
           color: item.color,
-          lineWidth,
+          lineWidth: 2,
           priceFormat: {
             type: 'custom',
             formatter: (val: number) =>
@@ -443,7 +433,6 @@ interface FloatingTooltipState {
         series.applyOptions({
           visible: item.visible,
           color: item.color,
-          lineWidth,
           priceFormat: {
             type: 'custom',
             formatter: (val: number) =>
@@ -493,17 +482,42 @@ interface FloatingTooltipState {
       });
     }
 
-    if (activeRange === 'ALL') {
+    // 4. Fit content ONLY when symbol set changes (never on hover or zoom!)
+    const currentKeys = compareItems.map((i) => getSeriesKey(i)).sort().join(',');
+    const isNewSymbolSet = currentKeys !== prevSymbolKeysRef.current;
+    if (isNewSymbolSet && seriesList.some((s) => s.data.length > 0)) {
+      prevSymbolKeysRef.current = currentKeys;
       chart.timeScale().fitContent();
     }
   }, [
     seriesList,
     compareItems,
-    focusedSymbol,
-    hoveredLegendSymbol,
     showWeekendDots,
     scaleMode,
   ]);
+
+  // Fast Highlight Effect: update line widths smoothly on Hover / Focus without touching data or zoom
+  useEffect(() => {
+    const currentMap = lineSeriesMapRef.current;
+    if (currentMap.size === 0) return;
+
+    for (const [key, series] of currentMap.entries()) {
+      const isHovered = hoveredLegendSymbol === key;
+      const isFocused = focusedSymbol && key.endsWith(`_${focusedSymbol.toUpperCase()}`);
+      const isAnyHovered = hoveredLegendSymbol !== null;
+
+      let lineWidth: 1 | 2 | 3 | 4 = 2;
+      if (isHovered) {
+        lineWidth = 4;
+      } else if (isFocused) {
+        lineWidth = 3;
+      } else if (isAnyHovered) {
+        lineWidth = 1;
+      }
+
+      series.applyOptions({ lineWidth });
+    }
+  }, [hoveredLegendSymbol, focusedSymbol]);
 
   // Update live funding points on each curve in real time when WebSocket ticks arrive
   useEffect(() => {
@@ -1180,7 +1194,7 @@ interface FloatingTooltipState {
           </div>
         )}
 
-        {/* Floating Curve Inspector Card (#2) */}
+        {/* Floating Curve Inspector Micro-Badge */}
         {floatingTooltip && (
           <div
             className="chart-floating-card"
@@ -1188,10 +1202,9 @@ interface FloatingTooltipState {
               left: `${floatingTooltip.x}px`,
               top: `${floatingTooltip.y}px`,
               borderLeftColor: floatingTooltip.color,
-              boxShadow: `0 8px 24px rgba(0, 0, 0, 0.65), 0 0 12px ${floatingTooltip.color}33`,
             }}
           >
-            <div className="floating-card-header">
+            <div className="floating-card-main-row">
               <span
                 className="floating-color-indicator"
                 style={{ backgroundColor: floatingTooltip.color }}
@@ -1199,27 +1212,18 @@ interface FloatingTooltipState {
               <span className="floating-symbol-title">
                 {floatingTooltip.displayName}
               </span>
-              <span className={`legend-exchange-badge ${floatingTooltip.exchange.toLowerCase()}`}>
+              <span className={`legend-exchange-badge mini ${floatingTooltip.exchange.toLowerCase()}`}>
                 {floatingTooltip.exchange}
               </span>
+              <span className={`floating-rate-value ${floatingTooltip.ratePct >= 0 ? 'pos' : 'neg'}`}>
+                {formatFundingPct(floatingTooltip.ratePct)}
+              </span>
             </div>
-            <div className="floating-card-body">
-              <div className="floating-rate-row">
-                <span className="floating-label">Tasa 8h:</span>
-                <span className={`floating-value ${floatingTooltip.ratePct >= 0 ? 'pos' : 'neg'}`}>
-                  {formatFundingPct(floatingTooltip.ratePct)}
-                </span>
-              </div>
-              <div className="floating-rate-row">
-                <span className="floating-label">APR Est.:</span>
-                <span className="floating-apr-value">
-                  {formatAprPct(floatingTooltip.aprPct)}
-                </span>
-              </div>
-              <div className="floating-time-row">
-                <Clock size={10} />
-                <span>{formatDateTimeUTC(floatingTooltip.time)}</span>
-              </div>
+            <div className="floating-card-sub-row">
+              <span className="floating-sub-apr">APR: {formatAprPct(floatingTooltip.aprPct)}</span>
+              <span className="floating-sub-dot">•</span>
+              <Clock size={9} style={{ opacity: 0.6 }} />
+              <span className="floating-sub-time">{formatDateTimeUTC(floatingTooltip.time)}</span>
             </div>
           </div>
         )}
