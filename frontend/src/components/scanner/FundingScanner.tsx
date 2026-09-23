@@ -473,8 +473,8 @@ export const FundingScanner: React.FC = () => {
   );
 
   const handleAddToCompare = useCallback(
-    (symbol: string) => {
-      addCompareSymbol(symbol);
+    (symbol: string, exchange?: string) => {
+      addCompareSymbol(symbol, exchange);
       setActiveTab('compare');
     },
     [addCompareSymbol, setActiveTab]
@@ -1409,7 +1409,7 @@ export const FundingScanner: React.FC = () => {
                                         className="table-action-btn compact"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          handleAddToCompare(item.symbol);
+                                          handleAddToCompare(item.symbol, item.exchange);
                                         }}
                                         title={`Superponer ${item.symbol} en el Comparador`}
                                       >

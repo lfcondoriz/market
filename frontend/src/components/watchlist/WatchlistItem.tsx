@@ -9,8 +9,8 @@ interface WatchlistItemProps {
   item: InstrumentItem;
   isActive: boolean;
   liveTicker?: LiveTickerData;
-  onSelect: (symbol: string) => void;
-  onAddToCompare?: (symbol: string) => void;
+  onSelect: (symbol: string, exchange?: string) => void;
+  onAddToCompare?: (symbol: string, exchange?: string) => void;
   onOpenAddToList?: (symbol: string) => void;
 }
 
@@ -44,7 +44,8 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
 
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData('application/market-symbol', item.symbol);
-    e.dataTransfer.setData('text/plain', item.symbol);
+    e.dataTransfer.setData('application/market-exchange', item.exchange || 'bybit');
+    e.dataTransfer.setData('text/plain', `${item.symbol}:${item.exchange || 'bybit'}`);
     e.dataTransfer.effectAllowed = 'copyMove';
   };
 
@@ -97,10 +98,10 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
     <div
       ref={rowRef}
       className={`watchlist-row ${isActive ? 'active' : ''}`}
-      onClick={() => onSelect(item.symbol)}
+      onClick={() => onSelect(item.symbol, item.exchange)}
       draggable
       onDragStart={handleDragStart}
-      title={`Arrastra ${item.symbol} hacia el gráfico o comparador`}
+      title={`Arrastra ${item.symbol} (${item.exchange || 'Bybit'}) hacia el gráfico o comparador`}
     >
       {/* Star Favorite Button */}
       <button
@@ -178,9 +179,9 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
               className="watchlist-add-compare-btn"
               onClick={(e) => {
                 e.stopPropagation();
-                onAddToCompare(item.symbol);
+                onAddToCompare(item.symbol, item.exchange);
               }}
-              title={`Agregar ${item.symbol} al Comparador de Funding`}
+              title={`Agregar ${item.symbol} (${item.exchange || 'Bybit'}) al Comparador de Funding`}
             >
               <Plus size={12} />
             </button>

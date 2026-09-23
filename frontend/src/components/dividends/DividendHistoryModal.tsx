@@ -61,7 +61,7 @@ export const DividendHistoryModal: React.FC<DividendHistoryModalProps> = ({
 
   const handleAddToCompare = () => {
     const target = data?.bybit_symbol || `${symbol}USDT`;
-    addCompareSymbol(target);
+    addCompareSymbol(target, 'bybit');
   };
 
   return (

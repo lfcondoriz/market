@@ -20,6 +20,8 @@ import { AddToListModal } from './AddToListModal';
 export const Watchlist: React.FC = () => {
   const {
     activeSymbol,
+    activeExchange,
+    activeTab,
     activeInstrument,
     setActiveSymbol,
     filterInstruments,
@@ -339,10 +341,19 @@ export const Watchlist: React.FC = () => {
             <WatchlistItem
               key={`${item.exchange || 'bybit'}_${item.symbol}`}
               item={item}
-              isActive={item.symbol === activeSymbol}
+              isActive={
+                item.symbol === activeSymbol &&
+                (item.exchange || 'bybit').toLowerCase() === (activeExchange || 'bybit').toLowerCase()
+              }
               liveTicker={tickerMap.get(item.symbol.toUpperCase())}
-              onSelect={setActiveSymbol}
-              onAddToCompare={addCompareSymbol}
+              onSelect={(sym, exch) => {
+                if (activeTab === 'compare') {
+                  addCompareSymbol(sym, exch);
+                } else {
+                  setActiveSymbol(sym, exch);
+                }
+              }}
+              onAddToCompare={(sym, exch) => addCompareSymbol(sym, exch)}
               onOpenAddToList={(sym) => setAddToListSymbol(sym)}
             />
           ))

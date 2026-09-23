@@ -90,10 +90,10 @@ interface MarketContextType {
   focusedSymbol: string | null;
   setFocusedSymbol: (symbol: string | null) => void;
   soloSymbol: string | null;
-  toggleSoloSymbol: (symbol: string) => void;
-  addCompareSymbol: (symbol: string) => void;
-  removeCompareSymbol: (symbol: string) => void;
-  toggleCompareVisibility: (symbol: string) => void;
+  toggleSoloSymbol: (symbol: string, exchange?: string) => void;
+  addCompareSymbol: (symbol: string, exchange?: string) => void;
+  removeCompareSymbol: (symbol: string, exchange?: string) => void;
+  toggleCompareVisibility: (symbol: string, exchange?: string) => void;
   setAllCompareVisibility: (visible: boolean) => void;
   applyCategoryPreset: (category: 'crypto' | 'stock' | 'etf' | 'all') => void;
   applySymbolsPreset: (symbols: string[]) => void;
@@ -101,10 +101,10 @@ interface MarketContextType {
 }
 
 const DEFAULT_COMPARE_LIST: CompareItemState[] = [
-  { symbol: 'BTCUSDT', color: OVERLAY_LINE_COLORS[0], visible: true },
-  { symbol: 'ETHUSDT', color: OVERLAY_LINE_COLORS[1], visible: true },
-  { symbol: 'MARAUSDT', color: OVERLAY_LINE_COLORS[2], visible: true },
-  { symbol: 'BITOUSDT', color: OVERLAY_LINE_COLORS[3], visible: true },
+  { symbol: 'BTCUSDT', color: OVERLAY_LINE_COLORS[0], visible: true, exchange: 'bybit' },
+  { symbol: 'ETHUSDT', color: OVERLAY_LINE_COLORS[1], visible: true, exchange: 'bybit' },
+  { symbol: 'MARAUSDT', color: OVERLAY_LINE_COLORS[2], visible: true, exchange: 'bybit' },
+  { symbol: 'BITOUSDT', color: OVERLAY_LINE_COLORS[3], visible: true, exchange: 'bybit' },
 ];
 
 const MarketContext = createContext<MarketContextType | null>(null);
@@ -345,10 +345,28 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
       let nextTab = activeTab;
       if (activeTab === 'compare') {
-        const singleList: CompareItemState[] = [
-          { symbol: sym, color: OVERLAY_LINE_COLORS[0], visible: true, exchange: exch },
-        ];
-        persistCompareItems(singleList);
+        setCompareItems((prev) => {
+          const existingIdx = prev.findIndex(
+            (item) =>
+              item.symbol === sym &&
+              (item.exchange || 'bybit').toLowerCase() === exch
+          );
+          if (existingIdx >= 0) {
+            return prev.map((item, idx) =>
+              idx === existingIdx ? { ...item, visible: true } : item
+            );
+          }
+          const nextColor =
+            OVERLAY_LINE_COLORS[prev.length % OVERLAY_LINE_COLORS.length];
+          const updated = [
+            ...prev,
+            { symbol: sym, color: nextColor, visible: true, exchange: exch },
+          ];
+          try {
+            localStorage.setItem('market_compare_items', JSON.stringify(updated));
+          } catch (e) {}
+          return updated;
+        });
       } else if (activeTab === 'scanner') {
         nextTab = 'chart';
         setActiveTabState('chart');
@@ -583,15 +601,23 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   // Solo Mode Toggle
   const toggleSoloSymbol = useCallback(
-    (symbol: string) => {
+    (symbol: string, exchange?: string) => {
       const sym = symbol.toUpperCase();
+      const exch = exchange?.toLowerCase();
+      const soloTarget = exch ? `${exch}_${sym}` : sym;
 
-      if (soloSymbol === sym) {
+      if (soloSymbol === soloTarget || soloSymbol === sym) {
         if (prevVisibilityStateRef.current) {
-          const restored = compareItems.map((item) => ({
-            ...item,
-            visible: prevVisibilityStateRef.current?.get(item.symbol) ?? true,
-          }));
+          const restored = compareItems.map((item) => {
+            const key = `${(item.exchange || 'bybit').toLowerCase()}_${item.symbol}`;
+            return {
+              ...item,
+              visible:
+                prevVisibilityStateRef.current?.get(key) ??
+                prevVisibilityStateRef.current?.get(item.symbol) ??
+                true,
+            };
+          });
           persistCompareItems(restored);
         } else {
           persistCompareItems(compareItems.map((item) => ({ ...item, visible: true })));
@@ -599,15 +625,24 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         setSoloSymbol(null);
       } else {
         const currentVisMap = new Map<string, boolean>();
-        compareItems.forEach((i) => currentVisMap.set(i.symbol, i.visible));
+        compareItems.forEach((i) => {
+          const key = `${(i.exchange || 'bybit').toLowerCase()}_${i.symbol}`;
+          currentVisMap.set(key, i.visible);
+          currentVisMap.set(i.symbol, i.visible);
+        });
         prevVisibilityStateRef.current = currentVisMap;
 
-        const soloed = compareItems.map((item) => ({
-          ...item,
-          visible: item.symbol === sym,
-        }));
+        const soloed = compareItems.map((item) => {
+          const isMatch = exch
+            ? item.symbol === sym && (item.exchange || 'bybit').toLowerCase() === exch
+            : item.symbol === sym;
+          return {
+            ...item,
+            visible: isMatch,
+          };
+        });
         persistCompareItems(soloed);
-        setSoloSymbol(sym);
+        setSoloSymbol(soloTarget);
         setFocusedSymbol(sym);
       }
     },
@@ -616,20 +651,29 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   // Comparison Actions (Superimpose / Multi-Asset)
   const addCompareSymbol = useCallback(
-    (symbol: string) => {
+    (symbol: string, exchange?: string) => {
       const sym = symbol.toUpperCase();
+      const exch = (exchange || (sym.includes('-') ? 'bingx' : 'bybit')).toLowerCase();
       setFocusedSymbol(sym);
       setSoloSymbol(null);
       setCompareItems((prev) => {
+        const existingIdx = prev.findIndex(
+          (item) =>
+            item.symbol === sym &&
+            (item.exchange || 'bybit').toLowerCase() === exch
+        );
         let updated: CompareItemState[];
-        if (prev.some((item) => item.symbol === sym)) {
-          updated = prev.map((item) =>
-            item.symbol === sym ? { ...item, visible: true } : item
+        if (existingIdx >= 0) {
+          updated = prev.map((item, idx) =>
+            idx === existingIdx ? { ...item, visible: true } : item
           );
         } else {
           const nextColor =
             OVERLAY_LINE_COLORS[prev.length % OVERLAY_LINE_COLORS.length];
-          updated = [...prev, { symbol: sym, color: nextColor, visible: true }];
+          updated = [
+            ...prev,
+            { symbol: sym, color: nextColor, visible: true, exchange: exch },
+          ];
         }
         try {
           localStorage.setItem('market_compare_items', JSON.stringify(updated));
@@ -641,24 +685,40 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   );
 
   const removeCompareSymbol = useCallback(
-    (symbol: string) => {
+    (symbol: string, exchange?: string) => {
       const sym = symbol.toUpperCase();
-      persistCompareItems(compareItems.filter((item) => item.symbol !== sym));
+      const exch = exchange?.toLowerCase();
+      persistCompareItems(
+        compareItems.filter((item) => {
+          if (exch) {
+            return !(
+              item.symbol === sym &&
+              (item.exchange || 'bybit').toLowerCase() === exch
+            );
+          }
+          return item.symbol !== sym;
+        })
+      );
       setFocusedSymbol((prev) => (prev === sym ? null : prev));
-      if (soloSymbol === sym) setSoloSymbol(null);
+      if (soloSymbol === sym || (exch && soloSymbol === `${exch}_${sym}`)) {
+        setSoloSymbol(null);
+      }
     },
     [compareItems, soloSymbol]
   );
 
   const toggleCompareVisibility = useCallback(
-    (symbol: string) => {
+    (symbol: string, exchange?: string) => {
       setSoloSymbol(null);
+      const sym = symbol.toUpperCase();
+      const exch = exchange?.toLowerCase();
       persistCompareItems(
-        compareItems.map((item) =>
-          item.symbol === symbol.toUpperCase()
-            ? { ...item, visible: !item.visible }
-            : item
-        )
+        compareItems.map((item) => {
+          const isMatch = exch
+            ? item.symbol === sym && (item.exchange || 'bybit').toLowerCase() === exch
+            : item.symbol === sym;
+          return isMatch ? { ...item, visible: !item.visible } : item;
+        })
       );
     },
     [compareItems]
@@ -694,6 +754,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         symbol: inst.symbol,
         color: OVERLAY_LINE_COLORS[index % OVERLAY_LINE_COLORS.length],
         visible: true,
+        exchange: inst.exchange || 'bybit',
       }));
 
       persistCompareItems(selected);
@@ -704,11 +765,16 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   const applySymbolsPreset = useCallback((symbols: string[]) => {
     setSoloSymbol(null);
-    const selected = symbols.slice(0, 15).map((sym, index) => ({
-      symbol: sym.toUpperCase(),
-      color: OVERLAY_LINE_COLORS[index % OVERLAY_LINE_COLORS.length],
-      visible: true,
-    }));
+    const selected = symbols.slice(0, 15).map((sym, index) => {
+      const cleanSym = sym.toUpperCase();
+      const exch = cleanSym.includes('-') ? 'bingx' : 'bybit';
+      return {
+        symbol: cleanSym,
+        color: OVERLAY_LINE_COLORS[index % OVERLAY_LINE_COLORS.length],
+        visible: true,
+        exchange: exch,
+      };
+    });
     persistCompareItems(selected);
     setFocusedSymbol(selected.length > 0 ? selected[0].symbol : null);
   }, []);

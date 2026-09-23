@@ -32,9 +32,8 @@ export function useBybitMultiTickers({
   const desiredTopicsRef = useRef<Set<string>>(new Set());
   const subscribedTopicsRef = useRef<Set<string>>(new Set());
   const isEnabledRef = useRef(enabled);
-  isEnabledRef.current = enabled;
-
   const desiredTopics = new Set(symbols.map((s) => `tickers.${s.toUpperCase()}`).filter(Boolean));
+  desiredTopicsRef.current = desiredTopics;
   // Unified Countdown Timer
   useEffect(() => {
     if (!nextFundingTimeMs) {
@@ -129,33 +128,47 @@ export function useBybitMultiTickers({
               const data = msg.data;
               if (data && data.symbol) {
                 const sym = data.symbol.toUpperCase();
+                const rawFRate =
+                  data.fundingRate !== undefined && data.fundingRate !== ''
+                    ? parseFloat(data.fundingRate)
+                    : undefined;
                 const fRate =
-                  data.fundingRate !== undefined ? parseFloat(data.fundingRate) : undefined;
+                  rawFRate !== undefined && !isNaN(rawFRate) ? rawFRate : undefined;
                 const fRatePct = fRate !== undefined ? fRate * 100 : undefined;
                 const apr = fRatePct !== undefined ? fRatePct * 3 * 365 : undefined;
                 const nextTime = data.nextFundingTime
                   ? parseInt(data.nextFundingTime, 10)
                   : undefined;
-                const lastPrice =
+                const rawLastPrice =
                   data.lastPrice !== undefined && data.lastPrice !== ''
                     ? parseFloat(data.lastPrice)
                     : undefined;
-                const markPrice =
+                const lastPrice =
+                  rawLastPrice !== undefined && !isNaN(rawLastPrice) ? rawLastPrice : undefined;
+                const rawMarkPrice =
                   data.markPrice !== undefined && data.markPrice !== ''
                     ? parseFloat(data.markPrice)
                     : undefined;
-                const price24hPct =
+                const markPrice =
+                  rawMarkPrice !== undefined && !isNaN(rawMarkPrice) ? rawMarkPrice : undefined;
+                const rawPrice24h =
                   data.price24hPcnt !== undefined && data.price24hPcnt !== ''
                     ? parseFloat(data.price24hPcnt) * 100
                     : undefined;
-                const turnover24h =
+                const price24hPct =
+                  rawPrice24h !== undefined && !isNaN(rawPrice24h) ? rawPrice24h : undefined;
+                const rawTurnover =
                   data.turnover24h !== undefined && data.turnover24h !== ''
                     ? parseFloat(data.turnover24h)
                     : undefined;
-                const volume24h =
+                const turnover24h =
+                  rawTurnover !== undefined && !isNaN(rawTurnover) ? rawTurnover : undefined;
+                const rawVolume =
                   data.volume24h !== undefined && data.volume24h !== ''
                     ? parseFloat(data.volume24h)
                     : undefined;
+                const volume24h =
+                  rawVolume !== undefined && !isNaN(rawVolume) ? rawVolume : undefined;
 
                 if (nextTime && (!nextFundingTimeMs || nextTime > Date.now())) {
                   setNextFundingTimeMs(nextTime);

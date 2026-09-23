@@ -39,6 +39,7 @@ import {
   formatDateTimeUTC,
   isWeekendTimestamp,
 } from '../../utils/formatters';
+import type { InstrumentItem } from '../../types';
 
 type ScaleMode = 'nominal' | 'apr';
 type TimeRangePreset = '7D' | '30D' | '90D' | '180D' | '1Y' | 'ALL';
@@ -51,6 +52,9 @@ const TIME_RANGES: { id: TimeRangePreset; label: string; days: number | null }[]
   { id: '1Y', label: '1A', days: 365 },
   { id: 'ALL', label: 'Todo', days: null },
 ];
+
+const getSeriesKey = (s: { symbol: string; exchange?: string }) =>
+  `${(s.exchange || 'bybit').toLowerCase()}_${s.symbol.toUpperCase()}`;
 
 export const FundingComparator: React.FC = () => {
   const {
@@ -71,10 +75,17 @@ export const FundingComparator: React.FC = () => {
     instruments,
   } = useMarket();
 
-  const instrumentMap = useMemo(
-    () => new Map(instruments.map((i) => [i.symbol.toUpperCase(), i])),
-    [instruments]
-  );
+  const instrumentMap = useMemo(() => {
+    const map = new Map<string, InstrumentItem>();
+    instruments.forEach((i) => {
+      const ex = (i.exchange || 'bybit').toLowerCase();
+      map.set(`${ex}_${i.symbol.toUpperCase()}`, i);
+      if (!map.has(i.symbol.toUpperCase())) {
+        map.set(i.symbol.toUpperCase(), i);
+      }
+    });
+    return map;
+  }, [instruments]);
 
   // Display & UI state
   const [scaleMode, setScaleMode] = useState<ScaleMode>('nominal');
@@ -219,10 +230,10 @@ export const FundingComparator: React.FC = () => {
       setHoverTimestamp(param.time as number);
       const newHoverMap = new Map<string, number>();
 
-      for (const [sym, series] of lineSeriesMapRef.current.entries()) {
+      for (const [key, series] of lineSeriesMapRef.current.entries()) {
         const pointData = param.seriesData.get(series) as { value: number } | undefined;
         if (pointData !== undefined && pointData.value !== undefined) {
-          newHoverMap.set(sym, pointData.value);
+          newHoverMap.set(key, pointData.value);
         }
       }
 
@@ -256,21 +267,22 @@ export const FundingComparator: React.FC = () => {
     const currentMarkersMap = markersMapRef.current;
 
     // 1. Remove series that are no longer in compareItems
-    const activeSymbols = new Set(compareItems.map((i) => i.symbol));
-    for (const [sym, series] of currentMap.entries()) {
-      if (!activeSymbols.has(sym)) {
+    const activeKeys = new Set(compareItems.map((i) => getSeriesKey(i)));
+    for (const [key, series] of currentMap.entries()) {
+      if (!activeKeys.has(key)) {
         chart.removeSeries(series);
-        currentMap.delete(sym);
-        currentMarkersMap.delete(sym);
+        currentMap.delete(key);
+        currentMarkersMap.delete(key);
       }
     }
 
     // 2. Add or update series for each item
     seriesList.forEach((item) => {
-      let series = currentMap.get(item.symbol);
-      let markers = currentMarkersMap.get(item.symbol);
+      const key = getSeriesKey(item);
+      let series = currentMap.get(key);
+      let markers = currentMarkersMap.get(key);
 
-      const isHovered = hoveredLegendSymbol === item.symbol;
+      const isHovered = hoveredLegendSymbol === key || hoveredLegendSymbol === item.symbol;
       const isFocused = focusedSymbol === item.symbol;
       const isAnyHovered = hoveredLegendSymbol !== null;
 
@@ -295,8 +307,8 @@ export const FundingComparator: React.FC = () => {
           },
         });
         markers = createSeriesMarkers(series);
-        currentMap.set(item.symbol, series);
-        currentMarkersMap.set(item.symbol, markers);
+        currentMap.set(key, series);
+        currentMarkersMap.set(key, markers);
       } else {
         series.applyOptions({
           visible: item.visible,
@@ -370,7 +382,7 @@ export const FundingComparator: React.FC = () => {
     for (const [sym, ticker] of bybitTickerMap.entries()) {
       if (ticker.fundingRatePct === undefined) continue;
 
-      const series = lineSeriesMapRef.current.get(sym);
+      const series = lineSeriesMapRef.current.get(`bybit_${sym}`) || lineSeriesMapRef.current.get(sym);
       if (!series) continue;
 
       let liveTime = ticker.nextFundingTimeMs
@@ -455,13 +467,24 @@ export const FundingComparator: React.FC = () => {
     const droppedSymbol =
       e.dataTransfer.getData('application/market-symbol') ||
       e.dataTransfer.getData('text/plain');
+    const droppedExchange =
+      e.dataTransfer.getData('application/market-exchange') || undefined;
+
     if (droppedSymbol) {
-      addCompareSymbol(droppedSymbol.trim());
+      if (droppedSymbol.includes(':') && !droppedExchange) {
+        const [s, ex] = droppedSymbol.split(':');
+        addCompareSymbol(s.trim(), ex.trim());
+      } else {
+        addCompareSymbol(droppedSymbol.trim(), droppedExchange);
+      }
     }
   };
 
   const availableInstruments = filterInstruments(searchPicker, 'all')
-    .filter((inst) => !compareItems.some((i) => i.symbol === inst.symbol))
+    .filter((inst) => !compareItems.some((i) =>
+      i.symbol === inst.symbol &&
+      (i.exchange || 'bybit').toLowerCase() === (inst.exchange || 'bybit').toLowerCase()
+    ))
     .slice(0, 20);
 
   const allVisible = compareItems.length > 0 && compareItems.every((i) => i.visible);
@@ -522,7 +545,7 @@ export const FundingComparator: React.FC = () => {
                 title="Modo Solo activo. Clic para restaurar todas las curvas"
               >
                 <Target size={11} />
-                <span>Modo Solo: {soloSymbol} (Restaurar)</span>
+                <span>Modo Solo: {soloSymbol.replace(/^(bybit|bingx)_/i, '')} (Restaurar)</span>
               </button>
             ) : hoverTimestamp ? (
               <span className="hover-time-badge">
@@ -714,7 +737,7 @@ export const FundingComparator: React.FC = () => {
                             key={`${inst.exchange || 'x'}_${inst.symbol}`}
                             className="picker-item"
                             onClick={() => {
-                              addCompareSymbol(inst.symbol);
+                              addCompareSymbol(inst.symbol, inst.exchange);
                               setIsPickerOpen(false);
                               setSearchPicker('');
                             }}
@@ -797,9 +820,10 @@ export const FundingComparator: React.FC = () => {
         {/* Multi-Asset Legend Chips with Live Ticker Values */}
         <div className="compare-legend-chips">
           {seriesList.map((item) => {
-            const isHovered = hoveredLegendSymbol === item.symbol;
+            const itemKey = getSeriesKey(item);
+            const isHovered = hoveredLegendSymbol === itemKey || hoveredLegendSymbol === item.symbol;
             const isFocused = focusedSymbol === item.symbol;
-            const isSolo = soloSymbol === item.symbol;
+            const isSolo = soloSymbol === itemKey || soloSymbol === item.symbol;
             const isBingX = (item.exchange || '').toLowerCase() === 'bingx';
 
             // Live WebSocket Ticker
@@ -808,9 +832,9 @@ export const FundingComparator: React.FC = () => {
             const liveApr = bybitT?.aprEstimate ?? item.latestApr ?? 0;
 
             // Use synchronized hover value if mouse is over chart (#2)
-            const hasHover = hoverTimestamp !== null && hoverValues.has(item.symbol);
+            const hasHover = hoverTimestamp !== null && (hoverValues.has(itemKey) || hoverValues.has(item.symbol));
             const displayRawValue = hasHover
-              ? hoverValues.get(item.symbol)!
+              ? (hoverValues.get(itemKey) ?? hoverValues.get(item.symbol)!)
               : scaleMode === 'apr'
               ? liveApr
               : liveRatePct;
@@ -826,17 +850,17 @@ export const FundingComparator: React.FC = () => {
 
             return (
               <div
-                key={`${item.exchange || 'bybit'}_${item.symbol}`}
+                key={itemKey}
                 className={`compare-legend-card ${!item.visible ? 'dimmed' : ''} ${
                   isHovered ? 'hovered' : ''
                 } ${isFocused ? 'focused' : ''} ${isSolo ? 'soloed' : ''}`}
                 style={{
                   borderLeft: `3px solid ${item.visible ? item.color : 'var(--text-muted)'}`,
                 }}
-                onMouseEnter={() => setHoveredLegendSymbol(item.symbol)}
+                onMouseEnter={() => setHoveredLegendSymbol(itemKey)}
                 onMouseLeave={() => setHoveredLegendSymbol(null)}
                 onClick={() => setFocusedSymbol(isFocused ? null : item.symbol)}
-                onDoubleClick={() => toggleSoloSymbol(item.symbol)}
+                onDoubleClick={() => toggleSoloSymbol(item.symbol, item.exchange)}
                 title={
                   isSolo
                     ? 'Modo Solo activo (Doble clic para restaurar)'
@@ -849,7 +873,7 @@ export const FundingComparator: React.FC = () => {
                       className="legend-eye-btn"
                       onClick={(e) => {
                         e.stopPropagation();
-                        toggleCompareVisibility(item.symbol);
+                        toggleCompareVisibility(item.symbol, item.exchange);
                       }}
                       title={item.visible ? 'Ocultar curva en el gráfico' : 'Mostrar curva en el gráfico'}
                     >
@@ -860,7 +884,7 @@ export const FundingComparator: React.FC = () => {
                       )}
                     </button>
                     {(() => {
-                      const inst = instrumentMap.get(item.symbol.toUpperCase());
+                      const inst = instrumentMap.get(itemKey) || instrumentMap.get(item.symbol.toUpperCase());
                       const hasCleanDisplayName = Boolean(
                         inst?.display_name &&
                           (item.symbol.startsWith('NCSK') ||
@@ -903,7 +927,7 @@ export const FundingComparator: React.FC = () => {
                       className={`legend-solo-btn ${isSolo ? 'active' : ''}`}
                       onClick={(e) => {
                         e.stopPropagation();
-                        toggleSoloSymbol(item.symbol);
+                        toggleSoloSymbol(item.symbol, item.exchange);
                       }}
                       title={
                         isSolo
@@ -919,7 +943,7 @@ export const FundingComparator: React.FC = () => {
                       className="legend-remove-btn"
                       onClick={(e) => {
                         e.stopPropagation();
-                        removeCompareSymbol(item.symbol);
+                        removeCompareSymbol(item.symbol, item.exchange);
                       }}
                       title="Quitar de la comparativa"
                     >
