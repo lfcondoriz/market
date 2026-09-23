@@ -39,7 +39,9 @@ def generate_projected_events(
     stmt = (
         select(Dividend)
         .where(
-            (Dividend.bybit_symbol.is_not(None)) | (Dividend.bingx_symbol.is_not(None))
+            (Dividend.bybit_symbol.is_not(None))
+            | (Dividend.bingx_symbol.is_not(None))
+            | (Dividend.quantfury_symbol.is_not(None))
         )
         .order_by(Dividend.ex_dividend_date.desc())
     )
@@ -63,10 +65,18 @@ def generate_projected_events(
 
         latest = hist[0]
 
+        # Only project for currently active dividend-paying companies.
+        # If the latest dividend occurred more than 210 days ago (~7 months),
+        # the company has ceased or suspended dividend payments (e.g. ADBE, MELI, BA, AAL, GME, etc.).
+        if (today - latest.ex_dividend_date).days > 210:
+            continue
+
         if not search:
             if exchange == "bybit" and not latest.bybit_symbol:
                 continue
             elif exchange == "bingx" and not latest.bingx_symbol:
+                continue
+            elif exchange == "quantfury" and not latest.quantfury_symbol:
                 continue
             elif exchange == "both" and not (latest.bybit_symbol and latest.bingx_symbol):
                 continue
@@ -81,6 +91,7 @@ def generate_projected_events(
                 q in sym
                 or (latest.bybit_symbol and q in latest.bybit_symbol)
                 or (latest.bingx_symbol and q in latest.bingx_symbol)
+                or (latest.quantfury_symbol and q in latest.quantfury_symbol)
             ):
                 continue
 
@@ -132,6 +143,10 @@ def generate_projected_events(
             if target_date < today:
                 continue
 
+            # Never project on or before the latest confirmed dividend date
+            if target_date <= latest.ex_dividend_date:
+                continue
+
             recent_amounts = [float(h.amount) for h in hist[:4]]
             proj_amount = round(sorted(recent_amounts)[len(recent_amounts) // 2], 3)
 
@@ -158,6 +173,7 @@ def generate_projected_events(
                 company_name=c_name,
                 bybit_symbol=latest.bybit_symbol,
                 bingx_symbol=latest.bingx_symbol,
+                quantfury_symbol=latest.quantfury_symbol,
                 asset_type=latest.asset_type or "etf",
                 dividend_type="Estimated",
                 amount=proj_amount,

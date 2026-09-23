@@ -22,6 +22,10 @@ from app.services.dividends.mapper import (
     get_bybit_stock_map,
     normalize_bybit_stock_ticker,
 )
+from app.services.dividends.enricher import (
+    dividend_model_to_response,
+    enrich_dividend_item,
+)
 from app.services.dividends.projector import generate_projected_events
 from app.services.dividends.synchronizer import (
     _SYNCED_RANGES_CACHE,
@@ -81,11 +85,28 @@ def get_calendar_events(
                     stmt = stmt.where(Dividend.bybit_symbol.is_not(None))
                 elif ex_clean == "bingx":
                     stmt = stmt.where(Dividend.bingx_symbol.is_not(None))
+                elif ex_clean == "quantfury":
+                    stmt = stmt.where(Dividend.quantfury_symbol.is_not(None))
                 elif ex_clean == "both":
                     stmt = stmt.where(Dividend.bybit_symbol.is_not(None), Dividend.bingx_symbol.is_not(None))
-                # "all" applies no filter
+                elif ex_clean == "all":
+                    stmt = stmt.where(
+                        or_(
+                            Dividend.bybit_symbol.is_not(None),
+                            Dividend.bingx_symbol.is_not(None),
+                            Dividend.quantfury_symbol.is_not(None),
+                        )
+                    )
             elif only_bybit:
                 stmt = stmt.where(Dividend.bybit_symbol.is_not(None))
+            else:
+                stmt = stmt.where(
+                    or_(
+                        Dividend.bybit_symbol.is_not(None),
+                        Dividend.bingx_symbol.is_not(None),
+                        Dividend.quantfury_symbol.is_not(None),
+                    )
+                )
 
         if asset_type and asset_type != "all":
             stmt = stmt.where(Dividend.asset_type == asset_type.lower())
@@ -98,6 +119,7 @@ def get_calendar_events(
                     Dividend.company_name.ilike(q),
                     Dividend.bybit_symbol.ilike(q),
                     Dividend.bingx_symbol.ilike(q),
+                    Dividend.quantfury_symbol.ilike(q),
                 )
             )
 
@@ -173,11 +195,14 @@ def get_calendar_events(
                 else:
                     note = f"Dividendo registrado este mes: Ex-Date {latest.ex_dividend_date} (${float(latest.amount):.3f})."
 
+                quantfury_sym = latest.quantfury_symbol
                 avail_parts = []
                 if bybit_sym:
                     avail_parts.append(f"Bybit ({bybit_sym})")
                 if bingx_sym:
                     avail_parts.append(f"BingX ({bingx_sym})")
+                if quantfury_sym:
+                    avail_parts.append(f"Quantfury ({quantfury_sym})")
                 if avail_parts:
                     note += f" • Mercados: {', '.join(avail_parts)}"
 
@@ -188,6 +213,7 @@ def get_calendar_events(
                     company_name=comp_name,
                     bybit_symbol=bybit_sym,
                     bingx_symbol=bingx_sym,
+                    quantfury_symbol=latest.quantfury_symbol,
                     total_recorded_payments=total_payments,
                     latest_dividend_date=latest.ex_dividend_date,
                     latest_dividend_amount=float(latest.amount),
@@ -201,43 +227,28 @@ def get_calendar_events(
         by_date_map: dict[str, list[DividendItemResponse]] = {}
         bybit_events_count = 0
         bingx_events_count = 0
+        quantfury_events_count = 0
 
         # Retrieve cached bulk prices from Bybit and BingX
         bybit_prices, bingx_prices = get_live_exchange_prices()
 
-        for row in results:
-            b_info = bybit_prices.get(row.bybit_symbol.upper()) if row.bybit_symbol else None
-            bx_info = bingx_prices.get(row.bingx_symbol) if row.bingx_symbol else None
+        # Retrieve BingX contract statuses from Instrument table
+        bx_instruments = (
+            session.query(Instrument.api_symbol, Instrument.status)
+            .filter(Instrument.exchange == "bingx")
+            .all()
+        )
+        bingx_status_map = {inst.api_symbol: inst.status for inst in bx_instruments if inst.api_symbol}
 
-            item = DividendItemResponse(
-                id=row.id,
-                symbol=row.symbol,
-                company_name=row.company_name,
-                bybit_symbol=row.bybit_symbol,
-                bingx_symbol=row.bingx_symbol,
-                asset_type=row.asset_type or "stock",
-                dividend_type=row.dividend_type or "Cash",
-                amount=float(row.amount),
-                currency=row.currency or "USD",
-                ex_dividend_date=row.ex_dividend_date,
-                record_date=row.record_date,
-                payment_date=row.payment_date,
-                announcement_date=row.announcement_date,
-                indicated_annual_dividend=float(row.indicated_annual_dividend) if row.indicated_annual_dividend else None,
-                dividend_yield_pct=float(row.dividend_yield_pct) if row.dividend_yield_pct else None,
-                frequency=row.frequency,
-                bybit_price=b_info[0] if b_info else None,
-                bybit_pnl_pct=b_info[1] if b_info else None,
-                bybit_volume_24h=b_info[2] if b_info else None,
-                bingx_price=bx_info[0] if bx_info else None,
-                bingx_pnl_pct=bx_info[1] if bx_info else None,
-                bingx_volume_24h=bx_info[2] if bx_info else None,
-            )
+        for row in results:
+            item = dividend_model_to_response(row, bybit_prices, bingx_prices, bingx_status_map)
             events_list.append(item)
             if item.bybit_symbol:
                 bybit_events_count += 1
             if item.bingx_symbol:
                 bingx_events_count += 1
+            if item.quantfury_symbol:
+                quantfury_events_count += 1
 
             date_key = row.ex_dividend_date.isoformat()
             if date_key not in by_date_map:
@@ -259,20 +270,14 @@ def get_calendar_events(
         )
 
         for p_item in projected_events:
-            p_b_info = bybit_prices.get(p_item.bybit_symbol.upper()) if p_item.bybit_symbol else None
-            p_bx_info = bingx_prices.get(p_item.bingx_symbol) if p_item.bingx_symbol else None
-            p_item.bybit_price = p_b_info[0] if p_b_info else None
-            p_item.bybit_pnl_pct = p_b_info[1] if p_b_info else None
-            p_item.bybit_volume_24h = p_b_info[2] if p_b_info else None
-            p_item.bingx_price = p_bx_info[0] if p_bx_info else None
-            p_item.bingx_pnl_pct = p_bx_info[1] if p_bx_info else None
-            p_item.bingx_volume_24h = p_bx_info[2] if p_bx_info else None
-
+            enrich_dividend_item(p_item, bybit_prices, bingx_prices, bingx_status_map)
             events_list.append(p_item)
             if p_item.bybit_symbol:
                 bybit_events_count += 1
             if p_item.bingx_symbol:
                 bingx_events_count += 1
+            if p_item.quantfury_symbol:
+                quantfury_events_count += 1
 
             date_key = p_item.ex_dividend_date.isoformat()
             if date_key not in by_date_map:
@@ -296,11 +301,15 @@ def get_calendar_events(
                         avail.append(f"Bybit ({p_item.bybit_symbol})")
                     if p_item.bingx_symbol:
                         avail.append(f"BingX ({p_item.bingx_symbol})")
+                    if p_item.quantfury_symbol:
+                        avail.append(f"Quantfury ({p_item.quantfury_symbol})")
                     if avail:
                         search_summary.status_note += f" • Mercados: {', '.join(avail)}"
                     break
 
         projected_count = sum(1 for e in events_list if e.is_projected)
+        bingx_active_count = sum(1 for e in events_list if e.bingx_symbol and e.bingx_status == "Trading")
+        bingx_paused_count = sum(1 for e in events_list if e.bingx_symbol and e.bingx_status == "Closed")
 
         return DividendCalendarResponse(
             start_date=start_date.isoformat(),
@@ -308,6 +317,9 @@ def get_calendar_events(
             total_events=len(events_list),
             bybit_events_count=bybit_events_count,
             bingx_events_count=bingx_events_count,
+            bingx_active_count=bingx_active_count,
+            bingx_paused_count=bingx_paused_count,
+            quantfury_events_count=quantfury_events_count,
             projected_events_count=projected_count,
             events=events_list,
             by_date=by_date_map,
@@ -371,6 +383,7 @@ def get_symbol_history(symbol: str) -> DividendHistoryResponse:
         company_name = None
         bybit_symbol = None
         bingx_symbol = None
+        quantfury_symbol = None
         annual_div = None
         yield_pct = None
 
@@ -381,6 +394,8 @@ def get_symbol_history(symbol: str) -> DividendHistoryResponse:
                 bybit_symbol = row.bybit_symbol
             if not bingx_symbol and row.bingx_symbol:
                 bingx_symbol = row.bingx_symbol
+            if not quantfury_symbol and row.quantfury_symbol:
+                quantfury_symbol = row.quantfury_symbol
             if not annual_div and row.indicated_annual_dividend:
                 annual_div = float(row.indicated_annual_dividend)
             if not yield_pct and row.dividend_yield_pct:
@@ -408,6 +423,12 @@ def get_symbol_history(symbol: str) -> DividendHistoryResponse:
             b_map = get_bingx_stock_map()
             bingx_symbol = b_map.get(clean_sym)
 
+        # If quantfury_symbol not in rows yet, check quantfury_map
+        if not quantfury_symbol:
+            from app.services.dividends.mapper import get_quantfury_stock_map
+            q_map = get_quantfury_stock_map()
+            quantfury_symbol = q_map.get(clean_sym)
+
         # Estimate payment frequency (Quarterly if ~4 payments/year, Monthly if ~12, Annual if 1)
         freq = "Quarterly"
         if len(history_items) >= 4:
@@ -433,6 +454,7 @@ def get_symbol_history(symbol: str) -> DividendHistoryResponse:
             symbol=clean_sym,
             bybit_symbol=bybit_symbol,
             bingx_symbol=bingx_symbol,
+            quantfury_symbol=quantfury_symbol,
             company_name=company_name,
             current_yield_pct=yield_pct,
             annualized_amount=annual_div,
