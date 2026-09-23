@@ -4,6 +4,7 @@ import {
   createSeriesMarkers,
   AreaSeries,
   ColorType,
+  LineStyle,
   type IChartApi,
   type ISeriesApi,
 } from 'lightweight-charts';
@@ -146,6 +147,15 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
         type: 'custom',
         formatter: (val: number) => `${val.toFixed(4)}%`,
       },
+    });
+
+    areaSeries.createPriceLine({
+      price: 0,
+      color: '#64748b',
+      lineWidth: 1,
+      lineStyle: LineStyle.Solid,
+      axisLabelVisible: false,
+      title: '',
     });
 
     markersRef.current = createSeriesMarkers(areaSeries);

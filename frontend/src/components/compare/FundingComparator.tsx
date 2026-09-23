@@ -246,6 +246,7 @@ interface FloatingTooltipState {
   const lineSeriesMapRef = useRef<Map<string, ISeriesApi<'Line'>>>(new Map());
   const markersMapRef = useRef<Map<string, any>>(new Map());
   const zeroBaselineRef = useRef<IPriceLine | null>(null);
+  const zeroBaselineSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
   const combinedSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
   const prevSymbolKeysRef = useRef<string>('');
 
@@ -435,6 +436,7 @@ interface FloatingTooltipState {
       lineSeriesMapRef.current.clear();
       markersMapRef.current.clear();
       zeroBaselineRef.current = null;
+      zeroBaselineSeriesRef.current = null;
       combinedSeriesRef.current = null;
     };
   }, []);
@@ -518,15 +520,29 @@ interface FloatingTooltipState {
 
     // 3. Zero Baseline (0.00%) (#3)
     const activeSeriesList = Array.from(currentMap.values());
-    if (activeSeriesList.length > 0 && !zeroBaselineRef.current) {
-      zeroBaselineRef.current = activeSeriesList[0].createPriceLine({
-        price: 0,
-        color: 'rgba(120, 123, 134, 0.45)',
-        lineWidth: 1,
-        lineStyle: LineStyle.Dashed,
-        axisLabelVisible: true,
-        title: '0.00%',
-      });
+    if (activeSeriesList.length > 0) {
+      const primarySeries = activeSeriesList[0];
+      if (!zeroBaselineRef.current || zeroBaselineSeriesRef.current !== primarySeries) {
+        if (zeroBaselineRef.current && zeroBaselineSeriesRef.current) {
+          try {
+            zeroBaselineSeriesRef.current.removePriceLine(zeroBaselineRef.current);
+          } catch {
+            // Series might have been disposed already
+          }
+        }
+        zeroBaselineRef.current = primarySeries.createPriceLine({
+          price: 0,
+          color: '#64748b',
+          lineWidth: 1,
+          lineStyle: LineStyle.Solid,
+          axisLabelVisible: false,
+          title: '',
+        });
+        zeroBaselineSeriesRef.current = primarySeries;
+      }
+    } else {
+      zeroBaselineRef.current = null;
+      zeroBaselineSeriesRef.current = null;
     }
 
     // 4. Combined / Basket Average Curve (#2)

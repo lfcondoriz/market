@@ -109,7 +109,7 @@ def transform_bingx_instrument_record(
         "symbol": canonical_symbol,
         "api_symbol": raw_symbol,
         "contract_type": "LinearPerpetual",
-        "status": "Trading" if data.get("status") == 1 else "Closed",
+        "status": "Trading" if data.get("status") == 1 else ("Paused" if data.get("status") == 25 else "Closed"),
         "base_coin": base_coin,
         "quote_coin": quote_coin,
         "launch_time": to_datetime(data.get("launchTime")),

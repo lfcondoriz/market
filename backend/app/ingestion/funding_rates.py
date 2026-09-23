@@ -198,13 +198,14 @@ def ingest_funding_rates(
             category,
             symbol_type,
         )
-        return
+        return 0
 
     active_client = client or create_client()
+    total_records = 0
 
     for idx, symbol in enumerate(symbols_to_sync, 1):
         try:
-            sync_symbol_funding_history(
+            cnt = sync_symbol_funding_history(
                 client=active_client,
                 category=category,
                 symbol=symbol,
@@ -214,6 +215,7 @@ def ingest_funding_rates(
                 limit=limit,
                 reset_history=reset_history,
             )
+            total_records += (cnt or 0)
         except Exception as exc:
             logger.warning(
                 "Error syncing funding rate for symbol=%s (exchange=%s): %s",
@@ -229,6 +231,8 @@ def ingest_funding_rates(
         logger.info("Successfully updated funding_metrics_summary for %d symbols (exchange=%s)", cnt, exchange)
     except Exception as e:
         logger.warning("Could not refresh funding_metrics_summary: %s", e)
+
+    return total_records
 
 
 def main() -> None:

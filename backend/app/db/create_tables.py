@@ -9,6 +9,7 @@ from app.models.funding_metric_summary import FundingMetricSummary  # noqa: F401
 from app.models.funding_rate import FundingRate  # noqa: F401
 from app.models.instrument import Instrument  # noqa: F401
 from app.models.kline import Kline  # noqa: F401
+from app.models.pipeline_run import PipelineRun  # noqa: F401
 from app.models.watchlist import Watchlist, WatchlistItem  # noqa: F401
 
 logger = logging.getLogger(__name__)
@@ -46,6 +47,14 @@ def ensure_tables_exist() -> None:
                 "ALTER TABLE instruments ALTER COLUMN delivery_fee_rate TYPE NUMERIC;"
                 "ALTER TABLE instruments ALTER COLUMN upper_funding_rate TYPE NUMERIC;"
                 "ALTER TABLE instruments ALTER COLUMN lower_funding_rate TYPE NUMERIC;"
+            )
+        )
+        # Mark any orphaned 'running' jobs from a previous server process as 'interrupted'
+        conn.execute(
+            text(
+                "UPDATE pipeline_runs SET status = 'interrupted', "
+                "error_message = 'Server restarted while pipeline was running' "
+                "WHERE status = 'running';"
             )
         )
         conn.commit()

@@ -220,3 +220,62 @@ export async function removeSymbolFromWatchlist(
   }
   return await res.json();
 }
+
+export interface SyncStatusResponse {
+  scheduler: {
+    running: boolean;
+    timezone: string;
+    jobs_count: number;
+    jobs: Array<{
+      id: string;
+      name: string;
+      next_run_time: string | null;
+      trigger: string;
+    }>;
+  };
+  health: Record<
+    string,
+    {
+      pipeline_name: string;
+      exchange: string;
+      last_status: string;
+      last_run_at: string | null;
+      duration_ms: number;
+      records_inserted: number;
+      error_message: string | null;
+    }
+  >;
+  recent_runs: Array<{
+    id: number;
+    pipeline_name: string;
+    exchange: string;
+    status: string;
+    trigger_type: string;
+    records_inserted: number;
+    duration_ms: number;
+    started_at: string | null;
+    finished_at: string | null;
+    error_message: string | null;
+  }>;
+}
+
+export async function fetchSyncStatus(): Promise<SyncStatusResponse> {
+  const res = await fetch(`${API_BASE_URL}/sync/status`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch sync status: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
+export async function triggerPipelineSync(pipeline: string = 'funding', exchange: string = 'all'): Promise<any> {
+  const res = await fetch(`${API_BASE_URL}/sync/trigger`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pipeline, exchange }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to trigger sync: ${res.statusText}`);
+  }
+  return await res.json();
+}
+

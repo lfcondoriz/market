@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { TIMEFRAME_OPTIONS } from '../../constants/timeframes';
+import { SyncStatusBadge } from './SyncStatusBadge';
 
 export const TopBar: React.FC = () => {
   const {
@@ -132,6 +133,9 @@ export const TopBar: React.FC = () => {
             <span>Dividendos</span>
           </button>
         </nav>
+
+        {/* Real-time automated data pipeline sync status */}
+        <SyncStatusBadge />
 
         <button
           onClick={toggleWatchlist}

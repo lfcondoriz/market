@@ -11,32 +11,24 @@ from app.db.create_tables import ensure_tables_exist
 logger = logging.getLogger(__name__)
 
 
-async def _background_dividend_sync():
-    """Periodically sync upcoming dividend announcements to keep calendar lag at zero."""
-    await asyncio.sleep(5)  # Let application finish startup
-    while True:
-        try:
-            from app.services.dividend_service import sync_upcoming_announcements
-            logger.info("Running background sync of upcoming dividend announcements...")
-            await asyncio.to_thread(sync_upcoming_announcements, months_ahead=3)
-            logger.info("Background dividend sync completed.")
-        except Exception as err:
-            logger.warning("Background dividend sync error: %s", err)
-        # Check every 4 hours
-        await asyncio.sleep(14400)
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Ensure database tables and indices exist on startup
     ensure_tables_exist()
-    sync_task = asyncio.create_task(_background_dividend_sync())
-    yield
-    sync_task.cancel()
+    # Start automated background ingestion scheduler
     try:
-        await sync_task
-    except asyncio.CancelledError:
-        pass
+        from app.scheduler import start_scheduler, shutdown_scheduler
+        start_scheduler()
+    except Exception as exc:
+        logger.error("Failed to start scheduler: %s", exc)
+
+    yield
+
+    try:
+        from app.scheduler import shutdown_scheduler
+        shutdown_scheduler()
+    except Exception as exc:
+        logger.error("Error shutting down scheduler: %s", exc)
 
 
 app = FastAPI(

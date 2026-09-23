@@ -4,6 +4,15 @@ Plataforma integral de análisis cuantitativo, screener institucional de tasas d
 
 ---
 
+## 📚 Documentación Técnica Detallada
+
+La plataforma cuenta con guías de arquitectura y diseño en la carpeta `docs/`:
+
+- [Arquitectura de Pipelines de Datos y Scheduler](/home/lu/proyectos/trabajo/market/docs/data_pipeline_architecture.md): Documentación del motor de ingesta automática (APScheduler), sincronización incremental, observabilidad (`pipeline_runs`), endpoints REST y badge de telemetría.
+- [Comparador de Fondeo y Gráficos](/home/lu/proyectos/trabajo/market/docs/funding_comparator_and_charts.md): Guía de visualización, línea de horizonte cero (`#64748b`), estados de contratos BingX (`Trading` vs `Paused`), y atajos para traders.
+
+---
+
 ## 🚀 Inicio Rápido (Docker Compose)
 
 Levantar la plataforma completa (**Base de Datos**, **Backend** y **Frontend**) con un único comando:
@@ -18,12 +27,29 @@ docker compose up -d --build
 | :--- | :--- | :--- |
 | **Frontend Web** | [http://localhost:5173](http://localhost:5173) | Screener institucional, gráficos multitemporales y comparador |
 | **API REST (Swagger)** | [http://localhost:8001/docs](http://localhost:8001/docs) | Documentación interactiva OpenAPI |
+| **Estado del Scheduler y Pipelines** | [http://localhost:8001/api/v1/sync/status](http://localhost:8001/api/v1/sync/status) | Telemetría en vivo de los cron jobs y auditoría de ingesta |
 | **API Health Check** | [http://localhost:8001/api/v1/health](http://localhost:8001/api/v1/health) | Verificación de estado y conectividad con la BD |
 | **PostgreSQL / TimescaleDB** | `localhost:5432` | Conexión directa para DBeaver o herramientas SQL |
 
 ---
 
-## 💻 Comandos Útiles
+## 🔄 Ingesta Automatizada en Segundo Plano (Data Engineering)
+
+La plataforma opera de forma **100% autónoma**. Al iniciar el backend, un programador de fondo (**APScheduler**) gestiona las siguientes tareas alineadas a los ciclos de mercado (UTC):
+
+1. **Liquidaciones de Fondeo 8h (00:02, 08:02, 16:02 UTC)**: Ingesta masiva incremental de Bybit y BingX inmediatamente tras el cierre de ciclo.
+2. **Barrido Horario (minuto :05 de cada hora)**: Sincronización rápida de pares con ciclo 1h/4h y actualización automática de la tabla de métricas `funding_metrics_summary`.
+3. **Catálogo de Instrumentos (diario 00:05 UTC)**: Detección de nuevos activos o cambios de estado (`Trading` vs `Paused`).
+4. **Declaraciones de Dividendos (cada 4 horas)**: Detección proactiva sin latencia.
+
+### Telemetría en el Frontend
+En la barra superior de la aplicación (`TopBar`), el badge **`🟢 Al día`** muestra el tiempo transcurrido desde la última sincronización en Bybit y BingX y permite forzar sincronizaciones manuales con un solo clic.
+
+---
+
+## 💻 Comandos Útiles (CLI de Administración)
+
+El CLI sigue estando disponible para pruebas locales, desarrollo y reconstrucción histórica forzada (*backfill*):
 
 ### Gestión de Contenedores
 
@@ -38,31 +64,30 @@ docker compose logs -f
 docker compose down
 ```
 
-### Ingesta y Sincronización de Datos (CLI)
-
-Ejecutar procesos de descarga y sincronización dentro del contenedor backend:
+### Ingesta y Sincronización Manual (CLI)
 
 ```bash
 # 1. Actualizar catálogo de instrumentos (contratos perpetuos)
 docker compose exec backend python -m app.cli instruments --exchange bybit --category linear
 docker compose exec backend python -m app.cli instruments --exchange bingx
 
-# 2. Sincronizar tasas de fondeo para activos específicos (Notación unificada para ambos exchanges: NVDAUSDT o ticker limpio NVDA)
+# 2. Sincronizar tasas de fondeo para activos específicos (notación canónica unificada)
 docker compose exec backend python -m app.cli funding --exchange bybit --symbol BTCUSDT ETHUSDT
-docker compose exec backend python -m app.cli funding --exchange bingx --symbol NVDAUSDT AAPLUSDT BTCUSDT
-docker compose exec backend python -m app.cli funding --exchange bingx --symbol NVDA AAPL SPY
+docker compose exec backend python -m app.cli funding --exchange bingx --symbol NVDA AAPL BTCUSDT
 
-# 3. Sincronizar tasas de fondeo masivas
+# 3. Sincronizar tasas de fondeo masivas (incremental y rápido)
 docker compose exec backend python -m app.cli funding --exchange bybit --all
 docker compose exec backend python -m app.cli funding --exchange bingx --top    # Top 50 más líquidos
-docker compose exec backend python -m app.cli funding --exchange bingx --all    # Todo BingX activo (~1259 activos)
+docker compose exec backend python -m app.cli funding --exchange bingx --all    # Todo BingX activo (~984 activos)
 
-# 4. Sincronizar velas (Klines) en intervalo de 1 hora
+# 4. Forzar reconstrucción histórica completa (desde el inicio del contrato)
+docker compose exec backend python -m app.cli funding --exchange bingx --symbol BTCUSDT --reset-history
+
+# 5. Sincronizar velas (Klines) en intervalo de 1 hora
 docker compose exec backend python -m app.cli klines --category linear --symbol BTCUSDT --interval 60
 
-# 5. Recalcular métricas analíticas acumuladas (30D, 180D, 1Y, Sharpe ratio)
-curl -X POST "http://localhost:8001/api/v1/funding-rates/summary/refresh?exchange=bybit"
-curl -X POST "http://localhost:8001/api/v1/funding-rates/summary/refresh?exchange=bingx"
+# 6. Consultar estado y salud de los pipelines vía API
+curl -s http://localhost:8001/api/v1/sync/status | jq .
 ```
 
 ### Conexión Directa a la Base de Datos
@@ -71,6 +96,7 @@ curl -X POST "http://localhost:8001/api/v1/funding-rates/summary/refresh?exchang
 docker exec -it market-database psql -U fernk -d market
 ```
 Comandos útiles en psql:
-- `\dt`: Listar tablas
+- `\dt`: Listar tablas (incluyendo `pipeline_runs`, `funding_rates`, `instruments`)
+- `SELECT * FROM pipeline_runs ORDER BY id DESC LIMIT 5;`: Ver últimas ejecuciones auditadas
 - `SELECT count(*) FROM funding_rates;`: Conteo de tasas de fondeo
 - `\q`: Salir

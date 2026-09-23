@@ -46,13 +46,33 @@ def ingest_bingx_funding_history_for_symbol(
     canonical_symbol: str | None = None,
     category: str = "linear",
     limit: int | None = None,
+    reset_history: bool = False,
 ) -> int:
     """
     Fetch and save historical funding rates for a single BingX symbol.
     Queries BingX using api_symbol and stores canonical_symbol in funding_rates table.
-    If limit is None, paginates backwards to fetch the complete available history.
+    If limit is None and not reset_history, performs an incremental sync using the newest timestamp in DB.
     """
-    raw_history = client.fetch_funding_history(symbol=api_symbol, limit=limit)
+    from app.ingestion.funding_rates import get_symbol_time_bounds
+
+    target_sym = canonical_symbol or api_symbol
+    start_time = None
+
+    if not reset_history and target_sym and limit is None:
+        _oldest, newest = get_symbol_time_bounds(
+            category=category,
+            symbol=target_sym,
+            exchange="bingx",
+        )
+        if newest is not None:
+            # Overlap by 8 hours to ensure latest boundary intervals are captured and updated cleanly
+            start_time = max(0, newest - (8 * 3600 * 1000))
+
+    raw_history = client.fetch_funding_history(
+        symbol=api_symbol,
+        start_time=start_time,
+        limit=limit,
+    )
     if not raw_history:
         return 0
 
@@ -125,11 +145,13 @@ def ingest_bingx_funding(
     category: str = "linear",
     limit: int | None = None,
     sync_all: bool = False,
+    reset_history: bool = False,
 ) -> int:
     """
     Ingest funding rates for BingX symbols using clean canonical tickers.
     Automatically skips paused/closed contracts to avoid API 109415 errors.
-    If limit is None, downloads the full available history.
+    If limit is None and not reset_history, performs fast incremental sync.
+    If reset_history is True, downloads the full available history.
     """
     client = BingXClient()
     from app.transformations.bingx.bingx_instruments_transformer import to_canonical_bingx_symbol
@@ -183,8 +205,9 @@ def ingest_bingx_funding(
         return 0
 
     total_records = 0
-    print(f"[*] Iniciando sincronización de fondeo en BingX para {len(target_items)} símbolo(s)...")
-    logger.info("Starting BingX funding ingestion for %d active symbols...", len(target_items))
+    sync_mode = "COMPLETO (forzado)" if reset_history else "INCREMENTAL"
+    print(f"[*] Iniciando sincronización de fondeo [{sync_mode}] en BingX para {len(target_items)} símbolo(s)...")
+    logger.info("Starting BingX funding ingestion [%s] for %d active symbols...", sync_mode, len(target_items))
 
     for idx, (can_sym, api_sym) in enumerate(target_items, 1):
         try:
@@ -194,9 +217,10 @@ def ingest_bingx_funding(
                 canonical_symbol=can_sym,
                 category=category,
                 limit=limit,
+                reset_history=reset_history,
             )
             total_records += count
-            print(f"[+] [{idx}/{len(target_items)}] {can_sym} ({api_sym}): {count} registros históricos guardados.")
+            print(f"[+] [{idx}/{len(target_items)}] {can_sym} ({api_sym}): {count} registros sincronizados.")
             logger.info(
                 "BingX funding progress: [%d/%d] (%s -> %s) %d records saved",
                 idx,

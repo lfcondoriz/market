@@ -27,17 +27,21 @@ El backend sigue un diseño modular por capas desacopladas, lo que permite exten
 
 ```text
 backend/app/
-├── api/                  # Capa HTTP (FastAPI, routers, endpoints v1)
+├── api/                  # Capa HTTP (FastAPI, routers, endpoints v1, telemetría sync)
 ├── db/                   # Conexión SQLAlchemy, configuración y creación de tablas
-├── ingestion/            # Orquestadores de sincronización (histórico e incremental)
-├── models/               # Modelos de base de datos relacional (SQLAlchemy ORM)
-├── repositories/         # Capa de acceso a datos y operaciones bulk upsert
+├── ingestion/            # Módulos de ingesta pura (Bybit, BingX, Dividends)
+├── models/               # Modelos SQLAlchemy (Instrument, FundingRate, PipelineRun, etc.)
+├── repositories/         # Operaciones bulk upsert y consultas de auditoría
+├── scheduler/            # Programador automático en background (APScheduler UTC)
 ├── schemas/              # Esquemas de validación y serialización (Pydantic)
-├── sources/              # Clientes y adaptadores de exchanges (Bybit v5, etc.)
-├── transformations/      # Normalización y casteo de tipos de datos de mercado
+├── services/             # Lógica de negocio (PipelineService, FundingRateService, etc.)
+├── sources/              # Clientes HTTP y adaptadores de exchanges (Bybit v5, BingX Swap)
+├── transformations/      # Normalización y casteo canónico de tipos de mercado
 ├── cli.py                # Interfaz de línea de comandos unificada
 └── __main__.py           # Punto de entrada para el comando `market`
 ```
+
+> 📖 **Documentación detallada**: Consulta [/home/lu/proyectos/trabajo/market/docs/data_pipeline_architecture.md](/home/lu/proyectos/trabajo/market/docs/data_pipeline_architecture.md) para conocer en profundidad el funcionamiento del scheduler, la auditoría en `pipeline_runs` y los endpoints de telemetría.
 
 ---
 

@@ -246,11 +246,17 @@ def ensure_instruments(category: str, exchange: str = "bybit") -> None:
 
 def run_instruments(args: argparse.Namespace) -> None:
     exchange = getattr(args, "exchange", "bybit")
-    if exchange == "bingx":
-        from app.ingestion.bingx_ingestion import ingest_bingx_instruments
-        ingest_bingx_instruments(category=args.category)
+    from app.services.pipeline_service import run_instruments_pipeline
+
+    res = run_instruments_pipeline(
+        exchange=exchange,
+        category=args.category,
+        trigger_type="cli",
+    )
+    if res.get("status") == "success":
+        print(f"\n[Instruments Pipeline] Sincronización exitosa ({exchange.upper()}): {res.get('records_inserted', 0)} instrumentos guardados en {res.get('duration_seconds')}s.")
     else:
-        ingest_instruments(category=args.category)
+        print(f"\n[Instruments Pipeline] Estado: {res.get('status')} - {res.get('error', res.get('message'))}")
 
 
 def run_funding(args: argparse.Namespace) -> None:
@@ -258,33 +264,21 @@ def run_funding(args: argparse.Namespace) -> None:
     Run funding ingestion after ensuring its prerequisites.
     """
     exchange = getattr(args, "exchange", "bybit")
-    if exchange == "bingx":
-        from app.ingestion.bingx_ingestion import ingest_bingx_funding
-        total = ingest_bingx_funding(
-            symbols=args.symbol,
-            category=args.category,
-            sync_all=args.all,
-        )
-        print(f"\n[BingX Funding] Sincronización finalizada. Total registros guardados: {total}")
-        return
-
     ensure_instruments(category=args.category, exchange=exchange)
 
-    if args.symbol:
-        ingest_funding_rates(
-            exchange=exchange,
-            category=args.category,
-            symbols=args.symbol,
-            reset_history=args.reset_history,
-        )
-        return
+    from app.services.pipeline_service import run_funding_pipeline
 
-    ingest_funding_rates(
+    res = run_funding_pipeline(
         exchange=exchange,
         category=args.category,
-        symbol_type=args.symbol_type,
-        reset_history=args.reset_history,
+        trigger_type="cli",
+        symbols=args.symbol,
+        reset_history=getattr(args, "reset_history", False),
     )
+    if res.get("status") == "success":
+        print(f"\n[Funding Pipeline] Sincronización exitosa ({exchange.upper()}): {res.get('records_inserted', 0)} registros guardados en {res.get('duration_seconds')}s.")
+    else:
+        print(f"\n[Funding Pipeline] Estado: {res.get('status')} - {res.get('error', res.get('message'))}")
 
 
 def run_klines(args: argparse.Namespace) -> None:
