@@ -87,6 +87,18 @@ export const FundingComparator: React.FC = () => {
     return map;
   }, [instruments]);
 
+interface FloatingTooltipState {
+  x: number;
+  y: number;
+  symbol: string;
+  exchange: string;
+  displayName: string;
+  color: string;
+  ratePct: number;
+  aprPct: number;
+  time: number;
+}
+
   // Display & UI state
   const [scaleMode, setScaleMode] = useState<ScaleMode>('nominal');
   const [activeRange, setActiveRange] = useState<TimeRangePreset>('ALL');
@@ -102,8 +114,20 @@ export const FundingComparator: React.FC = () => {
   const [hoverTimestamp, setHoverTimestamp] = useState<number | null>(null);
   const [hoverValues, setHoverValues] = useState<Map<string, number>>(new Map());
 
+  // Floating Interactive Curve Tooltip State (#2)
+  const [floatingTooltip, setFloatingTooltip] = useState<FloatingTooltipState | null>(null);
+
   // Historical data for compared symbols
   const { seriesList, loading } = useMultiFundingRates(compareItems, 'linear');
+
+  const seriesListRef = useRef(seriesList);
+  seriesListRef.current = seriesList;
+  const scaleModeRef = useRef(scaleMode);
+  scaleModeRef.current = scaleMode;
+  const instrumentMapRef = useRef(instrumentMap);
+  instrumentMapRef.current = instrumentMap;
+  const focusedSymbolRef = useRef(focusedSymbol);
+  focusedSymbolRef.current = focusedSymbol;
 
   // Real-Time Multi-Asset WebSockets (Bybit + BingX)
   const bybitSymbols = useMemo(
@@ -219,25 +243,128 @@ export const FundingComparator: React.FC = () => {
 
     chartRef.current = chart;
 
-    // Crosshair Hover Synchronization Listener (#2)
+    // Crosshair Hover Synchronization & Floating Curve Tooltip Listener (#2)
     chart.subscribeCrosshairMove((param) => {
       if (!param || !param.time || !param.seriesData || param.point === undefined) {
         setHoverTimestamp(null);
         setHoverValues(new Map());
+        setFloatingTooltip(null);
+        setHoveredLegendSymbol(null);
         return;
       }
 
       setHoverTimestamp(param.time as number);
       const newHoverMap = new Map<string, number>();
 
+      let closestKey: string | null = null;
+      let minDistance = Infinity;
+
       for (const [key, series] of lineSeriesMapRef.current.entries()) {
         const pointData = param.seriesData.get(series) as { value: number } | undefined;
         if (pointData !== undefined && pointData.value !== undefined) {
           newHoverMap.set(key, pointData.value);
+
+          // Calculate vertical distance in screen pixels from cursor Y to this curve's Y point
+          try {
+            const yCoord = series.priceToCoordinate(pointData.value);
+            if (yCoord !== null) {
+              const dist = Math.abs(yCoord - param.point.y);
+              if (dist < minDistance) {
+                minDistance = dist;
+                closestKey = key;
+              }
+            }
+          } catch (e) {}
         }
       }
 
       setHoverValues(newHoverMap);
+
+      if (closestKey && containerRef.current) {
+        setHoveredLegendSymbol(closestKey);
+
+        const seriesItem = seriesListRef.current.find((s) => getSeriesKey(s) === closestKey);
+        if (seriesItem) {
+          const currentScale = scaleModeRef.current;
+          const rawVal = newHoverMap.get(closestKey) ?? 0;
+          const ratePct = currentScale === 'apr' ? rawVal / (3 * 365) : rawVal;
+          const aprPct = currentScale === 'apr' ? rawVal : rawVal * 3 * 365;
+
+          const inst =
+            instrumentMapRef.current.get(closestKey) ||
+            instrumentMapRef.current.get(seriesItem.symbol.toUpperCase());
+          const hasCleanDisplayName = Boolean(
+            inst?.display_name &&
+              (seriesItem.symbol.startsWith('NCSK') ||
+                seriesItem.symbol.startsWith('NC') ||
+                inst.display_name !== seriesItem.symbol)
+          );
+          const primarySym =
+            hasCleanDisplayName && inst?.display_name
+              ? inst.display_name
+              : seriesItem.symbol;
+
+          // Boundary clamping for tooltip box within container
+          const containerWidth = containerRef.current.clientWidth;
+          const containerHeight = containerRef.current.clientHeight;
+
+          let posX = param.point.x + 16;
+          if (posX + 195 > containerWidth) {
+            posX = Math.max(10, param.point.x - 205);
+          }
+
+          let posY = param.point.y - 45;
+          if (posY < 10) {
+            posY = param.point.y + 20;
+          } else if (posY + 120 > containerHeight) {
+            posY = Math.max(10, containerHeight - 130);
+          }
+
+          setFloatingTooltip({
+            x: posX,
+            y: posY,
+            symbol: seriesItem.symbol,
+            exchange: (seriesItem.exchange || 'Bybit').toUpperCase(),
+            displayName: primarySym,
+            color: seriesItem.color,
+            ratePct,
+            aprPct,
+            time: param.time as number,
+          });
+        }
+      } else {
+        setFloatingTooltip(null);
+        setHoveredLegendSymbol(null);
+      }
+    });
+
+    // Click on curve to lock focus
+    chart.subscribeClick((param) => {
+      if (!param || !param.point || !param.seriesData) return;
+      let closestKey: string | null = null;
+      let minDistance = 35; // 35px threshold
+      for (const [key, series] of lineSeriesMapRef.current.entries()) {
+        const pointData = param.seriesData.get(series) as { value: number } | undefined;
+        if (pointData !== undefined && pointData.value !== undefined) {
+          try {
+            const yCoord = series.priceToCoordinate(pointData.value);
+            if (yCoord !== null) {
+              const dist = Math.abs(yCoord - param.point.y);
+              if (dist < minDistance) {
+                minDistance = dist;
+                closestKey = key;
+              }
+            }
+          } catch (e) {}
+        }
+      }
+      if (closestKey) {
+        const item = seriesListRef.current.find((s) => getSeriesKey(s) === closestKey);
+        if (item) {
+          const isCurrentlyFocused = focusedSymbolRef.current === item.symbol;
+          setFocusedSymbol(isCurrentlyFocused ? null : item.symbol);
+        }
+      }
     });
 
     const resizeObserver = new ResizeObserver((entries) => {
@@ -903,17 +1030,15 @@ export const FundingComparator: React.FC = () => {
                             >
                               {primarySym}
                             </span>
+                            {' '}
                             <span
-                              className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider ml-1.5 ${
-                                isBingX
-                                  ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
-                                  : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
-                              }`}
+                              className={`legend-exchange-badge ${isBingX ? 'bingx' : 'bybit'}`}
+                              title={`Exchange: ${isBingX ? 'BingX' : 'Bybit'}`}
                             >
                               {isBingX ? 'BingX' : 'Bybit'}
                             </span>
                             {isFocused && (
-                              <span className="focused-indicator-dot" style={{ backgroundColor: item.color }} />
+                              <span className="focused-indicator-dot ml-1.5" style={{ backgroundColor: item.color }} />
                             )}
                           </div>
                         </div>
@@ -998,7 +1123,13 @@ export const FundingComparator: React.FC = () => {
       </div>
 
       {/* Chart Canvas Area */}
-      <div className="compare-chart-container">
+      <div
+        className="compare-chart-container"
+        onMouseLeave={() => {
+          setFloatingTooltip(null);
+          setHoveredLegendSymbol(null);
+        }}
+      >
         {loading && (
           <div className="chart-loading-overlay">
             <div className="spinner" />
@@ -1013,6 +1144,50 @@ export const FundingComparator: React.FC = () => {
             <div className="drop-indicator-badge">
               <Layers size={16} />
               <span>Soltar para superponer y comparar activo</span>
+            </div>
+          </div>
+        )}
+
+        {/* Floating Curve Inspector Card (#2) */}
+        {floatingTooltip && (
+          <div
+            className="chart-floating-card"
+            style={{
+              left: `${floatingTooltip.x}px`,
+              top: `${floatingTooltip.y}px`,
+              borderLeftColor: floatingTooltip.color,
+              boxShadow: `0 8px 24px rgba(0, 0, 0, 0.65), 0 0 12px ${floatingTooltip.color}33`,
+            }}
+          >
+            <div className="floating-card-header">
+              <span
+                className="floating-color-indicator"
+                style={{ backgroundColor: floatingTooltip.color }}
+              />
+              <span className="floating-symbol-title">
+                {floatingTooltip.displayName}
+              </span>
+              <span className={`legend-exchange-badge ${floatingTooltip.exchange.toLowerCase()}`}>
+                {floatingTooltip.exchange}
+              </span>
+            </div>
+            <div className="floating-card-body">
+              <div className="floating-rate-row">
+                <span className="floating-label">Tasa 8h:</span>
+                <span className={`floating-value ${floatingTooltip.ratePct >= 0 ? 'pos' : 'neg'}`}>
+                  {formatFundingPct(floatingTooltip.ratePct)}
+                </span>
+              </div>
+              <div className="floating-rate-row">
+                <span className="floating-label">APR Est.:</span>
+                <span className="floating-apr-value">
+                  {formatAprPct(floatingTooltip.aprPct)}
+                </span>
+              </div>
+              <div className="floating-time-row">
+                <Clock size={10} />
+                <span>{formatDateTimeUTC(floatingTooltip.time)}</span>
+              </div>
             </div>
           </div>
         )}
