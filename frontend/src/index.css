@@ -1595,19 +1595,27 @@ button {
   gap: 6px;
 }
 
+.legend-interval-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  letter-spacing: 0.3px;
+}
+
 .legend-solo-btn {
   background-color: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  font-size: 9px;
-  font-weight: 700;
-  padding: 1px 5px;
+  padding: 2px 4px;
   border-radius: 3px;
   display: flex;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
   cursor: pointer;
-  letter-spacing: 0.5px;
   transition: all 0.12s ease;
 }
 
@@ -1621,7 +1629,6 @@ button {
   background-color: #e91e63;
   border-color: #e91e63;
   color: #ffffff;
-  font-weight: 800;
 }
 
 .legend-remove-btn {
@@ -2705,6 +2712,46 @@ button {
 .dropdown-item:hover {
   background-color: var(--bg-surface);
   color: var(--text-bright);
+}
+
+.dropdown-item-wrap {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  cursor: grab;
+  border-radius: 4px;
+  transition: all 0.1s ease;
+}
+
+.dropdown-item-wrap:active {
+  cursor: grabbing;
+}
+
+.dropdown-item-wrap .dropdown-item {
+  flex: 1;
+}
+
+.dropdown-item-quick-compare {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  padding: 5px 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  transition: all 0.12s ease;
+  opacity: 0.6;
+}
+
+.dropdown-item-wrap:hover .dropdown-item-quick-compare {
+  opacity: 1;
+}
+
+.dropdown-item-quick-compare:hover {
+  color: var(--accent-blue);
+  background-color: rgba(59, 130, 246, 0.15);
 }
 
 .dropdown-item.active {

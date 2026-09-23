@@ -99,6 +99,7 @@ interface MarketContextType {
   setAllCompareVisibility: (visible: boolean) => void;
   applyCategoryPreset: (category: 'crypto' | 'stock' | 'etf' | 'all') => void;
   applySymbolsPreset: (symbols: string[]) => void;
+  loadWatchlistToCompare: (watchlistId: number | string) => void;
   clearCompare: () => void;
 }
 
@@ -784,6 +785,50 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     setFocusedSymbol(selected.length > 0 ? selected[0].symbol : null);
   }, []);
 
+  const loadWatchlistToCompare = useCallback(
+    (watchlistId: number | string) => {
+      let targetSymbols: string[] = [];
+
+      if (watchlistId === 'all') {
+        targetSymbols = instruments.slice(0, 10).map((i) => i.symbol);
+      } else {
+        const idNum = typeof watchlistId === 'string' ? parseInt(watchlistId, 10) : watchlistId;
+        const wl = customWatchlists.find((w) => w.id === idNum);
+        if (wl && wl.symbols) {
+          targetSymbols = wl.symbols;
+        }
+      }
+
+      if (targetSymbols.length === 0) return;
+
+      const symSlice = targetSymbols.slice(0, 12);
+      const instMap = new Map<string, InstrumentItem>();
+      instruments.forEach((inst) => {
+        instMap.set(inst.symbol.toUpperCase(), inst);
+        instMap.set(`${(inst.exchange || 'bybit').toLowerCase()}_${inst.symbol.toUpperCase()}`, inst);
+      });
+
+      const newItems: CompareItemState[] = symSlice.map((rawSym) => {
+        const sym = rawSym.toUpperCase();
+        const inst = instMap.get(sym);
+        return {
+          symbol: sym,
+          color: '',
+          visible: true,
+          exchange: inst?.exchange || (sym.includes('-') ? 'bingx' : 'bybit'),
+        };
+      });
+
+      const colored = assignCompareColors(newItems);
+      persistCompareItems(colored);
+      setSoloSymbol(null);
+      setFocusedSymbol(colored[0]?.symbol || null);
+      setActiveTabState('compare');
+      syncToStorageAndUrl(colored[0]?.symbol || activeSymbol, 'compare', timeframe, colored[0]?.exchange || activeExchange);
+    },
+    [instruments, customWatchlists, activeSymbol, activeExchange, timeframe, syncToStorageAndUrl]
+  );
+
   const clearCompare = useCallback(() => {
     persistCompareItems([]);
     setFocusedSymbol(null);
@@ -849,6 +894,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       setAllCompareVisibility,
       applyCategoryPreset,
       applySymbolsPreset,
+      loadWatchlistToCompare,
       clearCompare,
     }),
     [
@@ -902,6 +948,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       setAllCompareVisibility,
       applyCategoryPreset,
       applySymbolsPreset,
+      loadWatchlistToCompare,
       clearCompare,
     ]
   );

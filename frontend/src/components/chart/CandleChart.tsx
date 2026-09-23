@@ -27,7 +27,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   loading,
   onLogicalRangeChange,
 }) => {
-  const { activeSymbol, category, timeframe, setActiveSymbol, activeExchange, activeInstrument } = useMarket();
+  const { activeSymbol, category, timeframe, setActiveSymbol, activeExchange, activeInstrument, loadWatchlistToCompare } = useMarket();
   const isBingX = (activeExchange || activeInstrument?.exchange || '').toLowerCase() === 'bingx' || activeSymbol.includes('-');
   const exchangeLabel = isBingX ? 'BingX' : 'Bybit';
   const [isDragOver, setIsDragOver] = useState(false);
@@ -226,11 +226,33 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
+
+    // 1. Check if an entire watchlist was dropped
+    const droppedWlId = e.dataTransfer.getData('application/market-watchlist-id');
+    if (droppedWlId) {
+      loadWatchlistToCompare(droppedWlId);
+      return;
+    }
+
+    // 2. Check if a single symbol was dropped
     const droppedSymbol =
       e.dataTransfer.getData('application/market-symbol') ||
       e.dataTransfer.getData('text/plain');
+    const droppedExchange =
+      e.dataTransfer.getData('application/market-exchange') || undefined;
+
     if (droppedSymbol) {
-      setActiveSymbol(droppedSymbol.trim());
+      if (droppedSymbol.startsWith('watchlist:')) {
+        const id = droppedSymbol.replace('watchlist:', '');
+        loadWatchlistToCompare(id);
+        return;
+      }
+      if (droppedSymbol.includes(':') && !droppedExchange) {
+        const [s, ex] = droppedSymbol.split(':');
+        setActiveSymbol(s.trim(), ex.trim());
+      } else {
+        setActiveSymbol(droppedSymbol.trim(), droppedExchange);
+      }
     }
   };
 

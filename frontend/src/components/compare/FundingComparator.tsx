@@ -71,6 +71,7 @@ export const FundingComparator: React.FC = () => {
     clearCompare,
     filterInstruments,
     instruments,
+    loadWatchlistToCompare,
   } = useMarket();
 
   const instrumentMap = useMemo(() => {
@@ -114,6 +115,25 @@ interface FloatingTooltipState {
 
   // Floating Interactive Curve Tooltip State (#2)
   const [floatingTooltip, setFloatingTooltip] = useState<FloatingTooltipState | null>(null);
+
+  // Combined / Basket Average Curve Toggle State
+  const [showCombinedCurve, setShowCombinedCurve] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('market_show_combined_curve') === 'true';
+    } catch (e) {
+      return false;
+    }
+  });
+
+  const toggleCombinedCurve = useCallback(() => {
+    setShowCombinedCurve((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('market_show_combined_curve', String(next));
+      } catch (e) {}
+      return next;
+    });
+  }, []);
 
   // Historical data for compared symbols
   const { seriesList, loading } = useMultiFundingRates(compareItems, 'linear');
@@ -191,11 +211,42 @@ interface FloatingTooltipState {
     return null;
   }, [seriesList, bybitTickerMap, bingxTickerMap]);
 
+  // Synthetic Combined / Basket Curve calculation (Average across all visible series)
+  const combinedSeriesData = useMemo(() => {
+    if (!showCombinedCurve || seriesList.length < 2) return null;
+    const visibleSeries = seriesList.filter((s) => s.visible && s.data.length > 0);
+    if (visibleSeries.length < 2) return null;
+
+    const timeMap = new Map<number, number[]>();
+    visibleSeries.forEach((s) => {
+      s.data.forEach((d) => {
+        const arr = timeMap.get(d.time) || [];
+        const val =
+          scaleMode === 'apr'
+            ? d.funding_rate_percentage * 3 * 365
+            : d.funding_rate_percentage;
+        arr.push(val);
+        timeMap.set(d.time, arr);
+      });
+    });
+
+    const sortedTimes = Array.from(timeMap.keys()).sort((a, b) => a - b);
+    const points = sortedTimes.map((t) => {
+      const vals = timeMap.get(t)!;
+      const avg = vals.reduce((sum, v) => sum + v, 0) / vals.length;
+      return { time: t as any, value: avg };
+    });
+
+    const latestVal = points.length > 0 ? points[points.length - 1].value : 0;
+    return { points, latestVal };
+  }, [showCombinedCurve, seriesList, scaleMode]);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const lineSeriesMapRef = useRef<Map<string, ISeriesApi<'Line'>>>(new Map());
   const markersMapRef = useRef<Map<string, any>>(new Map());
   const zeroBaselineRef = useRef<IPriceLine | null>(null);
+  const combinedSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
   const prevSymbolKeysRef = useRef<string>('');
 
   // Initialize Multi-Line Chart
@@ -384,6 +435,7 @@ interface FloatingTooltipState {
       lineSeriesMapRef.current.clear();
       markersMapRef.current.clear();
       zeroBaselineRef.current = null;
+      combinedSeriesRef.current = null;
     };
   }, []);
 
@@ -477,7 +529,36 @@ interface FloatingTooltipState {
       });
     }
 
-    // 4. Fit content ONLY when symbol set changes (never on hover or zoom!)
+    // 4. Combined / Basket Average Curve (#2)
+    if (showCombinedCurve && combinedSeriesData && combinedSeriesData.points.length > 0) {
+      if (!combinedSeriesRef.current) {
+        combinedSeriesRef.current = chart.addSeries(LineSeries, {
+          color: '#f59e0b',
+          lineWidth: 3,
+          lineStyle: LineStyle.Solid,
+          priceFormat: {
+            type: 'custom',
+            formatter: (val: number) =>
+              scaleMode === 'apr' ? `${val.toFixed(2)}% APR` : `${val.toFixed(4)}%`,
+          },
+        });
+      } else {
+        combinedSeriesRef.current.applyOptions({
+          visible: true,
+          color: '#f59e0b',
+          priceFormat: {
+            type: 'custom',
+            formatter: (val: number) =>
+              scaleMode === 'apr' ? `${val.toFixed(2)}% APR` : `${val.toFixed(4)}%`,
+          },
+        });
+      }
+      combinedSeriesRef.current.setData(combinedSeriesData.points);
+    } else if (combinedSeriesRef.current) {
+      combinedSeriesRef.current.applyOptions({ visible: false });
+    }
+
+    // 5. Fit content ONLY when symbol set changes (never on hover or zoom!)
     const currentKeys = compareItems.map((i) => getSeriesKey(i)).sort().join(',');
     const isNewSymbolSet = currentKeys !== prevSymbolKeysRef.current;
     if (isNewSymbolSet && seriesList.some((s) => s.data.length > 0)) {
@@ -489,6 +570,8 @@ interface FloatingTooltipState {
     compareItems,
     showWeekendDots,
     scaleMode,
+    showCombinedCurve,
+    combinedSeriesData,
   ]);
 
   // Fast Highlight Effect: update line widths smoothly on Hover / Focus without touching data or zoom
@@ -603,6 +686,15 @@ interface FloatingTooltipState {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
+
+    // 1. Check if a whole watchlist was dropped
+    const droppedWlId = e.dataTransfer.getData('application/market-watchlist-id');
+    if (droppedWlId) {
+      loadWatchlistToCompare(droppedWlId);
+      return;
+    }
+
+    // 2. Check if a single symbol was dropped
     const droppedSymbol =
       e.dataTransfer.getData('application/market-symbol') ||
       e.dataTransfer.getData('text/plain');
@@ -610,6 +702,11 @@ interface FloatingTooltipState {
       e.dataTransfer.getData('application/market-exchange') || undefined;
 
     if (droppedSymbol) {
+      if (droppedSymbol.startsWith('watchlist:')) {
+        const id = droppedSymbol.replace('watchlist:', '');
+        loadWatchlistToCompare(id);
+        return;
+      }
       if (droppedSymbol.includes(':') && !droppedExchange) {
         const [s, ex] = droppedSymbol.split(':');
         addCompareSymbol(s.trim(), ex.trim());
@@ -715,6 +812,20 @@ interface FloatingTooltipState {
               </span>
             ) : null}
 
+            {/* Combined Basket Indicator (#2) */}
+            {showCombinedCurve && combinedSeriesData && (
+              <span
+                className="live-spread-badge"
+                title={`Curva Combinada Promedio calculada sobre ${seriesList.filter((s) => s.visible).length} activos de la comparativa`}
+                style={{ borderColor: 'rgba(245, 158, 11, 0.4)', color: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.12)' }}
+              >
+                <Layers size={11} />
+                <span>
+                  Promedio Cesta: {scaleMode === 'apr' ? `${combinedSeriesData.latestVal.toFixed(2)}% APR` : `${combinedSeriesData.latestVal.toFixed(4)}%`}
+                </span>
+              </span>
+            )}
+
             {/* Solo Mode Banner Indicator (#5) */}
             {soloSymbol ? (
               <button
@@ -797,6 +908,32 @@ interface FloatingTooltipState {
               <Calendar size={13} />
               <span>Fines de Semana (●)</span>
             </button>
+
+            {/* Toggle Combined / Basket Average Curve (#2) */}
+            {compareItems.length > 1 && (
+              <button
+                className={`chip-btn ${showCombinedCurve ? 'active' : ''}`}
+                onClick={toggleCombinedCurve}
+                title="Superponer la Curva Combinada (promedio aritmético de las curvas de la cesta)"
+                style={
+                  showCombinedCurve
+                    ? {
+                        borderColor: '#f59e0b',
+                        color: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                      }
+                    : {}
+                }
+              >
+                <Layers size={13} />
+                <span>
+                  Curva Combinada
+                  {showCombinedCurve && combinedSeriesData
+                    ? ` (${scaleMode === 'apr' ? combinedSeriesData.latestVal.toFixed(2) + '% APR' : combinedSeriesData.latestVal.toFixed(4) + '%'})`
+                    : ''}
+                </span>
+              </button>
+            )}
 
             {/* Add symbol picker trigger */}
             <div className="picker-wrapper">
@@ -961,10 +1098,11 @@ interface FloatingTooltipState {
                             inst.display_name !== item.symbol)
                       );
                       const primarySym = (hasCleanDisplayName && inst?.display_name) ? inst.display_name : item.symbol;
+                      const intervalHrs = inst?.funding_interval ? Math.round(inst.funding_interval / 60) : 8;
 
                       return (
                         <div className="flex flex-col min-w-0">
-                          <div className="flex items-center min-w-0">
+                          <div className="flex items-center min-w-0 gap-1">
                             <span
                               className="legend-sym-name"
                               style={{ color: item.visible ? 'var(--text-bright)' : 'var(--text-muted)' }}
@@ -972,15 +1110,20 @@ interface FloatingTooltipState {
                             >
                               {primarySym}
                             </span>
-                            {' '}
                             <span
                               className={`legend-exchange-badge ${isBingX ? 'bingx' : 'bybit'}`}
                               title={`Exchange: ${isBingX ? 'BingX' : 'Bybit'}`}
                             >
                               {isBingX ? 'BingX' : 'Bybit'}
                             </span>
+                            <span
+                              className="legend-interval-badge"
+                              title={`Liquidación de fondeo: cada ${intervalHrs} horas`}
+                            >
+                              {intervalHrs}h
+                            </span>
                             {isFocused && (
-                              <span className="focused-indicator-dot ml-1.5" style={{ backgroundColor: item.color }} />
+                              <span className="focused-indicator-dot ml-0.5" style={{ backgroundColor: item.color }} />
                             )}
                           </div>
                         </div>
@@ -989,7 +1132,7 @@ interface FloatingTooltipState {
                   </div>
 
                   <div className="legend-sym-actions">
-                    {/* Solo Button (#5) */}
+                    {/* Solo Button (Icon-only) */}
                     <button
                       className={`legend-solo-btn ${isSolo ? 'active' : ''}`}
                       onClick={(e) => {
@@ -1003,7 +1146,6 @@ interface FloatingTooltipState {
                       }
                     >
                       <Target size={11} />
-                      <span>SOLO</span>
                     </button>
 
                     <button

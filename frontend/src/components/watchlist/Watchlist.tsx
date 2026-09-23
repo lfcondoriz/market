@@ -8,6 +8,7 @@ import {
   Folder,
   Plus,
   Sliders,
+  LineChart,
 } from 'lucide-react';
 import { CATEGORY_FILTERS, type AssetCategoryFilter } from '../../constants/categories';
 import { useMarket } from '../../context/MarketContext';
@@ -26,6 +27,7 @@ export const Watchlist: React.FC = () => {
     loadingInstruments,
     toggleWatchlist,
     addCompareSymbol,
+    loadWatchlistToCompare,
     customWatchlists,
     activeWatchlistId,
     setActiveWatchlistId,
@@ -207,22 +209,46 @@ export const Watchlist: React.FC = () => {
                 {customWatchlists.map((wl) => {
                   const isCurrent = activeWatchlistId === String(wl.id);
                   return (
-                    <button
+                    <div
                       key={wl.id}
-                      className={`dropdown-item ${isCurrent ? 'active' : ''}`}
-                      onClick={() => {
-                        setActiveWatchlistId(String(wl.id));
-                        setIsDropdownOpen(false);
+                      className={`dropdown-item-wrap ${isCurrent ? 'active' : ''}`}
+                      draggable={true}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData('application/market-watchlist-id', String(wl.id));
+                        e.dataTransfer.setData('application/market-watchlist-name', wl.name);
+                        e.dataTransfer.setData('text/plain', `watchlist:${wl.id}`);
+                        e.dataTransfer.effectAllowed = 'copy';
                       }}
+                      title="Haz clic para seleccionar o arrastra esta lista directamente hacia el gráfico para compararla"
                     >
-                      {wl.is_default ? (
-                        <Star size={14} color="#F59E0B" fill="#F59E0B" />
-                      ) : (
-                        <Folder size={14} color="var(--accent-cyan)" />
-                      )}
-                      <span className="dropdown-item-title">{wl.name}</span>
-                      <span className="dropdown-item-badge">{wl.count}</span>
-                    </button>
+                      <button
+                        className={`dropdown-item ${isCurrent ? 'active' : ''}`}
+                        onClick={() => {
+                          setActiveWatchlistId(String(wl.id));
+                          setIsDropdownOpen(false);
+                        }}
+                      >
+                        {wl.is_default ? (
+                          <Star size={14} color="#F59E0B" fill="#F59E0B" />
+                        ) : (
+                          <Folder size={14} color="var(--accent-cyan)" />
+                        )}
+                        <span className="dropdown-item-title">{wl.name}</span>
+                        <span className="dropdown-item-badge">{wl.count}</span>
+                      </button>
+
+                      <button
+                        className="dropdown-item-quick-compare"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          loadWatchlistToCompare(wl.id);
+                          setIsDropdownOpen(false);
+                        }}
+                        title={`Comparar lista "${wl.name}" en el gráfico de Funding`}
+                      >
+                        <LineChart size={12} />
+                      </button>
+                    </div>
                   );
                 })}
 
@@ -255,6 +281,24 @@ export const Watchlist: React.FC = () => {
           </div>
 
           <div className="watchlist-header-actions">
+            {activeWatchlistId !== 'all' && (
+              <button
+                className="icon-btn"
+                draggable={true}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData('application/market-watchlist-id', activeWatchlistId);
+                  e.dataTransfer.setData('application/market-watchlist-name', activeListObj?.name || '');
+                  e.dataTransfer.setData('text/plain', `watchlist:${activeWatchlistId}`);
+                  e.dataTransfer.effectAllowed = 'copy';
+                }}
+                onClick={() => loadWatchlistToCompare(activeWatchlistId)}
+                title={`Comparar toda la lista "${activeListObj?.name || 'activa'}" en el gráfico (Clic para cargar o arrastra hacia el gráfico)`}
+                style={{ color: 'var(--accent-blue)' }}
+              >
+                <LineChart size={14} />
+              </button>
+            )}
+
             <button
               className="icon-btn"
               onClick={() => setIsManagerOpen(true)}
