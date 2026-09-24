@@ -181,6 +181,7 @@ export const GridBacktestPage: React.FC = () => {
         borderColor: '#2a2e39',
         timeVisible: true,
         secondsVisible: false,
+        minBarSpacing: 0.02,
       },
       handleScale: {
         axisPressedMouseMove: true,
@@ -293,6 +294,7 @@ export const GridBacktestPage: React.FC = () => {
         borderColor: '#2a2e39',
         timeVisible: true,
         secondsVisible: false,
+        minBarSpacing: 0.02,
       },
     });
 

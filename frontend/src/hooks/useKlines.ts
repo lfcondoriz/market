@@ -34,8 +34,8 @@ export function useKlines(
       try {
         setLoading(true);
         setError(null);
-        // Load initial 2,000 candles for immediate context
-        const res = await fetchKlines(symbol, timeframe, category, 2000, exchange);
+        // Load initial 5,000 candles for rich historical context
+        const res = await fetchKlines(symbol, timeframe, category, 5000, exchange);
         if (isMounted) {
           setKlines(res.data || []);
         }
@@ -76,7 +76,7 @@ export function useKlines(
       const oldestCandle = klinesRef.current[0];
       // Subtract 1 second to fetch the preceding batch
       const endDate = new Date((oldestCandle.time - 1) * 1000).toISOString();
-      const res = await fetchKlines(symbol, timeframe, category, 1500, exchange, endDate);
+      const res = await fetchKlines(symbol, timeframe, category, 3000, exchange, endDate);
 
       if (res.data && res.data.length > 0) {
         setKlines((prev) => {

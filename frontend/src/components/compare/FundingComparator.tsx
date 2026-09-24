@@ -290,6 +290,7 @@ interface FloatingTooltipState {
         borderColor: '#2a2e39',
         timeVisible: true,
         secondsVisible: false,
+        minBarSpacing: 0.02,
       },
     });
 
