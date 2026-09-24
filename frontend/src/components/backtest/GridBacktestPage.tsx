@@ -39,12 +39,14 @@ import type {
 } from '../../types';
 
 type ViewMode = 'chart' | 'equity' | 'trades';
+type TradeLabelMode = 'count' | 'prices' | 'none';
 
 interface SavedGridConfig {
   symbol: string;
   exchange: string;
   interval: string;
   visualTimeframe?: string;
+  tradeLabelMode?: TradeLabelMode;
   minPrice: number;
   maxPrice: number;
   gridLevels: number;
@@ -107,7 +109,9 @@ export const GridBacktestPage: React.FC = () => {
   });
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(savedConfig.viewMode || 'chart');
-  const [showTradeLabels, setShowTradeLabels] = useState<boolean>(false);
+  const [tradeLabelMode, setTradeLabelMode] = useState<TradeLabelMode>(
+    savedConfig.tradeLabelMode || 'count'
+  );
   const [visualTimeframe, setVisualTimeframe] = useState<string>(
     savedConfig.visualTimeframe || savedConfig.interval || '60'
   );
@@ -140,6 +144,7 @@ export const GridBacktestPage: React.FC = () => {
         exchange,
         interval,
         visualTimeframe,
+        tradeLabelMode,
         minPrice,
         maxPrice,
         gridLevels,
@@ -154,7 +159,7 @@ export const GridBacktestPage: React.FC = () => {
       };
       localStorage.setItem('market_grid_backtest_config', JSON.stringify(configToSave));
     } catch (e) {}
-  }, [symbol, exchange, interval, visualTimeframe, minPrice, maxPrice, gridLevels, gridType, usdBalance, makerFee, takerFee, startDate, endDate, activePreset, viewMode]);
+  }, [symbol, exchange, interval, visualTimeframe, tradeLabelMode, minPrice, maxPrice, gridLevels, gridType, usdBalance, makerFee, takerFee, startDate, endDate, activePreset, viewMode]);
 
   // Quick Date Presets (7D, 30D, 90D, 180D, 365D - relative to current date)
   const applyDatePreset = (days: number) => {
@@ -445,11 +450,16 @@ export const GridBacktestPage: React.FC = () => {
             const avgPrice = g.trades.reduce((acc, tr) => acc + tr.price, 0) / count;
 
             let labelText: string | undefined = undefined;
-            if (showTradeLabels) {
+            if (tradeLabelMode === 'prices') {
+              // Show count + price on all markers (singles: just the price)
               labelText = count > 1
-                ? `${g.type.toUpperCase()} x${count} ($${formatPrice(avgPrice)})`
-                : `${g.type.toUpperCase()} $${formatPrice(avgPrice)}`;
+                ? `${g.type.toUpperCase()} x${count} ~$${formatPrice(avgPrice)}`
+                : `${g.type === 'buy' ? 'B' : 'S'} $${formatPrice(avgPrice)}`;
+            } else if (tradeLabelMode === 'count') {
+              // Show count only when there are 2+ grouped trades on this candle
+              if (count > 1) labelText = `x${count}`;
             }
+            // 'none' -> labelText stays undefined (clean arrows)
 
             return {
               time: g.time as any,
@@ -506,7 +516,7 @@ export const GridBacktestPage: React.FC = () => {
       candleSeriesRef.current = null;
       markersPluginRef.current = null;
     };
-  }, [viewMode, result, displayCandles, showTradeLabels, visualTimeframe]);
+  }, [viewMode, result, displayCandles, tradeLabelMode, visualTimeframe]);
 
   // -------------------------------------------------------------
   // Render Equity Curve Chart
@@ -1119,23 +1129,26 @@ export const GridBacktestPage: React.FC = () => {
                 </div>
 
                 {result.trades.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowTradeLabels((prev) => !prev)}
-                    className="grid-export-csv-btn"
-                    title={showTradeLabels ? "Ocultar texto de precios en velas para vista limpia" : "Mostrar texto con precios exactos de compra/venta"}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      backgroundColor: showTradeLabels ? 'rgba(59, 130, 246, 0.2)' : undefined,
-                      borderColor: showTradeLabels ? '#3b82f6' : undefined,
-                      color: showTradeLabels ? '#60a5fa' : undefined,
-                    }}
-                  >
-                    <Tag size={12} />
-                    <span>{showTradeLabels ? 'Ocultar Precios' : 'Mostrar Precios'}</span>
-                  </button>
+                  <div className="grid-chart-label-mode-group" title="Modo de etiquetas en las flechas de operaciones">
+                    <span className="grid-chart-tf-label">
+                      <Tag size={11} />
+                    </span>
+                    {([
+                      { value: 'count', label: 'xN', title: 'Solo Conteo: muestra la cantidad de órdenes agrupadas por vela (ej. x3)' },
+                      { value: 'prices', label: '$', title: 'Con Precios: muestra cantidad y precio promedio (ej. BUY x3 ~$81,300)' },
+                      { value: 'none', label: '—', title: 'Solo Flechas: vista minimalista sin texto' },
+                    ] as const).map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className={`grid-chart-tf-btn ${tradeLabelMode === opt.value ? 'active' : ''}`}
+                        onClick={() => setTradeLabelMode(opt.value)}
+                        title={opt.title}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
             )}

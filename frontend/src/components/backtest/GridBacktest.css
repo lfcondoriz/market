@@ -525,3 +525,13 @@
   color: #38bdf8;
 }
 
+/* Label-mode segmented selector (xN / $ / —) */
+.grid-chart-label-mode-group {
+  display: flex;
+  align-items: center;
+  background-color: var(--bg-surface, #1e222d);
+  border-radius: 4px;
+  padding: 2px 4px;
+  gap: 2px;
+  border: 1px solid var(--border-subtle, #2a2e39);
+}
