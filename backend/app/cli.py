@@ -157,6 +157,21 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Force a full historical backfill for the selected kline symbols.",
     )
+    parser_klines.add_argument(
+        "--bulk",
+        action="store_true",
+        help="Use high-performance batch ingestion from Bybit public archives (cold data).",
+    )
+    parser_klines.add_argument(
+        "--start-year",
+        type=int,
+        help="Start year filter for bulk ingestion (e.g. 2020).",
+    )
+    parser_klines.add_argument(
+        "--end-year",
+        type=int,
+        help="End year filter for bulk ingestion (e.g. 2024).",
+    )
 
     # ------------------------------------------------------------------
     # Subcommand: dividends
@@ -287,6 +302,18 @@ def run_klines(args: argparse.Namespace) -> None:
     """
     exchange = getattr(args, "exchange", "bybit")
     ensure_instruments(category=args.category, exchange=exchange)
+
+    if getattr(args, "bulk", False):
+        from app.ingestion.bybit_bulk_klines import ingest_bybit_bulk_history
+        target_symbol = args.symbol[0] if args.symbol else "BTCUSDT"
+        ingest_bybit_bulk_history(
+            symbol=target_symbol.upper(),
+            category=args.category,
+            exchange=exchange,
+            start_year=getattr(args, "start_year", None),
+            end_year=getattr(args, "end_year", None),
+        )
+        return
 
     if args.symbol:
         ingest_klines(

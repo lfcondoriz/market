@@ -50,6 +50,22 @@ def ensure_tables_exist() -> None:
                 "ALTER TABLE instruments ALTER COLUMN lower_funding_rate TYPE NUMERIC;"
             )
         )
+        # Ensure TimescaleDB hypertable and columnar compression policy are active
+        try:
+            conn.execute(
+                text(
+                    "SELECT create_hypertable('klines', 'open_time', if_not_exists => TRUE, chunk_time_interval => INTERVAL '1 month');"
+                    "ALTER TABLE klines SET ("
+                    "  timescaledb.compress,"
+                    "  timescaledb.compress_segmentby = 'exchange, category, symbol, interval',"
+                    "  timescaledb.compress_orderby = 'open_time DESC'"
+                    ");"
+                    "SELECT add_compression_policy('klines', INTERVAL '7 days', if_not_exists => TRUE);"
+                )
+            )
+        except Exception as exc:
+            logger.info("TimescaleDB hypertable setup notice: %s", exc)
+
         # Mark any orphaned 'running' jobs from a previous server process as 'interrupted'
         conn.execute(
             text(
