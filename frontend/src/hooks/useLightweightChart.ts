@@ -19,6 +19,14 @@ export function useLightweightChart(options: UseLightweightChartOptions = {}) {
   const chartRef = useRef<IChartApi | null>(null);
   const [isReady, setIsReady] = useState(false);
 
+  const onLogicalRangeChangeRef = useRef(options.onLogicalRangeChange);
+  const onCrosshairMoveRef = useRef(options.onCrosshairMove);
+
+  useEffect(() => {
+    onLogicalRangeChangeRef.current = options.onLogicalRangeChange;
+    onCrosshairMoveRef.current = options.onCrosshairMove;
+  });
+
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -67,13 +75,13 @@ export function useLightweightChart(options: UseLightweightChartOptions = {}) {
     chartRef.current = chart;
     setIsReady(true);
 
-    if (options.onCrosshairMove) {
-      chart.subscribeCrosshairMove(options.onCrosshairMove);
-    }
+    chart.subscribeCrosshairMove((param) => {
+      onCrosshairMoveRef.current?.(param);
+    });
 
-    if (options.onLogicalRangeChange) {
-      chart.timeScale().subscribeVisibleLogicalRangeChange(options.onLogicalRangeChange);
-    }
+    chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      onLogicalRangeChangeRef.current?.(range);
+    });
 
     // Auto-resize observer
     const resizeObserver = new ResizeObserver((entries) => {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchKlines } from '../services/api';
 import type { BybitCategory, KlinePoint, Timeframe } from '../types';
 
@@ -14,11 +14,21 @@ export function useKlines(
   const [hasMoreHistory, setHasMoreHistory] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
+  const klinesRef = useRef<KlinePoint[]>([]);
+  klinesRef.current = klines;
+
+  const loadingMoreRef = useRef(false);
+  const hasMoreHistoryRef = useRef(true);
+  hasMoreHistoryRef.current = hasMoreHistory;
+
   useEffect(() => {
     if (!symbol) return;
 
     let isMounted = true;
+    hasMoreHistoryRef.current = true;
     setHasMoreHistory(true);
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
 
     const loadKlines = async () => {
       try {
@@ -49,12 +59,21 @@ export function useKlines(
     };
   }, [symbol, timeframe, category, exchange]);
 
-  const loadMoreHistory = async () => {
-    if (loadingMore || !hasMoreHistory || klines.length === 0 || !symbol) return;
+  const loadMoreHistory = useCallback(async () => {
+    if (
+      loadingMoreRef.current ||
+      !hasMoreHistoryRef.current ||
+      klinesRef.current.length === 0 ||
+      !symbol
+    ) {
+      return;
+    }
 
     try {
+      loadingMoreRef.current = true;
       setLoadingMore(true);
-      const oldestCandle = klines[0];
+
+      const oldestCandle = klinesRef.current[0];
       // Subtract 1 second to fetch the preceding batch
       const endDate = new Date((oldestCandle.time - 1) * 1000).toISOString();
       const res = await fetchKlines(symbol, timeframe, category, 1500, exchange, endDate);
@@ -64,20 +83,23 @@ export function useKlines(
           const prevTimes = new Set(prev.map((k) => k.time));
           const uniqueNew = res.data.filter((k) => !prevTimes.has(k.time));
           if (uniqueNew.length === 0) {
+            hasMoreHistoryRef.current = false;
             setHasMoreHistory(false);
             return prev;
           }
           return [...uniqueNew, ...prev];
         });
       } else {
+        hasMoreHistoryRef.current = false;
         setHasMoreHistory(false);
       }
     } catch (err) {
       console.error('Error fetching older klines:', err);
     } finally {
+      loadingMoreRef.current = false;
       setLoadingMore(false);
     }
-  };
+  }, [symbol, timeframe, category, exchange]);
 
   return { klines, loading, loadingMore, hasMoreHistory, loadMoreHistory, error };
 }

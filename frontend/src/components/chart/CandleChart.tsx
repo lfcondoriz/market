@@ -20,6 +20,7 @@ interface CandleChartProps {
   data: KlinePoint[];
   loading: boolean;
   loadingMore?: boolean;
+  hasMoreHistory?: boolean;
   onLogicalRangeChange?: (range: LogicalRange | null) => void;
   onLoadMore?: () => void;
 }
@@ -28,6 +29,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   data,
   loading,
   loadingMore = false,
+  hasMoreHistory = true,
   onLogicalRangeChange,
   onLoadMore,
 }) => {
@@ -52,19 +54,36 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   const prevDataLengthRef = useRef(0);
   const prevSymbolRef = useRef(activeSymbol);
   const prevTimeframeRef = useRef(timeframe);
+  const hasInitializedViewRef = useRef(false);
+
+  const onLoadMoreRef = useRef(onLoadMore);
+  onLoadMoreRef.current = onLoadMore;
+  const loadingRef = useRef(loading);
+  loadingRef.current = loading;
+  const loadingMoreRef = useRef(loadingMore);
+  loadingMoreRef.current = loadingMore;
+  const hasMoreHistoryRef = useRef(hasMoreHistory);
+  hasMoreHistoryRef.current = hasMoreHistory;
 
   const handleLogicalRange = useCallback(
     (range: LogicalRange | null) => {
       onLogicalRangeChange?.(range);
-      // Trigger backward infinite pagination when the user scrolls near the leftmost edge
-      if (range && range.from < 50 && onLoadMore && !loading && !loadingMore) {
-        onLoadMore();
+      // Pre-fetch earlier candles when user approaches the left edge of loaded data (within 150 bars)
+      if (
+        range &&
+        range.from < 150 &&
+        onLoadMoreRef.current &&
+        hasMoreHistoryRef.current &&
+        !loadingRef.current &&
+        !loadingMoreRef.current
+      ) {
+        onLoadMoreRef.current();
       }
     },
-    [onLogicalRangeChange, onLoadMore, loading, loadingMore]
+    [onLogicalRangeChange]
   );
 
-  const { containerRef, chartRef, isReady, fitContent } = useLightweightChart({
+  const { containerRef, chartRef, isReady } = useLightweightChart({
     customOptions: {
       rightPriceScale: {
         borderColor: '#2a2e39',
@@ -239,16 +258,22 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       });
     }
 
-    if (isSymbolOrTfChange) {
-      fitContent();
+    if (isSymbolOrTfChange || !hasInitializedViewRef.current) {
+      hasInitializedViewRef.current = true;
+      // Focus on the most recent ~120 bars with right-side breathing room (TradingView standard)
+      const defaultBarCount = 120;
+      chartRef.current?.timeScale().setVisibleLogicalRange({
+        from: Math.max(0, data.length - defaultBarCount),
+        to: data.length + 8,
+      });
     } else if (prependedCount > 0 && currentRange) {
-      // Retain viewport position when loading older historical candles
+      // Retain exact viewport position when loading older historical candles
       chartRef.current?.timeScale().setVisibleLogicalRange({
         from: currentRange.from + prependedCount,
         to: currentRange.to + prependedCount,
       });
     }
-  }, [data, fitContent, activeSymbol, timeframe]);
+  }, [data, activeSymbol, timeframe]);
 
   // Drag and Drop Handling
   const handleDragOver = (e: React.DragEvent) => {

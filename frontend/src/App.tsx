@@ -27,6 +27,7 @@ const MainWorkspace: React.FC = () => {
     klines,
     loading: loadingKlines,
     loadingMore: loadingMoreKlines,
+    hasMoreHistory,
     loadMoreHistory,
   } = useKlines(activeSymbol, timeframe, category, activeExchange);
   const { fundingRates, loading: loadingFunding } = useFundingRates(
@@ -50,6 +51,7 @@ const MainWorkspace: React.FC = () => {
               data={klines}
               loading={loadingKlines}
               loadingMore={loadingMoreKlines}
+              hasMoreHistory={hasMoreHistory}
               onLoadMore={loadMoreHistory}
             />
 
