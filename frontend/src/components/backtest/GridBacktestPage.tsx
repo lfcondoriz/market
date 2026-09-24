@@ -663,15 +663,15 @@ export const GridBacktestPage: React.FC = () => {
                 marginTop: '-4px',
                 marginBottom: '10px',
                 padding: '6px 8px',
-                backgroundColor: 'rgba(56, 189, 248, 0.08)',
-                border: '1px solid rgba(56, 189, 248, 0.2)',
+                backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                border: '1px solid rgba(16, 185, 129, 0.25)',
                 borderRadius: '4px',
                 fontSize: '11px',
-                color: '#94a3b8',
+                color: '#10b981',
                 lineHeight: '1.4',
               }}
             >
-              ℹ️ <strong style={{ color: '#e2e8f0' }}>Grano 1m:</strong> Histórico disponible para <strong>2020, 2021, 2022, 2023 y 2024</strong> (+2.2M de velas) y días recientes. Para el último año continuo (2025-2026), selecciona <strong style={{ color: '#38bdf8' }}>5m, 15m, 1h o 1D</strong>.
+              ✓ <strong style={{ color: '#ecfdf5' }}>Grano 1m:</strong> Base de datos 100% continua (3.4M de velas desde 2020 hasta hoy, 0 cortes).
             </div>
           )}
 
