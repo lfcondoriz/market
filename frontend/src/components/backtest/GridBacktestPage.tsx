@@ -25,6 +25,7 @@ import {
   Sliders,
   BarChart3,
   ListOrdered,
+  Tag,
 } from 'lucide-react';
 import './GridBacktest.css';
 import { useMarket } from '../../context/MarketContext';
@@ -104,6 +105,7 @@ export const GridBacktestPage: React.FC = () => {
   });
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(savedConfig.viewMode || 'chart');
+  const [showTradeLabels, setShowTradeLabels] = useState<boolean>(false);
 
   // Chart References
   const chartContainerRef = useRef<HTMLDivElement>(null);
@@ -241,7 +243,7 @@ export const GridBacktestPage: React.FC = () => {
         borderColor: '#2a2e39',
         timeVisible: true,
         secondsVisible: false,
-        minBarSpacing: 0.02,
+        minBarSpacing: 0.3,
       },
       handleScale: {
         axisPressedMouseMove: true,
@@ -278,7 +280,7 @@ export const GridBacktestPage: React.FC = () => {
       });
     });
 
-    // 2. Attach trade execution markers safely
+    // 2. Attach trade execution markers safely (clean arrows without saturating text)
     try {
       const sortedTrades = [...result.trades].sort((a, b) => a.time - b.time);
       const markers = sortedTrades.map((t) => ({
@@ -286,7 +288,7 @@ export const GridBacktestPage: React.FC = () => {
         position: t.trade_type === 'buy' ? ('belowBar' as const) : ('aboveBar' as const),
         color: t.trade_type === 'buy' ? '#089981' : '#f23645',
         shape: t.trade_type === 'buy' ? ('arrowUp' as const) : ('arrowDown' as const),
-        text: `${t.trade_type.toUpperCase()} $${formatPrice(t.price)}`,
+        text: showTradeLabels ? `${t.trade_type.toUpperCase()} $${formatPrice(t.price)}` : undefined,
       }));
 
       createSeriesMarkers(candleSeries, markers);
@@ -313,7 +315,7 @@ export const GridBacktestPage: React.FC = () => {
       chartApiRef.current = null;
       candleSeriesRef.current = null;
     };
-  }, [viewMode, result]);
+  }, [viewMode, result, showTradeLabels]);
 
   // -------------------------------------------------------------
   // Render Equity Curve Chart
@@ -354,7 +356,7 @@ export const GridBacktestPage: React.FC = () => {
         borderColor: '#2a2e39',
         timeVisible: true,
         secondsVisible: false,
-        minBarSpacing: 0.02,
+        minBarSpacing: 0.3,
       },
     });
 
@@ -839,6 +841,26 @@ export const GridBacktestPage: React.FC = () => {
                 <span>Órdenes Ejecutadas ({result?.trades.length || 0})</span>
               </button>
             </div>
+
+            {viewMode === 'chart' && result && result.trades.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowTradeLabels((prev) => !prev)}
+                className="grid-export-csv-btn"
+                title={showTradeLabels ? "Ocultar texto de precios en velas para vista limpia" : "Mostrar texto con precios exactos de compra/venta"}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  backgroundColor: showTradeLabels ? 'rgba(59, 130, 246, 0.2)' : undefined,
+                  borderColor: showTradeLabels ? '#3b82f6' : undefined,
+                  color: showTradeLabels ? '#60a5fa' : undefined,
+                }}
+              >
+                <Tag size={12} />
+                <span>{showTradeLabels ? 'Ocultar Precios' : 'Mostrar Precios'}</span>
+              </button>
+            )}
 
             {viewMode === 'trades' && result && (
               <button

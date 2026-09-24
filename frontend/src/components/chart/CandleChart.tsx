@@ -96,7 +96,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
         timeVisible: true,
         secondsVisible: false,
         rightOffset: 8,
-        minBarSpacing: 0.02,
+        minBarSpacing: 0.3,
       },
     },
     onLogicalRangeChange: handleLogicalRange,

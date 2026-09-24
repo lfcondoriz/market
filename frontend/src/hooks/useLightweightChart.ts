@@ -65,7 +65,7 @@ export function useLightweightChart(options: UseLightweightChartOptions = {}) {
         borderColor: '#2a2e39',
         timeVisible: true,
         secondsVisible: false,
-        minBarSpacing: 0.02,
+        minBarSpacing: 0.3,
       },
       handleScale: {
         axisPressedMouseMove: true,

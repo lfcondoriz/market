@@ -40,6 +40,54 @@ def generate_grid_prices(
     return np.linspace(min_price, max_price, grid_levels)
 
 
+def downsample_candles_for_display(
+    candles: list[KlinePoint],
+    max_points: int = 2000,
+) -> tuple[list[KlinePoint], dict[int, int]]:
+    """
+    Downsample raw candles to a display-friendly resolution (max ~2000 points)
+    to ensure 60fps responsiveness on the chart canvas without visual saturation.
+    Also returns a time_map mapping original candle timestamps to downsampled timestamps.
+    """
+    n = len(candles)
+    if n <= max_points:
+        return candles, {}
+
+    step = max(1, n // max_points)
+    display_candles: list[KlinePoint] = []
+    time_map: dict[int, int] = {}
+
+    for i in range(0, n, step):
+        chunk = candles[i : i + step]
+        if not chunk:
+            continue
+        c_open = chunk[0].open
+        c_high = max(c.high for c in chunk)
+        c_low = min(c.low for c in chunk)
+        c_close = chunk[-1].close
+        c_vol = sum(c.volume for c in chunk)
+        c_time = chunk[0].time
+        c_iso = chunk[0].timestamp_iso
+
+        for c in chunk:
+            time_map[c.time] = c_time
+
+        display_candles.append(
+            KlinePoint(
+                time=c_time,
+                timestamp_iso=c_iso,
+                open=c_open,
+                high=c_high,
+                low=c_low,
+                close=c_close,
+                volume=c_vol,
+                turnover=None,
+            )
+        )
+
+    return display_candles, time_map
+
+
 def execute_grid_simulation(
     request: GridBacktestRequest,
 ) -> GridBacktestResponse:
@@ -273,13 +321,24 @@ def execute_grid_simulation(
         duration_days=round(duration_days, 1),
     )
 
+    display_candles, time_map = downsample_candles_for_display(candles, max_points=2000)
+
+    # Snap trade timestamps to visible display candles if downsampled
+    if time_map:
+        display_trades = [
+            t.model_copy(update={"time": time_map.get(t.time, t.time)})
+            for t in trades
+        ]
+    else:
+        display_trades = trades
+
     return GridBacktestResponse(
         symbol=request.symbol.upper(),
         exchange=request.exchange.lower(),
         interval=request.interval,
         summary=summary,
         grid_prices=[round(float(p), 2) for p in grid_prices],
-        trades=trades,
+        trades=display_trades,
         equity_curve=equity_curve,
-        candles=candles,
+        candles=display_candles,
     )
