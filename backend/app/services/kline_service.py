@@ -71,7 +71,12 @@ def _rollup_from_base(
         params["end_time"] = end_time
 
     where_clause = " AND ".join(conditions)
-    order_dir = "ASC" if (start_time and ascending) else "DESC"
+    # If end_time is provided (or neither), anchor query to end_time by ordering DESC with LIMIT,
+    # then reverse to chronological order. If only start_time is provided, order ASC.
+    if end_time or not start_time:
+        order_dir = "DESC"
+    else:
+        order_dir = "ASC"
 
     query_str = f"""
         SELECT 
@@ -91,6 +96,8 @@ def _rollup_from_base(
 
     rows = list(db.execute(text(query_str), params).mappings().all())
     if order_dir == "DESC" and ascending:
+        rows.reverse()
+    elif order_dir == "ASC" and not ascending:
         rows.reverse()
 
     return [
@@ -138,17 +145,19 @@ def get_kline_history(
         if end_time:
             query = query.where(Kline.open_time <= end_time)
 
-        if start_time and ascending:
-            query = query.order_by(Kline.open_time.asc())
-            if limit:
-                query = query.limit(limit)
-            records = list(db.execute(query).scalars().all())
-        else:
+        if end_time or not start_time:
             query = query.order_by(Kline.open_time.desc())
             if limit:
                 query = query.limit(limit)
             records = list(db.execute(query).scalars().all())
             if ascending:
+                records.reverse()
+        else:
+            query = query.order_by(Kline.open_time.asc())
+            if limit:
+                query = query.limit(limit)
+            records = list(db.execute(query).scalars().all())
+            if not ascending:
                 records.reverse()
 
         # Check if base 1m exists and is more complete/recent than native interval

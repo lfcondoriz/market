@@ -122,6 +122,7 @@ export const GridBacktestPage: React.FC = () => {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartApiRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
+  const markersPluginRef = useRef<any>(null);
 
   // Equity Chart References
   const equityContainerRef = useRef<HTMLDivElement>(null);
@@ -256,7 +257,7 @@ export const GridBacktestPage: React.FC = () => {
       symbol.toUpperCase(),
       visualTimeframe as any,
       'linear',
-      25000,
+      50000,
       exchange.toLowerCase(),
       endIso,
       startIso
@@ -448,8 +449,6 @@ export const GridBacktestPage: React.FC = () => {
               labelText = count > 1
                 ? `${g.type.toUpperCase()} x${count} ($${formatPrice(avgPrice)})`
                 : `${g.type.toUpperCase()} $${formatPrice(avgPrice)}`;
-            } else if (count > 1) {
-              labelText = `x${count}`;
             }
 
             return {
@@ -461,19 +460,30 @@ export const GridBacktestPage: React.FC = () => {
             };
           });
 
-        createSeriesMarkers(candleSeries, markers);
+        // Focus on the latest ~130 bars FIRST so visibleLogicalRange is initialized
+        const defaultVisibleBars = 130;
+        const totalCandles = displayCandles.length;
+        chart.timeScale().setVisibleLogicalRange({
+          from: Math.max(0, totalCandles - defaultVisibleBars),
+          to: totalCandles + 8,
+        });
+
+        // Lightweight Charts v5: createSeriesMarkers must be called and setMarkers applied
+        // AFTER the series has valid visible data and time scale range
+        const markersPlugin = createSeriesMarkers(candleSeries);
+        markersPluginRef.current = markersPlugin;
+        markersPlugin.setMarkers(markers);
       } catch (markerErr) {
         console.warn('Error applying series markers:', markerErr);
       }
+    } else {
+      const defaultVisibleBars = 130;
+      const totalCandles = displayCandles.length;
+      chart.timeScale().setVisibleLogicalRange({
+        from: Math.max(0, totalCandles - defaultVisibleBars),
+        to: totalCandles + 8,
+      });
     }
-
-    // TradingView standard: Focus on the latest ~130 bars with right breathing space.
-    const defaultVisibleBars = 130;
-    const totalCandles = displayCandles.length;
-    chart.timeScale().setVisibleLogicalRange({
-      from: Math.max(0, totalCandles - defaultVisibleBars),
-      to: totalCandles + 8,
-    });
 
     chartApiRef.current = chart;
     setChartInstance(chart);
@@ -494,6 +504,7 @@ export const GridBacktestPage: React.FC = () => {
       chartApiRef.current = null;
       setChartInstance(null);
       candleSeriesRef.current = null;
+      markersPluginRef.current = null;
     };
   }, [viewMode, result, displayCandles, showTradeLabels, visualTimeframe]);
 

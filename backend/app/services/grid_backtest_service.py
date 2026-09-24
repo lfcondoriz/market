@@ -139,6 +139,7 @@ def execute_grid_simulation(
     total_cycles = 0
 
     # Upfront purchase of inventory for the sell grid orders
+    active_sells: dict[float, dict[str, float]] = {}
     for sell_level in initial_sell_levels:
         cost = order_size_usd
         fee = cost * request.taker_fee
@@ -146,18 +147,14 @@ def execute_grid_simulation(
         cash -= cost
         inventory_coin += coin_bought
         total_fees += fee
-
-    # Pending orders:
-    # Key: price level -> dict with order info
-    active_buys: dict[float, float] = {p: order_size_usd for p in initial_buy_levels}
-    active_sells: dict[float, dict[str, float]] = {
-        p: {
-            "amount_usd": order_size_usd,
+        active_sells[sell_level] = {
+            "amount_usd": cost,
             "cost_basis": p0,
-            "qty_coin": order_size_usd / p0,
+            "qty_coin": coin_bought,
         }
-        for p in initial_sell_levels
-    }
+
+    # Pending buy orders:
+    active_buys: dict[float, float] = {p: order_size_usd for p in initial_buy_levels}
 
     equity_curve: list[GridEquityPoint] = []
     max_equity = request.usd_balance
@@ -189,7 +186,7 @@ def execute_grid_simulation(
                         time=c_time,
                         timestamp_iso=c_dt,
                         trade_type="buy",
-                        grid_level=int(np.searchsorted(grid_prices, buy_p)),
+                        grid_level=int(np.searchsorted(grid_prices, buy_p)) + 1,
                         price=round(buy_p, 4),
                         amount_usd=round(amt, 2),
                         qty_coin=round(qty, 6),
@@ -203,11 +200,19 @@ def execute_grid_simulation(
                 higher_levels = [p for p in grid_prices if p > buy_p]
                 if higher_levels:
                     next_sell_p = higher_levels[0]
-                    active_sells[next_sell_p] = {
-                        "amount_usd": amt,
-                        "cost_basis": buy_p,
-                        "qty_coin": qty,
-                    }
+                    if next_sell_p in active_sells:
+                        prev = active_sells[next_sell_p]
+                        active_sells[next_sell_p] = {
+                            "amount_usd": prev["amount_usd"] + amt,
+                            "cost_basis": (prev["cost_basis"] * prev["qty_coin"] + buy_p * qty) / (prev["qty_coin"] + qty),
+                            "qty_coin": prev["qty_coin"] + qty,
+                        }
+                    else:
+                        active_sells[next_sell_p] = {
+                            "amount_usd": amt,
+                            "cost_basis": buy_p,
+                            "qty_coin": qty,
+                        }
 
         # Check SELL orders (triggered when high touches or penetrates sell price)
         # Sort sells ascending so lowest sell fills first
@@ -215,6 +220,7 @@ def execute_grid_simulation(
             if high >= sell_p:
                 sell_info = active_sells.pop(sell_p)
                 cost_basis = sell_info["cost_basis"]
+                amt_cost = sell_info["amount_usd"]
                 qty = sell_info["qty_coin"]
                 revenue = qty * sell_p
                 fee = revenue * request.maker_fee
@@ -224,7 +230,7 @@ def execute_grid_simulation(
                 cash += net_revenue
                 inventory_coin -= qty
 
-                cycle_profit = (sell_p - cost_basis) * qty - fee
+                cycle_profit = net_revenue - amt_cost
                 cumulative_profit += cycle_profit
                 total_cycles += 1
                 if cycle_profit > 0:
@@ -235,7 +241,7 @@ def execute_grid_simulation(
                         time=c_time,
                         timestamp_iso=c_dt,
                         trade_type="sell",
-                        grid_level=int(np.searchsorted(grid_prices, sell_p)),
+                        grid_level=int(np.searchsorted(grid_prices, sell_p)) + 1,
                         price=round(sell_p, 4),
                         amount_usd=round(net_revenue, 2),
                         qty_coin=round(qty, 6),
