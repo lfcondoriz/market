@@ -38,6 +38,7 @@ import {
   formatDateTimeUTC,
   isWeekendTimestamp,
 } from '../../utils/formatters';
+import { TradingViewControls } from '../chart/TradingViewControls';
 import type { InstrumentItem } from '../../types';
 
 type ScaleMode = 'nominal' | 'apr';
@@ -1283,6 +1284,9 @@ interface FloatingTooltipState {
         )}
 
         <div ref={containerRef} className="chart-canvas" />
+
+        {/* TradingView Classic Floating Navigation Controls */}
+        <TradingViewControls chart={chartRef.current} position="bottom-center" />
       </div>
     </div>
   );

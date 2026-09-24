@@ -9,6 +9,7 @@ import { AlertCircle, Radio } from 'lucide-react';
 import { useLightweightChart } from '../../hooks/useLightweightChart';
 import { useMarket } from '../../context/MarketContext';
 import { useBybitWebSocket } from '../../hooks/useBybitWebSocket';
+import { TradingViewControls } from './TradingViewControls';
 import {
   formatPrice,
   formatCompactVolume,
@@ -424,6 +425,9 @@ export const CandleChart: React.FC<CandleChartProps> = ({
 
       {/* Chart Canvas Mount Point */}
       <div ref={containerRef} className="chart-canvas" />
+
+      {/* TradingView Classic Floating Navigation Controls */}
+      <TradingViewControls chart={chartRef.current} position="bottom-center" />
     </div>
   );
 };

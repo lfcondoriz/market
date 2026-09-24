@@ -30,6 +30,7 @@ import './GridBacktest.css';
 import { useMarket } from '../../context/MarketContext';
 import { runGridBacktest } from '../../services/api';
 import { formatPrice } from '../../utils/formatters';
+import { TradingViewControls } from '../chart/TradingViewControls';
 import type {
   GridBacktestRequest,
   GridBacktestResponse,
@@ -758,6 +759,7 @@ export const GridBacktestPage: React.FC = () => {
             style={{ display: viewMode === 'chart' ? 'block' : 'none' }}
           >
             <div ref={chartContainerRef} className="grid-chart-canvas" />
+            <TradingViewControls chart={chartApiRef.current} position="bottom-center" />
           </div>
 
           {/* Tab 2: Equity Curve Chart */}
@@ -766,6 +768,7 @@ export const GridBacktestPage: React.FC = () => {
             style={{ display: viewMode === 'equity' ? 'block' : 'none' }}
           >
             <div ref={equityContainerRef} className="grid-chart-canvas" />
+            <TradingViewControls chart={equityChartApiRef.current} position="bottom-center" />
           </div>
 
           {/* Tab 3: Audit Trades Table */}

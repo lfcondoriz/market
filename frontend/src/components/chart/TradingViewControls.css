@@ -1,0 +1,96 @@
+/* ==========================================================================
+   TradingView Classic Floating Navigation Controls Bar
+   ========================================================================== */
+
+.tv-floating-controls {
+  position: absolute;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background-color: rgba(19, 23, 34, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(42, 46, 57, 0.85);
+  border-radius: 20px;
+  padding: 3px 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  user-select: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  opacity: 0.75;
+}
+
+.tv-floating-controls:hover {
+  opacity: 1;
+  border-color: rgba(56, 189, 248, 0.4);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+}
+
+/* Positions */
+.tv-floating-controls.bottom-center {
+  bottom: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.tv-floating-controls.bottom-left {
+  bottom: 34px;
+  left: 16px;
+}
+
+.tv-floating-controls.bottom-right {
+  bottom: 34px;
+  right: 65px; /* Offset to not block right price scale */
+}
+
+/* Control Buttons */
+.tv-control-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: none;
+  border: none;
+  color: var(--text-secondary, #9aa0b0);
+  cursor: pointer;
+  transition: all 0.12s ease;
+  position: relative;
+}
+
+.tv-control-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: var(--text-bright, #ffffff);
+}
+
+.tv-control-btn:active {
+  transform: scale(0.92);
+  background-color: rgba(41, 98, 255, 0.25);
+  color: #38bdf8;
+}
+
+/* Center Adjust Button Highlight */
+.tv-control-btn.adjust-btn {
+  width: auto;
+  padding: 0 8px;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary, #e0e3eb);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.tv-control-btn.adjust-btn:hover {
+  background-color: rgba(41, 98, 255, 0.2);
+  color: #38bdf8;
+  border-color: rgba(41, 98, 255, 0.4);
+}
+
+/* Thin Divider */
+.tv-control-divider {
+  width: 1px;
+  height: 14px;
+  background-color: rgba(255, 255, 255, 0.12);
+  margin: 0 2px;
+}

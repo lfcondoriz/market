@@ -12,6 +12,7 @@ import { X, TrendingUp, Maximize2, Minimize2, Calendar } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { useBybitWebSocket } from '../../hooks/useBybitWebSocket';
 import { isWeekendTimestamp, formatFundingPct } from '../../utils/formatters';
+import { TradingViewControls } from './TradingViewControls';
 import type { FundingRatePoint } from '../../types';
 
 interface SubChartPaneProps {
@@ -309,6 +310,9 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
       )}
 
       <div ref={containerRef} className="subpane-canvas" />
+
+      {/* TradingView Floating Controls */}
+      <TradingViewControls chart={chartRef.current} position="bottom-center" />
     </div>
   );
 };
