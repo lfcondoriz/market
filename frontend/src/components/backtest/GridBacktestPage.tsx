@@ -26,6 +26,7 @@ import {
   BarChart3,
   ListOrdered,
 } from 'lucide-react';
+import './GridBacktest.css';
 import { useMarket } from '../../context/MarketContext';
 import { runGridBacktest } from '../../services/api';
 import { formatPrice } from '../../utils/formatters';
@@ -48,7 +49,7 @@ export const GridBacktestPage: React.FC = () => {
   const [gridLevels, setGridLevels] = useState<number>(30);
   const [gridType, setGridType] = useState<'arithmetic' | 'geometric'>('arithmetic');
   const [usdBalance, setUsdBalance] = useState<number>(1000);
-  const [makerFee, setMakerFee] = useState<number>(0.02); // in % (0.02% = 0.0002)
+  const [makerFee, setMakerFee] = useState<number>(0.02); // in %
   const [takerFee, setTakerFee] = useState<number>(0.055); // in %
 
   // Dates: Default to last 30 days
@@ -151,7 +152,13 @@ export const GridBacktestPage: React.FC = () => {
       chartApiRef.current = null;
     }
 
-    const chart = createChart(chartContainerRef.current, {
+    const container = chartContainerRef.current;
+    const width = container.clientWidth || 800;
+    const height = container.clientHeight || 500;
+
+    const chart = createChart(container, {
+      width,
+      height,
       layout: {
         background: { type: ColorType.Solid, color: '#131722' },
         textColor: '#787b86',
@@ -209,16 +216,21 @@ export const GridBacktestPage: React.FC = () => {
       });
     });
 
-    // 2. Attach trade execution markers on the candles
-    const markers = result.trades.map((t) => ({
-      time: t.time as any,
-      position: t.trade_type === 'buy' ? ('belowBar' as const) : ('aboveBar' as const),
-      color: t.trade_type === 'buy' ? '#089981' : '#f23645',
-      shape: t.trade_type === 'buy' ? ('arrowUp' as const) : ('arrowDown' as const),
-      text: `${t.trade_type.toUpperCase()} $${formatPrice(t.price)}`,
-    }));
+    // 2. Attach trade execution markers safely
+    try {
+      const sortedTrades = [...result.trades].sort((a, b) => a.time - b.time);
+      const markers = sortedTrades.map((t) => ({
+        time: t.time as any,
+        position: t.trade_type === 'buy' ? ('belowBar' as const) : ('aboveBar' as const),
+        color: t.trade_type === 'buy' ? '#089981' : '#f23645',
+        shape: t.trade_type === 'buy' ? ('arrowUp' as const) : ('arrowDown' as const),
+        text: `${t.trade_type.toUpperCase()} $${formatPrice(t.price)}`,
+      }));
 
-    createSeriesMarkers(candleSeries, markers);
+      createSeriesMarkers(candleSeries, markers);
+    } catch (markerErr) {
+      console.warn('Error applying series markers:', markerErr);
+    }
 
     chart.timeScale().fitContent();
     chartApiRef.current = chart;
@@ -226,10 +238,12 @@ export const GridBacktestPage: React.FC = () => {
 
     const resizeObserver = new ResizeObserver((entries) => {
       if (!entries || entries.length === 0) return;
-      const { width, height } = entries[0].contentRect;
-      chart.applyOptions({ width, height });
+      const { width: rw, height: rh } = entries[0].contentRect;
+      if (rw > 0 && rh > 0) {
+        chart.applyOptions({ width: rw, height: rh });
+      }
     });
-    resizeObserver.observe(chartContainerRef.current);
+    resizeObserver.observe(container);
 
     return () => {
       resizeObserver.disconnect();
@@ -250,7 +264,13 @@ export const GridBacktestPage: React.FC = () => {
       equityChartApiRef.current = null;
     }
 
-    const chart = createChart(equityContainerRef.current, {
+    const container = equityContainerRef.current;
+    const width = container.clientWidth || 800;
+    const height = container.clientHeight || 500;
+
+    const chart = createChart(container, {
+      width,
+      height,
       layout: {
         background: { type: ColorType.Solid, color: '#131722' },
         textColor: '#787b86',
@@ -261,6 +281,9 @@ export const GridBacktestPage: React.FC = () => {
         vertLines: { color: 'rgba(42, 46, 57, 0.35)' },
         horzLines: { color: 'rgba(42, 46, 57, 0.35)' },
       },
+      crosshair: {
+        mode: CrosshairMode.Normal,
+      },
       rightPriceScale: {
         borderColor: '#2a2e39',
         autoScale: true,
@@ -268,35 +291,36 @@ export const GridBacktestPage: React.FC = () => {
       timeScale: {
         borderColor: '#2a2e39',
         timeVisible: true,
+        secondsVisible: false,
       },
     });
 
-    // Strategy Equity Series
+    // 1. Grid Strategy Equity Curve (Cyan)
     const strategySeries = chart.addSeries(LineSeries, {
-      color: '#00e676',
+      color: '#38bdf8',
       lineWidth: 2,
       title: 'Estrategia Grilla ($)',
     });
 
-    // HODL Benchmark Series
+    // 2. Buy & Hold Benchmark Curve (Orange)
     const hodlSeries = chart.addSeries(LineSeries, {
-      color: '#9c27b0',
+      color: '#f59e0b',
       lineWidth: 2,
-      lineStyle: LineStyle.Dashed,
+      lineStyle: LineStyle.Dotted,
       title: 'HODL Benchmark ($)',
     });
 
     strategySeries.setData(
-      result.equity_curve.map((e) => ({
-        time: e.time as any,
-        value: e.equity_usd,
+      result.equity_curve.map((pt) => ({
+        time: pt.time as any,
+        value: pt.equity_usd,
       }))
     );
 
     hodlSeries.setData(
-      result.equity_curve.map((e) => ({
-        time: e.time as any,
-        value: e.hodl_equity_usd,
+      result.equity_curve.map((pt) => ({
+        time: pt.time as any,
+        value: pt.hodl_equity_usd,
       }))
     );
 
@@ -305,10 +329,12 @@ export const GridBacktestPage: React.FC = () => {
 
     const resizeObserver = new ResizeObserver((entries) => {
       if (!entries || entries.length === 0) return;
-      const { width, height } = entries[0].contentRect;
-      chart.applyOptions({ width, height });
+      const { width: rw, height: rh } = entries[0].contentRect;
+      if (rw > 0 && rh > 0) {
+        chart.applyOptions({ width: rw, height: rh });
+      }
     });
-    resizeObserver.observe(equityContainerRef.current);
+    resizeObserver.observe(container);
 
     return () => {
       resizeObserver.disconnect();
@@ -317,23 +343,40 @@ export const GridBacktestPage: React.FC = () => {
     };
   }, [viewMode, result]);
 
-  // Export Trades to CSV
+  // Export Trades as CSV
   const handleExportCSV = () => {
     if (!result || result.trades.length === 0) return;
-    const headers = ['Timestamp', 'Type', 'GridLevel', 'Price', 'Qty', 'AmountUSD', 'FeeUSD', 'ProfitUSD', 'CumulativeProfitUSD'];
+
+    const headers = [
+      'Timestamp ISO',
+      'Unix Time',
+      'Trade Type',
+      'Grid Level',
+      'Price USD',
+      'Amount USD',
+      'Qty Coin',
+      'Fee USD',
+      'Profit USD',
+      'Cumulative Profit USD',
+    ];
+
     const rows = result.trades.map((t) => [
       t.timestamp_iso,
-      t.trade_type,
+      t.time,
+      t.trade_type.toUpperCase(),
       t.grid_level,
       t.price,
-      t.qty_coin,
       t.amount_usd,
+      t.qty_coin,
       t.fee_usd,
-      t.profit_usd ?? '',
+      t.profit_usd !== null ? t.profit_usd : '',
       t.cumulative_profit_usd,
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
@@ -347,102 +390,102 @@ export const GridBacktestPage: React.FC = () => {
   const isProfit = (summary?.total_net_profit ?? 0) >= 0;
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-42px)] bg-[#0d1017] text-[#d1d4dc] overflow-hidden">
+    <div className="grid-backtest-workspace">
       {/* Top Header / KPI Scorecards */}
       {summary && (
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 px-3 py-2 bg-[#161a25] border-b border-[#2a2e39] text-xs">
+        <div className="grid-kpi-bar">
           {/* Card 1: Total Net Profit */}
-          <div className="bg-[#1e2230] p-2 rounded border border-[#2a2e39]/60 flex flex-col justify-between">
-            <span className="text-[#787b86] flex items-center gap-1">
-              <DollarSign size={12} /> Beneficio Neto
+          <div className="grid-kpi-card">
+            <span className="grid-kpi-label">
+              <DollarSign size={13} color="var(--accent-blue, #2962ff)" /> Beneficio Neto
             </span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className={`text-sm font-bold ${isProfit ? 'text-[#089981]' : 'text-[#f23645]'}`}>
+            <div className="grid-kpi-value-row">
+              <span className={`grid-kpi-main-val ${isProfit ? 'grid-val-profit' : 'grid-val-loss'}`}>
                 {isProfit ? '+' : ''}${summary.total_net_profit.toLocaleString()}
               </span>
-              <span className={`text-[10px] ${isProfit ? 'text-[#089981]' : 'text-[#f23645]'}`}>
+              <span className={`grid-kpi-sub-val ${isProfit ? 'grid-val-profit' : 'grid-val-loss'}`}>
                 ({isProfit ? '+' : ''}{summary.total_net_profit_pct}%)
               </span>
             </div>
           </div>
 
           {/* Card 2: Grid Profit vs Floating */}
-          <div className="bg-[#1e2230] p-2 rounded border border-[#2a2e39]/60 flex flex-col justify-between">
-            <span className="text-[#787b86] flex items-center gap-1">
-              <Layers size={12} /> Grid Realizado / Flotante
+          <div className="grid-kpi-card">
+            <span className="grid-kpi-label">
+              <Layers size={13} color="#10b981" /> Realizado / Flotante
             </span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-sm font-semibold text-[#00e676]">
+            <div className="grid-kpi-value-row">
+              <span className="grid-kpi-main-val grid-val-profit">
                 +${summary.grid_realized_profit.toLocaleString()}
               </span>
-              <span className={`text-[10px] ${summary.floating_pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              <span className={`grid-kpi-sub-val ${summary.floating_pnl >= 0 ? 'grid-val-profit' : 'grid-val-loss'}`}>
                 / {summary.floating_pnl >= 0 ? '+' : ''}${summary.floating_pnl.toLocaleString()}
               </span>
             </div>
           </div>
 
           {/* Card 3: APR Anualizado */}
-          <div className="bg-[#1e2230] p-2 rounded border border-[#2a2e39]/60 flex flex-col justify-between">
-            <span className="text-[#787b86] flex items-center gap-1">
-              <Percent size={12} /> APR Anualizado
+          <div className="grid-kpi-card">
+            <span className="grid-kpi-label">
+              <Percent size={13} color="#f59e0b" /> APR Anualizado
             </span>
-            <div className="mt-1">
-              <span className="text-sm font-bold text-amber-400">
+            <div className="grid-kpi-value-row">
+              <span className="grid-kpi-main-val grid-val-warning">
                 {summary.apr_pct.toLocaleString()}%
               </span>
-              <span className="text-[10px] text-[#787b86] ml-1">({summary.duration_days} días)</span>
+              <span className="grid-kpi-sub-val">({summary.duration_days}d)</span>
             </div>
           </div>
 
           {/* Card 4: Alpha vs HODL */}
-          <div className="bg-[#1e2230] p-2 rounded border border-[#2a2e39]/60 flex flex-col justify-between">
-            <span className="text-[#787b86] flex items-center gap-1">
-              <TrendingUp size={12} /> Comparativa vs HODL
+          <div className="grid-kpi-card">
+            <span className="grid-kpi-label">
+              <TrendingUp size={13} color={summary.alpha_vs_hodl_pct >= 0 ? '#10b981' : '#ef4444'} /> vs HODL
             </span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className={`text-sm font-semibold ${summary.alpha_vs_hodl_pct >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>
+            <div className="grid-kpi-value-row">
+              <span className={`grid-kpi-main-val ${summary.alpha_vs_hodl_pct >= 0 ? 'grid-val-profit' : 'grid-val-loss'}`}>
                 {summary.alpha_vs_hodl_pct >= 0 ? '+' : ''}{summary.alpha_vs_hodl_pct}%
               </span>
-              <span className="text-[10px] text-[#787b86]">
+              <span className="grid-kpi-sub-val">
                 (HODL: {summary.hodl_profit_pct}%)
               </span>
             </div>
           </div>
 
           {/* Card 5: Max Drawdown */}
-          <div className="bg-[#1e2230] p-2 rounded border border-[#2a2e39]/60 flex flex-col justify-between">
-            <span className="text-[#787b86] flex items-center gap-1">
-              <AlertTriangle size={12} /> Max Drawdown
+          <div className="grid-kpi-card">
+            <span className="grid-kpi-label">
+              <AlertTriangle size={13} color="#ef4444" /> Max Drawdown
             </span>
-            <div className="mt-1">
-              <span className="text-sm font-bold text-rose-400">
+            <div className="grid-kpi-value-row">
+              <span className="grid-kpi-main-val grid-val-loss">
                 -{summary.max_drawdown_pct}%
               </span>
             </div>
           </div>
 
           {/* Card 6: Trades Ejecutados */}
-          <div className="bg-[#1e2230] p-2 rounded border border-[#2a2e39]/60 flex flex-col justify-between">
-            <span className="text-[#787b86] flex items-center gap-1">
-              <Activity size={12} /> Órdenes Llenadas
+          <div className="grid-kpi-card">
+            <span className="grid-kpi-label">
+              <Activity size={13} color="#38bdf8" /> Órdenes Llenadas
             </span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-sm font-bold text-sky-400">
+            <div className="grid-kpi-value-row">
+              <span className="grid-kpi-main-val grid-val-accent">
                 {summary.total_trades}
               </span>
-              <span className="text-[10px] text-[#787b86]">
+              <span className="grid-kpi-sub-val">
                 ({summary.buy_trades}B / {summary.sell_trades}S)
               </span>
             </div>
           </div>
 
           {/* Card 7: Comisiones */}
-          <div className="bg-[#1e2230] p-2 rounded border border-[#2a2e39]/60 flex flex-col justify-between">
-            <span className="text-[#787b86] flex items-center gap-1">
-              <Clock size={12} /> Comisiones Pagadas
+          <div className="grid-kpi-card">
+            <span className="grid-kpi-label">
+              <Clock size={13} color="var(--text-muted, #787b86)" /> Comisiones Pagadas
             </span>
-            <div className="mt-1">
-              <span className="text-sm font-medium text-[#787b86]">
+            <div className="grid-kpi-value-row">
+              <span className="grid-kpi-main-val" style={{ color: 'var(--text-secondary, #9aa0b0)' }}>
                 ${summary.total_fees}
               </span>
             </div>
@@ -451,31 +494,32 @@ export const GridBacktestPage: React.FC = () => {
       )}
 
       {/* Main Split Layout: Left Controls + Right Workspace */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="grid-main-split">
         {/* Left Settings Sidebar */}
-        <aside className="w-80 bg-[#161a25] border-r border-[#2a2e39] flex flex-col overflow-y-auto p-3 text-xs gap-3">
-          <div className="flex items-center gap-1.5 text-sm font-bold text-white pb-2 border-b border-[#2a2e39]">
-            <Sliders size={16} className="text-sky-400" />
+        <aside className="grid-sidebar">
+          <div className="grid-sidebar-title">
+            <Sliders size={16} color="var(--accent-blue, #2962ff)" />
             <span>Configuración de Grilla</span>
           </div>
 
           {/* Asset & Exchange */}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-[#787b86] block mb-1">Activo</label>
+          <div className="grid-form-row">
+            <div className="grid-form-group">
+              <label className="grid-form-label">Activo</label>
               <input
                 type="text"
                 value={symbol}
                 onChange={(e) => setSymbol(e.target.value.toUpperCase())}
-                className="w-full bg-[#1e2230] border border-[#2a2e39] rounded px-2 py-1.5 font-bold text-white"
+                className="grid-input"
+                style={{ fontWeight: 700 }}
               />
             </div>
-            <div>
-              <label className="text-[#787b86] block mb-1">Exchange</label>
+            <div className="grid-form-group">
+              <label className="grid-form-label">Exchange</label>
               <select
                 value={exchange}
                 onChange={(e) => setExchange(e.target.value)}
-                className="w-full bg-[#1e2230] border border-[#2a2e39] rounded px-2 py-1.5 text-white"
+                className="grid-select"
               >
                 <option value="bybit">Bybit</option>
                 <option value="bingx">BingX</option>
@@ -484,13 +528,13 @@ export const GridBacktestPage: React.FC = () => {
           </div>
 
           {/* Timeframe & Grid Type */}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-[#787b86] block mb-1">Temporalidad</label>
+          <div className="grid-form-row">
+            <div className="grid-form-group">
+              <label className="grid-form-label">Temporalidad</label>
               <select
                 value={interval}
                 onChange={(e) => setInterval(e.target.value)}
-                className="w-full bg-[#1e2230] border border-[#2a2e39] rounded px-2 py-1.5 text-white"
+                className="grid-select"
               >
                 <option value="1">1 Minuto</option>
                 <option value="5">5 Minutos</option>
@@ -499,12 +543,12 @@ export const GridBacktestPage: React.FC = () => {
                 <option value="D">1 Día</option>
               </select>
             </div>
-            <div>
-              <label className="text-[#787b86] block mb-1">Tipo de Grilla</label>
+            <div className="grid-form-group">
+              <label className="grid-form-label">Tipo de Grilla</label>
               <select
                 value={gridType}
                 onChange={(e) => setGridType(e.target.value as any)}
-                className="w-full bg-[#1e2230] border border-[#2a2e39] rounded px-2 py-1.5 text-white"
+                className="grid-select"
               >
                 <option value="arithmetic">Aritmética (USD)</option>
                 <option value="geometric">Geométrica (%)</option>
@@ -513,78 +557,77 @@ export const GridBacktestPage: React.FC = () => {
           </div>
 
           {/* Date Range Presets */}
-          <div>
-            <label className="text-[#787b86] block mb-1">Rango Rápido</label>
-            <div className="grid grid-cols-4 gap-1">
-              <button onClick={() => applyDatePreset(7)} className="bg-[#1e2230] hover:bg-[#2a2e39] py-1 rounded">7D</button>
-              <button onClick={() => applyDatePreset(30)} className="bg-[#1e2230] hover:bg-[#2a2e39] py-1 rounded">30D</button>
-              <button onClick={() => applyDatePreset(90)} className="bg-[#1e2230] hover:bg-[#2a2e39] py-1 rounded">90D</button>
-              <button onClick={applyYear2020} className="bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 py-1 rounded font-semibold">2020</button>
+          <div className="grid-form-group">
+            <label className="grid-form-label">Rango Rápido</label>
+            <div className="grid-preset-btn-row">
+              <button type="button" onClick={() => applyDatePreset(7)} className="grid-preset-btn">7D</button>
+              <button type="button" onClick={() => applyDatePreset(30)} className="grid-preset-btn">30D</button>
+              <button type="button" onClick={() => applyDatePreset(90)} className="grid-preset-btn">90D</button>
+              <button type="button" onClick={applyYear2020} className="grid-preset-btn highlight">2020</button>
             </div>
           </div>
 
           {/* Date Pickers */}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-[#787b86] block mb-1">Fecha Inicio</label>
+          <div className="grid-form-row">
+            <div className="grid-form-group">
+              <label className="grid-form-label">Fecha Inicio</label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full bg-[#1e2230] border border-[#2a2e39] rounded px-2 py-1 text-white"
+                className="grid-input"
               />
             </div>
-            <div>
-              <label className="text-[#787b86] block mb-1">Fecha Fin</label>
+            <div className="grid-form-group">
+              <label className="grid-form-label">Fecha Fin</label>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full bg-[#1e2230] border border-[#2a2e39] rounded px-2 py-1 text-white"
+                className="grid-input"
               />
             </div>
           </div>
 
-          <div className="border-t border-[#2a2e39] pt-2" />
-
           {/* Price Range: Min & Max */}
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-[#787b86]">Rango de Precios ($)</label>
+          <div className="grid-form-group">
+            <div className="grid-form-label">
+              <span>Rango de Precios ($)</span>
               <button
+                type="button"
                 onClick={autoCalculateBounds}
-                className="text-[10px] text-sky-400 hover:underline"
+                style={{ background: 'none', border: 'none', color: '#38bdf8', fontSize: '10.5px', cursor: 'pointer', padding: 0 }}
               >
                 Auto ±15%
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <span className="text-[10px] text-[#787b86]">Mínimo ($)</span>
+            <div className="grid-form-row">
+              <div className="grid-form-group">
+                <span style={{ fontSize: '10px', color: 'var(--text-muted, #787b86)' }}>Mínimo ($)</span>
                 <input
                   type="number"
                   value={minPrice}
                   onChange={(e) => setMinPrice(Number(e.target.value))}
-                  className="w-full bg-[#1e2230] border border-[#2a2e39] rounded px-2 py-1.5 text-white"
+                  className="grid-input"
                 />
               </div>
-              <div>
-                <span className="text-[10px] text-[#787b86]">Máximo ($)</span>
+              <div className="grid-form-group">
+                <span style={{ fontSize: '10px', color: 'var(--text-muted, #787b86)' }}>Máximo ($)</span>
                 <input
                   type="number"
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(Number(e.target.value))}
-                  className="w-full bg-[#1e2230] border border-[#2a2e39] rounded px-2 py-1.5 text-white"
+                  className="grid-input"
                 />
               </div>
             </div>
           </div>
 
           {/* Grid Levels */}
-          <div>
-            <div className="flex justify-between text-[#787b86] mb-1">
+          <div className="grid-form-group">
+            <div className="grid-form-label">
               <span>Niveles de Grilla</span>
-              <span className="text-white font-bold">{gridLevels}</span>
+              <span style={{ color: '#ffffff', fontWeight: 700 }}>{gridLevels}</span>
             </div>
             <input
               type="range"
@@ -592,55 +635,57 @@ export const GridBacktestPage: React.FC = () => {
               max={100}
               value={gridLevels}
               onChange={(e) => setGridLevels(Number(e.target.value))}
-              className="w-full accent-sky-400 cursor-pointer"
+              className="grid-range-slider"
             />
-            <div className="flex justify-between text-[10px] text-[#787b86] mt-0.5">
+            <div className="grid-slider-meta">
               <span>5</span>
-              <span>Paso: ~${((maxPrice - minPrice) / gridLevels).toFixed(1)}</span>
+              <span>Paso: ~${((maxPrice - minPrice) / (gridLevels || 1)).toFixed(1)}</span>
               <span>100</span>
             </div>
           </div>
 
           {/* Capital Balance */}
-          <div>
-            <label className="text-[#787b86] block mb-1">Capital Inicial (USD)</label>
+          <div className="grid-form-group">
+            <label className="grid-form-label">Capital Inicial (USD)</label>
             <input
               type="number"
+              step="100"
               value={usdBalance}
               onChange={(e) => setUsdBalance(Number(e.target.value))}
-              className="w-full bg-[#1e2230] border border-[#2a2e39] rounded px-2 py-1.5 text-white font-bold"
+              className="grid-input"
             />
           </div>
 
           {/* Fees */}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-[#787b86] block mb-1">Maker Fee (%)</label>
+          <div className="grid-form-row">
+            <div className="grid-form-group">
+              <label className="grid-form-label">Maker Fee (%)</label>
               <input
                 type="number"
                 step="0.01"
                 value={makerFee}
                 onChange={(e) => setMakerFee(Number(e.target.value))}
-                className="w-full bg-[#1e2230] border border-[#2a2e39] rounded px-2 py-1 text-white"
+                className="grid-input"
               />
             </div>
-            <div>
-              <label className="text-[#787b86] block mb-1">Taker Fee (%)</label>
+            <div className="grid-form-group">
+              <label className="grid-form-label">Taker Fee (%)</label>
               <input
                 type="number"
                 step="0.01"
                 value={takerFee}
                 onChange={(e) => setTakerFee(Number(e.target.value))}
-                className="w-full bg-[#1e2230] border border-[#2a2e39] rounded px-2 py-1 text-white"
+                className="grid-input"
               />
             </div>
           </div>
 
           {/* Run Button */}
           <button
+            type="button"
             onClick={handleRunBacktest}
             disabled={loading}
-            className="mt-2 w-full bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold py-2 px-3 rounded shadow flex items-center justify-center gap-2 disabled:opacity-50"
+            className="grid-run-btn"
           >
             {loading ? (
               <>
@@ -656,60 +701,52 @@ export const GridBacktestPage: React.FC = () => {
           </button>
 
           {error && (
-            <div className="p-2 bg-rose-500/10 border border-rose-500/30 rounded text-rose-400 text-[11px]">
+            <div className="grid-error-banner">
               {error}
             </div>
           )}
         </aside>
 
         {/* Right Workspace: Tab Selector + Visualizations */}
-        <main className="flex-1 flex flex-col overflow-hidden bg-[#0d1017]">
+        <main className="grid-content-area">
           {/* View Mode Bar */}
-          <div className="flex items-center justify-between px-3 py-1.5 bg-[#161a25] border-b border-[#2a2e39] text-xs">
-            <div className="flex items-center gap-2">
+          <div className="grid-view-nav">
+            <div className="grid-view-tabs">
               <button
+                type="button"
                 onClick={() => setViewMode('chart')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded transition-colors ${
-                  viewMode === 'chart'
-                    ? 'bg-sky-500 text-white font-bold'
-                    : 'text-[#787b86] hover:text-white'
-                }`}
+                className={`grid-view-tab ${viewMode === 'chart' ? 'active' : ''}`}
               >
-                <BarChart3 size={13} />
+                <BarChart3 size={14} />
                 <span>Velas & Grilla</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => setViewMode('equity')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded transition-colors ${
-                  viewMode === 'equity'
-                    ? 'bg-sky-500 text-white font-bold'
-                    : 'text-[#787b86] hover:text-white'
-                }`}
+                className={`grid-view-tab ${viewMode === 'equity' ? 'active' : ''}`}
               >
-                <TrendingUp size={13} />
+                <TrendingUp size={14} />
                 <span>Curva de Capital (vs HODL)</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => setViewMode('trades')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded transition-colors ${
-                  viewMode === 'trades'
-                    ? 'bg-sky-500 text-white font-bold'
-                    : 'text-[#787b86] hover:text-white'
-                }`}
+                className={`grid-view-tab ${viewMode === 'trades' ? 'active' : ''}`}
               >
-                <ListOrdered size={13} />
+                <ListOrdered size={14} />
                 <span>Órdenes Ejecutadas ({result?.trades.length || 0})</span>
               </button>
             </div>
 
             {viewMode === 'trades' && result && (
               <button
+                type="button"
                 onClick={handleExportCSV}
-                className="flex items-center gap-1 px-2 py-0.5 bg-[#1e2230] hover:bg-[#2a2e39] text-sky-400 rounded border border-[#2a2e39] text-[11px]"
+                className="grid-export-csv-btn"
               >
-                <Download size={11} />
+                <Download size={12} />
                 <span>Exportar CSV</span>
               </button>
             )}
@@ -717,77 +754,75 @@ export const GridBacktestPage: React.FC = () => {
 
           {/* Tab 1: Candlestick Chart with Grid Lines and Trade Markers */}
           <div
-            ref={chartContainerRef}
-            className={`flex-1 relative w-full h-full ${viewMode === 'chart' ? 'block' : 'hidden'}`}
-          />
+            className="grid-chart-container"
+            style={{ display: viewMode === 'chart' ? 'block' : 'none' }}
+          >
+            <div ref={chartContainerRef} className="grid-chart-canvas" />
+          </div>
 
           {/* Tab 2: Equity Curve Chart */}
           <div
-            ref={equityContainerRef}
-            className={`flex-1 relative w-full h-full ${viewMode === 'equity' ? 'block' : 'hidden'}`}
-          />
+            className="grid-chart-container"
+            style={{ display: viewMode === 'equity' ? 'block' : 'none' }}
+          >
+            <div ref={equityContainerRef} className="grid-chart-canvas" />
+          </div>
 
           {/* Tab 3: Audit Trades Table */}
           {viewMode === 'trades' && (
-            <div className="flex-1 overflow-auto p-3">
+            <div className="grid-trades-container">
               {result && result.trades.length > 0 ? (
-                <table className="w-full text-left text-xs border-collapse">
+                <table className="grid-trades-table">
                   <thead>
-                    <tr className="border-b border-[#2a2e39] text-[#787b86] bg-[#161a25] sticky top-0">
-                      <th className="py-2 px-3">Fecha y Hora (UTC)</th>
-                      <th className="py-2 px-3">Operación</th>
-                      <th className="py-2 px-3">Nivel</th>
-                      <th className="py-2 px-3 text-right">Precio</th>
-                      <th className="py-2 px-3 text-right">Cantidad</th>
-                      <th className="py-2 px-3 text-right">Monto ($)</th>
-                      <th className="py-2 px-3 text-right">Comisión</th>
-                      <th className="py-2 px-3 text-right">Beneficio Ciclo</th>
-                      <th className="py-2 px-3 text-right">Beneficio Acumulado</th>
+                    <tr>
+                      <th>Fecha y Hora (UTC)</th>
+                      <th>Operación</th>
+                      <th>Nivel</th>
+                      <th style={{ textAlign: 'right' }}>Precio</th>
+                      <th style={{ textAlign: 'right' }}>Cantidad</th>
+                      <th style={{ textAlign: 'right' }}>Monto ($)</th>
+                      <th style={{ textAlign: 'right' }}>Comisión</th>
+                      <th style={{ textAlign: 'right' }}>Beneficio Ciclo</th>
+                      <th style={{ textAlign: 'right' }}>Beneficio Acumulado</th>
                     </tr>
                   </thead>
                   <tbody>
                     {result.trades.map((t, idx) => (
-                      <tr
-                        key={idx}
-                        className="border-b border-[#2a2e39]/30 hover:bg-[#1e2230]/50 transition-colors"
-                      >
-                        <td className="py-1.5 px-3 text-[#787b86] font-mono">
+                      <tr key={idx}>
+                        <td style={{ color: 'var(--text-muted, #787b86)' }}>
                           {t.timestamp_iso.replace('T', ' ').replace('Z', '')}
                         </td>
-                        <td className="py-1.5 px-3">
-                          <span
-                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
-                              t.trade_type === 'buy'
-                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                            }`}
-                          >
-                            {t.trade_type === 'buy' ? 'BUY' : 'SELL'}
+                        <td>
+                          <span className={t.trade_type === 'buy' ? 'grid-badge-buy' : 'grid-badge-sell'}>
+                            {t.trade_type.toUpperCase()}
                           </span>
                         </td>
-                        <td className="py-1.5 px-3 text-cyan-400 font-mono">G{t.grid_level}</td>
-                        <td className="py-1.5 px-3 text-right font-mono font-bold text-white">
-                          ${t.price.toLocaleString()}
+                        <td style={{ color: 'var(--text-muted, #787b86)' }}>G{t.grid_level}</td>
+                        <td style={{ textAlign: 'right', color: '#ffffff', fontWeight: 600 }}>
+                          ${formatPrice(t.price)}
                         </td>
-                        <td className="py-1.5 px-3 text-right font-mono text-[#787b86]">
+                        <td style={{ textAlign: 'right', color: 'var(--text-muted, #787b86)' }}>
                           {t.qty_coin}
                         </td>
-                        <td className="py-1.5 px-3 text-right font-mono">${t.amount_usd.toLocaleString()}</td>
-                        <td className="py-1.5 px-3 text-right font-mono text-[#787b86]">
+                        <td style={{ textAlign: 'right' }}>${t.amount_usd.toLocaleString()}</td>
+                        <td style={{ textAlign: 'right', color: 'var(--text-muted, #787b86)' }}>
                           ${t.fee_usd}
                         </td>
                         <td
-                          className={`py-1.5 px-3 text-right font-mono font-bold ${
-                            t.profit_usd == null
-                              ? 'text-[#787b86]'
-                              : t.profit_usd >= 0
-                              ? 'text-emerald-400'
-                              : 'text-rose-400'
-                          }`}
+                          style={{
+                            textAlign: 'right',
+                            fontWeight: 700,
+                            color:
+                              t.profit_usd == null
+                                ? 'var(--text-muted, #787b86)'
+                                : t.profit_usd >= 0
+                                ? '#10b981'
+                                : '#ef4444',
+                          }}
                         >
                           {t.profit_usd != null ? `${t.profit_usd >= 0 ? '+' : ''}$${t.profit_usd}` : '-'}
                         </td>
-                        <td className="py-1.5 px-3 text-right font-mono font-bold text-sky-400">
+                        <td style={{ textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>
                           +${t.cumulative_profit_usd.toLocaleString()}
                         </td>
                       </tr>
@@ -795,8 +830,8 @@ export const GridBacktestPage: React.FC = () => {
                   </tbody>
                 </table>
               ) : (
-                <div className="flex flex-col items-center justify-center h-full text-[#787b86]">
-                  <Bot size={36} className="mb-2 opacity-50" />
+                <div className="grid-empty-state">
+                  <Bot size={36} style={{ opacity: 0.5 }} />
                   <span>No hay operaciones registradas en el período seleccionado.</span>
                 </div>
               )}
@@ -807,3 +842,5 @@ export const GridBacktestPage: React.FC = () => {
     </div>
   );
 };
+
+export default GridBacktestPage;
