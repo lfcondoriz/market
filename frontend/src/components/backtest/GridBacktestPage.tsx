@@ -671,7 +671,7 @@ export const GridBacktestPage: React.FC = () => {
                 lineHeight: '1.4',
               }}
             >
-              ℹ️ <strong style={{ color: '#e2e8f0' }}>Grano 1m:</strong> Datos disponibles en base de datos desde el 18 de agosto (~36 días). Para probar 1 año completo (1A) o histórico multianual, selecciona <strong style={{ color: '#38bdf8' }}>5m, 15m, 1h o 1D</strong>.
+              ℹ️ <strong style={{ color: '#e2e8f0' }}>Grano 1m:</strong> Histórico disponible para <strong>2020, 2021, 2022, 2023 y 2024</strong> (+2.2M de velas) y días recientes. Para el último año continuo (2025-2026), selecciona <strong style={{ color: '#38bdf8' }}>5m, 15m, 1h o 1D</strong>.
             </div>
           )}
 
