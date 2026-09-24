@@ -8,6 +8,7 @@ import {
   PanelRightOpen,
   Activity,
   Calendar,
+  Bot,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { TIMEFRAME_OPTIONS } from '../../constants/timeframes';
@@ -131,6 +132,15 @@ export const TopBar: React.FC = () => {
           >
             <Calendar size={14} />
             <span>Dividendos</span>
+          </button>
+
+          <button
+            className={`tab-btn ${activeTab === 'backtest' ? 'active' : ''}`}
+            onClick={() => setActiveTab('backtest')}
+            title="Backtesting cuantitativo de estrategias de grilla (Grid Trading)"
+          >
+            <Bot size={14} />
+            <span>Grid Backtest</span>
           </button>
         </nav>
 

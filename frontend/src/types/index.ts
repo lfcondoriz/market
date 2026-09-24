@@ -174,7 +174,78 @@ export interface FundingArbitrageResponse {
   historical_spread: ArbitrageSpreadPoint[];
 }
 
-export type ActiveTabMode = 'chart' | 'compare' | 'scanner' | 'dividends';
+export type ActiveTabMode = 'chart' | 'compare' | 'scanner' | 'dividends' | 'backtest';
+
+export interface GridBacktestRequest {
+  symbol: string;
+  exchange?: string;
+  category?: BybitCategory;
+  interval?: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  min_price: number;
+  max_price: number;
+  grid_levels: number;
+  grid_type?: 'arithmetic' | 'geometric';
+  usd_balance: number;
+  maker_fee?: number;
+  taker_fee?: number;
+}
+
+export interface GridTradeItem {
+  time: number;
+  timestamp_iso: string;
+  trade_type: 'buy' | 'sell';
+  grid_level: number;
+  price: number;
+  amount_usd: number;
+  qty_coin: number;
+  fee_usd: number;
+  profit_usd?: number | null;
+  cumulative_profit_usd: number;
+}
+
+export interface GridEquityPoint {
+  time: number;
+  timestamp_iso: string;
+  equity_usd: number;
+  hodl_equity_usd: number;
+  price: number;
+}
+
+export interface GridBacktestSummary {
+  initial_balance: number;
+  final_balance: number;
+  total_net_profit: number;
+  total_net_profit_pct: number;
+  grid_realized_profit: number;
+  floating_pnl: number;
+  hodl_profit: number;
+  hodl_profit_pct: number;
+  alpha_vs_hodl_pct: number;
+  apr_pct: number;
+  max_drawdown_pct: number;
+  win_rate_pct: number;
+  total_trades: number;
+  buy_trades: number;
+  sell_trades: number;
+  total_fees: number;
+  start_price: number;
+  end_price: number;
+  candles_evaluated: number;
+  duration_days: number;
+}
+
+export interface GridBacktestResponse {
+  symbol: string;
+  exchange: string;
+  interval: string;
+  summary: GridBacktestSummary;
+  grid_prices: number[];
+  trades: GridTradeItem[];
+  equity_curve: GridEquityPoint[];
+  candles: KlinePoint[];
+}
 
 export type ScreenerColumnId =
   | 'symbol'

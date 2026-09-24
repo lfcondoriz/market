@@ -2,6 +2,8 @@ import type {
   BybitCategory,
   CustomWatchlist,
   FundingRateHistoryResponse,
+  GridBacktestRequest,
+  GridBacktestResponse,
   InstrumentItem,
   KlineResponse,
   MarketSummaryResponse,
@@ -279,6 +281,19 @@ export async function triggerPipelineSync(pipeline: string = 'funding', exchange
   });
   if (!res.ok) {
     throw new Error(`Failed to trigger sync: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
+export async function runGridBacktest(params: GridBacktestRequest): Promise<GridBacktestResponse> {
+  const res = await fetch(`${API_BASE_URL}/backtest/grid`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => null);
+    throw new Error(errorData?.detail || `Error en backtest: ${res.statusText}`);
   }
   return await res.json();
 }
