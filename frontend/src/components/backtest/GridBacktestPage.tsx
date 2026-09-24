@@ -29,12 +29,13 @@ import {
 } from 'lucide-react';
 import './GridBacktest.css';
 import { useMarket } from '../../context/MarketContext';
-import { runGridBacktest } from '../../services/api';
+import { runGridBacktest, fetchKlines } from '../../services/api';
 import { formatPrice } from '../../utils/formatters';
 import { TradingViewControls } from '../chart/TradingViewControls';
 import type {
   GridBacktestRequest,
   GridBacktestResponse,
+  KlinePoint,
 } from '../../types';
 
 type ViewMode = 'chart' | 'equity' | 'trades';
@@ -43,6 +44,7 @@ interface SavedGridConfig {
   symbol: string;
   exchange: string;
   interval: string;
+  visualTimeframe?: string;
   minPrice: number;
   maxPrice: number;
   gridLevels: number;
@@ -106,6 +108,13 @@ export const GridBacktestPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(savedConfig.viewMode || 'chart');
   const [showTradeLabels, setShowTradeLabels] = useState<boolean>(false);
+  const [visualTimeframe, setVisualTimeframe] = useState<string>(
+    savedConfig.visualTimeframe || savedConfig.interval || '60'
+  );
+  const [displayCandles, setDisplayCandles] = useState<KlinePoint[]>([]);
+  const [displayLoading, setDisplayLoading] = useState<boolean>(false);
+  const candlesCacheRef = useRef<Map<string, KlinePoint[]>>(new Map());
+
   const [chartInstance, setChartInstance] = useState<IChartApi | null>(null);
   const [equityChartInstance, setEquityChartInstance] = useState<IChartApi | null>(null);
 
@@ -129,6 +138,7 @@ export const GridBacktestPage: React.FC = () => {
         symbol,
         exchange,
         interval,
+        visualTimeframe,
         minPrice,
         maxPrice,
         gridLevels,
@@ -143,7 +153,7 @@ export const GridBacktestPage: React.FC = () => {
       };
       localStorage.setItem('market_grid_backtest_config', JSON.stringify(configToSave));
     } catch (e) {}
-  }, [symbol, exchange, interval, minPrice, maxPrice, gridLevels, gridType, usdBalance, makerFee, takerFee, startDate, endDate, activePreset, viewMode]);
+  }, [symbol, exchange, interval, visualTimeframe, minPrice, maxPrice, gridLevels, gridType, usdBalance, makerFee, takerFee, startDate, endDate, activePreset, viewMode]);
 
   // Quick Date Presets (7D, 30D, 90D, 180D, 365D - relative to current date)
   const applyDatePreset = (days: number) => {
@@ -169,6 +179,7 @@ export const GridBacktestPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
+      candlesCacheRef.current.clear();
 
       const req: GridBacktestRequest = {
         symbol: symbol.toUpperCase(),
@@ -207,10 +218,81 @@ export const GridBacktestPage: React.FC = () => {
   }, []);
 
   // -------------------------------------------------------------
-  // Render Candlestick Chart with Grid Lines & Trade Markers
+  // Load / Update Candlesticks for the Chart Visual Timeframe
   // -------------------------------------------------------------
   useEffect(() => {
-    if (viewMode !== 'chart' || !chartContainerRef.current || !result) return;
+    if (!result) {
+      setDisplayCandles([]);
+      return;
+    }
+
+    // 1. Check in-memory cache for instant switching
+    const cached = candlesCacheRef.current.get(visualTimeframe);
+    if (cached && cached.length > 0) {
+      setDisplayCandles(cached);
+      return;
+    }
+
+    // 2. If visualTimeframe matches backtest interval and candles exist and aren't capped at 10,000
+    if (
+      visualTimeframe === result.interval &&
+      result.candles &&
+      result.candles.length > 0 &&
+      result.candles.length < 10000
+    ) {
+      candlesCacheRef.current.set(visualTimeframe, result.candles);
+      setDisplayCandles(result.candles);
+      return;
+    }
+
+    // 3. Otherwise fetch from high-performance klines endpoint
+    let isCancelled = false;
+    setDisplayLoading(true);
+
+    const startIso = startDate ? `${startDate}T00:00:00Z` : undefined;
+    const endIso = endDate ? `${endDate}T23:59:59Z` : undefined;
+
+    fetchKlines(
+      symbol.toUpperCase(),
+      visualTimeframe as any,
+      'linear',
+      25000,
+      exchange.toLowerCase(),
+      endIso,
+      startIso
+    )
+      .then((res) => {
+        if (isCancelled) return;
+        if (res.data && res.data.length > 0) {
+          candlesCacheRef.current.set(visualTimeframe, res.data);
+          setDisplayCandles(res.data);
+        } else if (result.candles && result.candles.length > 0) {
+          setDisplayCandles(result.candles);
+        }
+      })
+      .catch((err) => {
+        if (isCancelled) return;
+        console.warn('Error fetching visual timeframe klines:', err);
+        if (result.candles && result.candles.length > 0) {
+          setDisplayCandles(result.candles);
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setDisplayLoading(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [result, visualTimeframe, symbol, exchange, startDate, endDate]);
+
+  // -------------------------------------------------------------
+  // Render Candlestick Chart with Grid Lines & Snapped Trade Markers
+  // -------------------------------------------------------------
+  useEffect(() => {
+    if (viewMode !== 'chart' || !chartContainerRef.current || !result || displayCandles.length === 0) return;
 
     if (chartApiRef.current) {
       chartApiRef.current.remove();
@@ -271,7 +353,7 @@ export const GridBacktestPage: React.FC = () => {
     });
 
     candleSeries.setData(
-      result.candles.map((c) => ({
+      displayCandles.map((c) => ({
         time: c.time as any,
         open: c.open,
         high: c.high,
@@ -292,26 +374,102 @@ export const GridBacktestPage: React.FC = () => {
       });
     });
 
-    // 2. Attach trade execution markers safely (clean arrows without saturating text)
-    try {
-      const sortedTrades = [...result.trades].sort((a, b) => a.time - b.time);
-      const markers = sortedTrades.map((t) => ({
-        time: t.time as any,
-        position: t.trade_type === 'buy' ? ('belowBar' as const) : ('aboveBar' as const),
-        color: t.trade_type === 'buy' ? '#089981' : '#f23645',
-        shape: t.trade_type === 'buy' ? ('arrowUp' as const) : ('arrowDown' as const),
-        text: showTradeLabels ? `${t.trade_type.toUpperCase()} $${formatPrice(t.price)}` : undefined,
-      }));
+    // 2. Attach trade execution markers safely snapped to visible display candles
+    if (result.trades && result.trades.length > 0) {
+      try {
+        const candleTimes = displayCandles.map((c) => c.time);
+        const candleTimeSet = new Set(candleTimes);
+        const minCandleTime = candleTimes[0];
+        const maxCandleTime = candleTimes[candleTimes.length - 1];
 
-      createSeriesMarkers(candleSeries, markers);
-    } catch (markerErr) {
-      console.warn('Error applying series markers:', markerErr);
+        const tfSecondsMap: Record<string, number> = {
+          '1': 60,
+          '3': 180,
+          '5': 300,
+          '15': 900,
+          '30': 1800,
+          '60': 3600,
+          '120': 7200,
+          '240': 14400,
+          'D': 86400,
+          'W': 604800,
+        };
+        const stepSeconds = tfSecondsMap[visualTimeframe] || 60;
+
+        const snapToCandle = (tradeTime: number): number | null => {
+          if (tradeTime < minCandleTime || tradeTime > maxCandleTime + stepSeconds * 2) {
+            return null;
+          }
+          const approx = Math.floor(tradeTime / stepSeconds) * stepSeconds;
+          if (candleTimeSet.has(approx)) return approx;
+
+          let low = 0;
+          let high = candleTimes.length - 1;
+          let bestIdx = -1;
+          while (low <= high) {
+            const mid = (low + high) >> 1;
+            if (candleTimes[mid] <= tradeTime) {
+              bestIdx = mid;
+              low = mid + 1;
+            } else {
+              high = mid - 1;
+            }
+          }
+          if (bestIdx !== -1) {
+            return candleTimes[bestIdx];
+          }
+          return null;
+        };
+
+        const tradeGroups = new Map<string, { time: number; type: 'buy' | 'sell'; trades: typeof result.trades }>();
+
+        for (const t of result.trades) {
+          const snappedTime = snapToCandle(t.time);
+          if (snappedTime === null) continue;
+
+          const key = `${snappedTime}_${t.trade_type}`;
+          const existing = tradeGroups.get(key);
+          if (existing) {
+            existing.trades.push(t);
+          } else {
+            tradeGroups.set(key, { time: snappedTime, type: t.trade_type, trades: [t] });
+          }
+        }
+
+        const markers = Array.from(tradeGroups.values())
+          .sort((a, b) => a.time - b.time)
+          .map((g) => {
+            const isBuy = g.type === 'buy';
+            const count = g.trades.length;
+            const avgPrice = g.trades.reduce((acc, tr) => acc + tr.price, 0) / count;
+
+            let labelText: string | undefined = undefined;
+            if (showTradeLabels) {
+              labelText = count > 1
+                ? `${g.type.toUpperCase()} x${count} ($${formatPrice(avgPrice)})`
+                : `${g.type.toUpperCase()} $${formatPrice(avgPrice)}`;
+            } else if (count > 1) {
+              labelText = `x${count}`;
+            }
+
+            return {
+              time: g.time as any,
+              position: isBuy ? ('belowBar' as const) : ('aboveBar' as const),
+              color: isBuy ? '#089981' : '#f23645',
+              shape: isBuy ? ('arrowUp' as const) : ('arrowDown' as const),
+              text: labelText,
+            };
+          });
+
+        createSeriesMarkers(candleSeries, markers);
+      } catch (markerErr) {
+        console.warn('Error applying series markers:', markerErr);
+      }
     }
 
     // TradingView standard: Focus on the latest ~130 bars with right breathing space.
-    // The user can freely pan/drag horizontally to explore all previous bars smoothly without canvas saturation.
     const defaultVisibleBars = 130;
-    const totalCandles = result.candles.length;
+    const totalCandles = displayCandles.length;
     chart.timeScale().setVisibleLogicalRange({
       from: Math.max(0, totalCandles - defaultVisibleBars),
       to: totalCandles + 8,
@@ -337,7 +495,7 @@ export const GridBacktestPage: React.FC = () => {
       setChartInstance(null);
       candleSeriesRef.current = null;
     };
-  }, [viewMode, result, showTradeLabels]);
+  }, [viewMode, result, displayCandles, showTradeLabels, visualTimeframe]);
 
   // -------------------------------------------------------------
   // Render Equity Curve Chart
@@ -631,13 +789,19 @@ export const GridBacktestPage: React.FC = () => {
           {/* Timeframe & Grid Type */}
           <div className="grid-form-row">
             <div className="grid-form-group">
-              <label className="grid-form-label">Temporalidad</label>
+              <label className="grid-form-label">
+                <span>Temporalidad</span>
+                <span style={{ fontSize: '9.5px', color: '#38bdf8' }}>Cálculo Backtest</span>
+              </label>
               <select
                 value={interval}
-                onChange={(e) => setInterval(e.target.value)}
+                onChange={(e) => {
+                  setInterval(e.target.value);
+                  setVisualTimeframe(e.target.value);
+                }}
                 className="grid-select"
               >
-                <option value="1">1 Minuto</option>
+                <option value="1">1 Minuto (Alta Precisión)</option>
                 <option value="5">5 Minutos</option>
                 <option value="15">15 Minutos</option>
                 <option value="60">1 Hora</option>
@@ -896,24 +1060,73 @@ export const GridBacktestPage: React.FC = () => {
               </button>
             </div>
 
-            {viewMode === 'chart' && result && result.trades.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowTradeLabels((prev) => !prev)}
-                className="grid-export-csv-btn"
-                title={showTradeLabels ? "Ocultar texto de precios en velas para vista limpia" : "Mostrar texto con precios exactos de compra/venta"}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  backgroundColor: showTradeLabels ? 'rgba(59, 130, 246, 0.2)' : undefined,
-                  borderColor: showTradeLabels ? '#3b82f6' : undefined,
-                  color: showTradeLabels ? '#60a5fa' : undefined,
-                }}
-              >
-                <Tag size={12} />
-                <span>{showTradeLabels ? 'Ocultar Precios' : 'Mostrar Precios'}</span>
-              </button>
+            {viewMode === 'chart' && result && (
+              <div className="grid-chart-toolbar">
+                {/* Visual Timeframe Buttons */}
+                <div className="grid-chart-tf-group">
+                  <span className="grid-chart-tf-label">Velas:</span>
+                  {[
+                    { label: '1m', value: '1' },
+                    { label: '3m', value: '3' },
+                    { label: '5m', value: '5' },
+                    { label: '15m', value: '15' },
+                    { label: '30m', value: '30' },
+                    { label: '1h', value: '60' },
+                    { label: '2h', value: '120' },
+                    { label: '4h', value: '240' },
+                    { label: '1D', value: 'D' },
+                  ].map((tf) => (
+                    <button
+                      key={tf.value}
+                      type="button"
+                      className={`grid-chart-tf-btn ${visualTimeframe === tf.value ? 'active' : ''}`}
+                      onClick={() => setVisualTimeframe(tf.value)}
+                      disabled={displayLoading}
+                      title={`Ver gráfico con velas de ${tf.label}`}
+                    >
+                      {tf.label}
+                    </button>
+                  ))}
+                </div>
+
+                {displayLoading && (
+                  <span className="grid-chart-loading-indicator">
+                    <RotateCcw size={12} className="animate-spin" />
+                    <span>Cargando velas...</span>
+                  </span>
+                )}
+
+                {/* Internal Calculation Badge */}
+                <div
+                  className="grid-chart-sim-badge"
+                  title="Resolución temporal atómica utilizada en el motor de cálculo del backtest"
+                >
+                  <Clock size={11} />
+                  <span>
+                    Simulación: {interval === '1' ? '1m' : interval === '5' ? '5m' : interval === '15' ? '15m' : interval === '60' ? '1h' : interval}
+                  </span>
+                </div>
+
+                {result.trades.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTradeLabels((prev) => !prev)}
+                    className="grid-export-csv-btn"
+                    title={showTradeLabels ? "Ocultar texto de precios en velas para vista limpia" : "Mostrar texto con precios exactos de compra/venta"}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      backgroundColor: showTradeLabels ? 'rgba(59, 130, 246, 0.2)' : undefined,
+                      borderColor: showTradeLabels ? '#3b82f6' : undefined,
+                      color: showTradeLabels ? '#60a5fa' : undefined,
+                    }}
+                  >
+                    <Tag size={12} />
+                    <span>{showTradeLabels ? 'Ocultar Precios' : 'Mostrar Precios'}</span>
+                  </button>
+                )}
+              </div>
             )}
 
             {viewMode === 'trades' && result && (

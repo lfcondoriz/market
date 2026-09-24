@@ -321,16 +321,10 @@ def execute_grid_simulation(
         duration_days=round(duration_days, 1),
     )
 
-    display_candles, time_map = downsample_candles_for_display(candles, max_points=2000)
-
-    # Snap trade timestamps to visible display candles if downsampled
-    if time_map:
-        display_trades = [
-            t.model_copy(update={"time": time_map.get(t.time, t.time)})
-            for t in trades
-        ]
+    if len(candles) <= 10000:
+        display_candles = candles
     else:
-        display_trades = trades
+        display_candles = candles[-10000:]
 
     return GridBacktestResponse(
         symbol=request.symbol.upper(),
@@ -338,7 +332,7 @@ def execute_grid_simulation(
         interval=request.interval,
         summary=summary,
         grid_prices=[round(float(p), 2) for p in grid_prices],
-        trades=display_trades,
+        trades=trades,
         equity_curve=equity_curve,
         candles=display_candles,
     )

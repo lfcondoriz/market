@@ -28,7 +28,7 @@ def get_symbol_klines(
     limit: int = Query(
         1000,
         ge=1,
-        le=10000,
+        le=100000,
         description="Maximum number of candles to return",
     ),
     ascending: bool = Query(

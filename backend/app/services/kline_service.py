@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -150,6 +150,49 @@ def get_kline_history(
             records = list(db.execute(query).scalars().all())
             if ascending:
                 records.reverse()
+
+        # Check if base 1m exists and is more complete/recent than native interval
+        should_use_rollup = False
+        if interval != "1":
+            from sqlalchemy import func
+            newest_1m = db.execute(
+                select(func.max(Kline.open_time)).where(
+                    Kline.exchange == exchange,
+                    Kline.category == category,
+                    Kline.symbol == symbol,
+                    Kline.interval == "1",
+                )
+            ).scalar_one_or_none()
+
+            if newest_1m and interval in INTERVAL_TO_SQL:
+                if not records:
+                    should_use_rollup = True
+                elif records:
+                    newest_rec_time = max(r.open_time for r in records)
+                    if newest_1m > newest_rec_time + timedelta(hours=2):
+                        should_use_rollup = True
+
+        if should_use_rollup:
+            rolled_points = _rollup_from_base(
+                db=db,
+                exchange=exchange,
+                category=category,
+                symbol=symbol,
+                target_interval=interval,
+                base_interval="1",
+                start_time=start_time,
+                end_time=end_time,
+                limit=limit,
+                ascending=ascending,
+            )
+            if rolled_points:
+                return KlineHistoryResponse(
+                    category=category,
+                    symbol=symbol,
+                    interval=interval,
+                    count=len(rolled_points),
+                    data=rolled_points,
+                )
 
         if records:
             points: list[KlinePoint] = [
