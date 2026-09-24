@@ -172,6 +172,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="End year filter for bulk ingestion (e.g. 2024).",
     )
+    parser_klines.add_argument(
+        "--fill-gaps",
+        action="store_true",
+        help="Detect and fill all historical gaps for the specified symbol and interval via Bybit REST API.",
+    )
 
     # ------------------------------------------------------------------
     # Subcommand: dividends
@@ -312,6 +317,17 @@ def run_klines(args: argparse.Namespace) -> None:
             exchange=exchange,
             start_year=getattr(args, "start_year", None),
             end_year=getattr(args, "end_year", None),
+        )
+        return
+
+    if getattr(args, "fill_gaps", False):
+        from app.ingestion.gap_filler import fill_all_gaps
+        target_symbol = args.symbol[0] if args.symbol else "BTCUSDT"
+        fill_all_gaps(
+            symbol=target_symbol.upper(),
+            exchange=exchange,
+            category=args.category,
+            interval=args.interval,
         )
         return
 
