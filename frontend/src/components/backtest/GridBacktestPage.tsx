@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
   createChart,
   CandlestickSeries,
@@ -38,36 +38,72 @@ import type {
 
 type ViewMode = 'chart' | 'equity' | 'trades';
 
+interface SavedGridConfig {
+  symbol: string;
+  exchange: string;
+  interval: string;
+  minPrice: number;
+  maxPrice: number;
+  gridLevels: number;
+  gridType: 'arithmetic' | 'geometric';
+  usdBalance: number;
+  makerFee: number;
+  takerFee: number;
+  startDate: string;
+  endDate: string;
+  activePreset: number | null;
+  viewMode: ViewMode;
+}
+
 export const GridBacktestPage: React.FC = () => {
   const { activeSymbol, activeExchange } = useMarket();
 
-  // Parameter State
-  const [symbol, setSymbol] = useState(activeSymbol || 'BTCUSDT');
-  const [exchange, setExchange] = useState(activeExchange || 'bybit');
-  const [interval, setInterval] = useState<string>('5');
-  const [minPrice, setMinPrice] = useState<number>(75000);
-  const [maxPrice, setMaxPrice] = useState<number>(95000);
-  const [gridLevels, setGridLevels] = useState<number>(30);
-  const [gridType, setGridType] = useState<'arithmetic' | 'geometric'>('arithmetic');
-  const [usdBalance, setUsdBalance] = useState<number>(1000);
-  const [makerFee, setMakerFee] = useState<number>(0.02); // in %
-  const [takerFee, setTakerFee] = useState<number>(0.055); // in %
+  // Restore saved config from localStorage
+  const savedConfig = useMemo<Partial<SavedGridConfig>>(() => {
+    try {
+      const raw = localStorage.getItem('market_grid_backtest_config');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }, []);
 
-  // Dates: Default to last 30 days
+  // Parameter State with localStorage fallback
+  const [symbol, setSymbol] = useState<string>(savedConfig.symbol || activeSymbol || 'BTCUSDT');
+  const [exchange, setExchange] = useState<string>(savedConfig.exchange || activeExchange || 'bybit');
+  const [interval, setInterval] = useState<string>(savedConfig.interval || '5');
+  const [minPrice, setMinPrice] = useState<number>(savedConfig.minPrice ?? 60000);
+  const [maxPrice, setMaxPrice] = useState<number>(savedConfig.maxPrice ?? 95000);
+  const [gridLevels, setGridLevels] = useState<number>(savedConfig.gridLevels ?? 20);
+  const [gridType, setGridType] = useState<'arithmetic' | 'geometric'>(savedConfig.gridType || 'arithmetic');
+  const [usdBalance, setUsdBalance] = useState<number>(savedConfig.usdBalance ?? 1000);
+  const [makerFee, setMakerFee] = useState<number>(savedConfig.makerFee ?? 0.02);
+  const [takerFee, setTakerFee] = useState<number>(savedConfig.takerFee ?? 0.055);
+
+  // Dates: Default to last 30 days or saved dates
   const [startDate, setStartDate] = useState<string>(() => {
+    if (savedConfig.startDate) return savedConfig.startDate;
     const d = new Date();
     d.setDate(d.getDate() - 30);
     return d.toISOString().split('T')[0];
   });
   const [endDate, setEndDate] = useState<string>(() => {
+    if (savedConfig.endDate) return savedConfig.endDate;
     return new Date().toISOString().split('T')[0];
   });
 
-  // Backtest Execution State
+  // Backtest Execution State (Persisted across refreshes)
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<GridBacktestResponse | null>(null);
+  const [result, setResult] = useState<GridBacktestResponse | null>(() => {
+    try {
+      const raw = localStorage.getItem('market_grid_backtest_result');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
   const [error, setError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>('chart');
+  const [viewMode, setViewMode] = useState<ViewMode>(savedConfig.viewMode || 'chart');
 
   // Chart References
   const chartContainerRef = useRef<HTMLDivElement>(null);
@@ -78,7 +114,32 @@ export const GridBacktestPage: React.FC = () => {
   const equityContainerRef = useRef<HTMLDivElement>(null);
   const equityChartApiRef = useRef<IChartApi | null>(null);
 
-  const [activePreset, setActivePreset] = useState<number | null>(30);
+  const [activePreset, setActivePreset] = useState<number | null>(
+    savedConfig.activePreset !== undefined ? savedConfig.activePreset : 30
+  );
+
+  // Automatically persist config whenever any parameter changes
+  useEffect(() => {
+    try {
+      const configToSave: SavedGridConfig = {
+        symbol,
+        exchange,
+        interval,
+        minPrice,
+        maxPrice,
+        gridLevels,
+        gridType,
+        usdBalance,
+        makerFee,
+        takerFee,
+        startDate,
+        endDate,
+        activePreset,
+        viewMode,
+      };
+      localStorage.setItem('market_grid_backtest_config', JSON.stringify(configToSave));
+    } catch (e) {}
+  }, [symbol, exchange, interval, minPrice, maxPrice, gridLevels, gridType, usdBalance, makerFee, takerFee, startDate, endDate, activePreset, viewMode]);
 
   // Quick Date Presets (7D, 30D, 90D, 180D, 365D - relative to current date)
   const applyDatePreset = (days: number) => {
@@ -123,6 +184,9 @@ export const GridBacktestPage: React.FC = () => {
 
       const res = await runGridBacktest(req);
       setResult(res);
+      try {
+        localStorage.setItem('market_grid_backtest_result', JSON.stringify(res));
+      } catch (e) {}
     } catch (err: any) {
       console.error('Error running backtest:', err);
       setError(err.message || 'Error ejecutando backtest');
