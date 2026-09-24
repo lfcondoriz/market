@@ -181,7 +181,7 @@
 
 .grid-preset-btn-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
 }
 
@@ -189,7 +189,7 @@
   background-color: var(--bg-surface, #1e222d);
   border: 1px solid var(--border-subtle, #2a2e39);
   color: var(--text-primary, #e0e3eb);
-  padding: 4px 6px;
+  padding: 4px 4px;
   border-radius: 4px;
   font-size: 11px;
   font-weight: 500;
@@ -201,6 +201,13 @@
 .grid-preset-btn:hover {
   background-color: var(--bg-surface-hover, #2a2e39);
   color: #ffffff;
+}
+
+.grid-preset-btn.active {
+  background-color: rgba(41, 98, 255, 0.25);
+  border-color: var(--accent-blue, #2962ff);
+  color: #38bdf8;
+  font-weight: 700;
 }
 
 .grid-preset-btn.highlight {

@@ -78,20 +78,16 @@ export const GridBacktestPage: React.FC = () => {
   const equityContainerRef = useRef<HTMLDivElement>(null);
   const equityChartApiRef = useRef<IChartApi | null>(null);
 
-  // Quick Date Presets
+  const [activePreset, setActivePreset] = useState<number | null>(30);
+
+  // Quick Date Presets (7D, 30D, 90D, 180D, 365D - relative to current date)
   const applyDatePreset = (days: number) => {
+    setActivePreset(days);
     const end = new Date();
     const start = new Date();
     start.setDate(end.getDate() - days);
     setStartDate(start.toISOString().split('T')[0]);
     setEndDate(end.toISOString().split('T')[0]);
-  };
-
-  const applyYear2020 = () => {
-    setStartDate('2020-04-01');
-    setEndDate('2020-12-31');
-    setMinPrice(6000);
-    setMaxPrice(30000);
   };
 
   // Auto calculate grid bounds around recent/current price
@@ -563,10 +559,41 @@ export const GridBacktestPage: React.FC = () => {
           <div className="grid-form-group">
             <label className="grid-form-label">Rango Rápido</label>
             <div className="grid-preset-btn-row">
-              <button type="button" onClick={() => applyDatePreset(7)} className="grid-preset-btn">7D</button>
-              <button type="button" onClick={() => applyDatePreset(30)} className="grid-preset-btn">30D</button>
-              <button type="button" onClick={() => applyDatePreset(90)} className="grid-preset-btn">90D</button>
-              <button type="button" onClick={applyYear2020} className="grid-preset-btn highlight">2020</button>
+              <button
+                type="button"
+                onClick={() => applyDatePreset(7)}
+                className={`grid-preset-btn ${activePreset === 7 ? 'active' : ''}`}
+              >
+                7D
+              </button>
+              <button
+                type="button"
+                onClick={() => applyDatePreset(30)}
+                className={`grid-preset-btn ${activePreset === 30 ? 'active' : ''}`}
+              >
+                30D
+              </button>
+              <button
+                type="button"
+                onClick={() => applyDatePreset(90)}
+                className={`grid-preset-btn ${activePreset === 90 ? 'active' : ''}`}
+              >
+                90D
+              </button>
+              <button
+                type="button"
+                onClick={() => applyDatePreset(180)}
+                className={`grid-preset-btn ${activePreset === 180 ? 'active' : ''}`}
+              >
+                180D
+              </button>
+              <button
+                type="button"
+                onClick={() => applyDatePreset(365)}
+                className={`grid-preset-btn highlight ${activePreset === 365 ? 'active' : ''}`}
+              >
+                1A
+              </button>
             </div>
           </div>
 
@@ -577,7 +604,10 @@ export const GridBacktestPage: React.FC = () => {
               <input
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(e) => {
+                  setStartDate(e.target.value);
+                  setActivePreset(null);
+                }}
                 className="grid-input"
               />
             </div>
@@ -586,7 +616,10 @@ export const GridBacktestPage: React.FC = () => {
               <input
                 type="date"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={(e) => {
+                  setEndDate(e.target.value);
+                  setActivePreset(null);
+                }}
                 className="grid-input"
               />
             </div>
@@ -642,7 +675,7 @@ export const GridBacktestPage: React.FC = () => {
             />
             <div className="grid-slider-meta">
               <span>5</span>
-              <span>Paso: ~${((maxPrice - minPrice) / (gridLevels || 1)).toFixed(1)}</span>
+              <span>Paso: ~${((maxPrice - minPrice) / (gridLevels > 1 ? gridLevels - 1 : 1)).toFixed(1)}</span>
               <span>100</span>
             </div>
           </div>

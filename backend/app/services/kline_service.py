@@ -71,7 +71,7 @@ def _rollup_from_base(
         params["end_time"] = end_time
 
     where_clause = " AND ".join(conditions)
-    order_dir = "ASC" if (start_time and not end_time and ascending) else "DESC"
+    order_dir = "ASC" if (start_time and ascending) else "DESC"
 
     query_str = f"""
         SELECT 
@@ -138,15 +138,15 @@ def get_kline_history(
         if end_time:
             query = query.where(Kline.open_time <= end_time)
 
-        if start_time and not end_time:
-            if ascending:
-                query = query.order_by(Kline.open_time.asc()).limit(limit)
-                records = list(db.execute(query).scalars().all())
-            else:
-                query = query.order_by(Kline.open_time.desc()).limit(limit)
-                records = list(db.execute(query).scalars().all())
+        if start_time and ascending:
+            query = query.order_by(Kline.open_time.asc())
+            if limit:
+                query = query.limit(limit)
+            records = list(db.execute(query).scalars().all())
         else:
-            query = query.order_by(Kline.open_time.desc()).limit(limit)
+            query = query.order_by(Kline.open_time.desc())
+            if limit:
+                query = query.limit(limit)
             records = list(db.execute(query).scalars().all())
             if ascending:
                 records.reverse()

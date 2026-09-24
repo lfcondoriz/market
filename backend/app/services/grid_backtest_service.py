@@ -31,11 +31,13 @@ def generate_grid_prices(
     """
     Generate the discrete price levels for the grid.
     """
+    if grid_levels < 2:
+        grid_levels = 2
     if grid_type == "geometric":
-        ratio = (max_price / min_price) ** (1.0 / grid_levels)
-        return min_price * (ratio ** np.arange(grid_levels + 1))
+        ratio = (max_price / min_price) ** (1.0 / (grid_levels - 1))
+        return min_price * (ratio ** np.arange(grid_levels))
     # Default: arithmetic
-    return np.linspace(min_price, max_price, grid_levels + 1)
+    return np.linspace(min_price, max_price, grid_levels)
 
 
 def execute_grid_simulation(
@@ -52,7 +54,7 @@ def execute_grid_simulation(
         exchange=request.exchange.lower(),
         start_time=request.start_date,
         end_time=request.end_date,
-        limit=10000,
+        limit=150000,
         ascending=True,
     )
 
