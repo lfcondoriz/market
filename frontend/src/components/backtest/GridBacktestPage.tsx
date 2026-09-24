@@ -106,6 +106,8 @@ export const GridBacktestPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(savedConfig.viewMode || 'chart');
   const [showTradeLabels, setShowTradeLabels] = useState<boolean>(false);
+  const [chartInstance, setChartInstance] = useState<IChartApi | null>(null);
+  const [equityChartInstance, setEquityChartInstance] = useState<IChartApi | null>(null);
 
   // Chart References
   const chartContainerRef = useRef<HTMLDivElement>(null);
@@ -244,9 +246,19 @@ export const GridBacktestPage: React.FC = () => {
         timeVisible: true,
         secondsVisible: false,
         minBarSpacing: 0.3,
+        rightOffset: 12,
+        barSpacing: 8,
       },
       handleScale: {
         axisPressedMouseMove: true,
+        mouseWheel: true,
+        pinch: true,
+      },
+      handleScroll: {
+        mouseWheel: true,
+        pressedMouseMove: true,
+        horzTouchDrag: true,
+        vertTouchDrag: true,
       },
     });
 
@@ -296,8 +308,17 @@ export const GridBacktestPage: React.FC = () => {
       console.warn('Error applying series markers:', markerErr);
     }
 
-    chart.timeScale().fitContent();
+    // TradingView standard: Focus on the latest ~130 bars with right breathing space.
+    // The user can freely pan/drag horizontally to explore all previous bars smoothly without canvas saturation.
+    const defaultVisibleBars = 130;
+    const totalCandles = result.candles.length;
+    chart.timeScale().setVisibleLogicalRange({
+      from: Math.max(0, totalCandles - defaultVisibleBars),
+      to: totalCandles + 8,
+    });
+
     chartApiRef.current = chart;
+    setChartInstance(chart);
     candleSeriesRef.current = candleSeries;
 
     const resizeObserver = new ResizeObserver((entries) => {
@@ -313,6 +334,7 @@ export const GridBacktestPage: React.FC = () => {
       resizeObserver.disconnect();
       chart.remove();
       chartApiRef.current = null;
+      setChartInstance(null);
       candleSeriesRef.current = null;
     };
   }, [viewMode, result, showTradeLabels]);
@@ -357,6 +379,18 @@ export const GridBacktestPage: React.FC = () => {
         timeVisible: true,
         secondsVisible: false,
         minBarSpacing: 0.3,
+        rightOffset: 8,
+      },
+      handleScale: {
+        axisPressedMouseMove: true,
+        mouseWheel: true,
+        pinch: true,
+      },
+      handleScroll: {
+        mouseWheel: true,
+        pressedMouseMove: true,
+        horzTouchDrag: true,
+        vertTouchDrag: true,
       },
     });
 
@@ -391,6 +425,7 @@ export const GridBacktestPage: React.FC = () => {
 
     chart.timeScale().fitContent();
     equityChartApiRef.current = chart;
+    setEquityChartInstance(chart);
 
     const resizeObserver = new ResizeObserver((entries) => {
       if (!entries || entries.length === 0) return;
@@ -405,6 +440,7 @@ export const GridBacktestPage: React.FC = () => {
       resizeObserver.disconnect();
       chart.remove();
       equityChartApiRef.current = null;
+      setEquityChartInstance(null);
     };
   }, [viewMode, result]);
 
@@ -620,6 +656,24 @@ export const GridBacktestPage: React.FC = () => {
               </select>
             </div>
           </div>
+
+          {interval === '1' && (
+            <div
+              style={{
+                marginTop: '-4px',
+                marginBottom: '10px',
+                padding: '6px 8px',
+                backgroundColor: 'rgba(56, 189, 248, 0.08)',
+                border: '1px solid rgba(56, 189, 248, 0.2)',
+                borderRadius: '4px',
+                fontSize: '11px',
+                color: '#94a3b8',
+                lineHeight: '1.4',
+              }}
+            >
+              ℹ️ <strong style={{ color: '#e2e8f0' }}>Grano 1m:</strong> Datos disponibles en base de datos desde el 18 de agosto (~36 días). Para probar 1 año completo (1A) o histórico multianual, selecciona <strong style={{ color: '#38bdf8' }}>5m, 15m, 1h o 1D</strong>.
+            </div>
+          )}
 
           {/* Date Range Presets */}
           <div className="grid-form-group">
@@ -880,7 +934,7 @@ export const GridBacktestPage: React.FC = () => {
             style={{ display: viewMode === 'chart' ? 'block' : 'none' }}
           >
             <div ref={chartContainerRef} className="grid-chart-canvas" />
-            <TradingViewControls chart={chartApiRef.current} position="bottom-center" />
+            <TradingViewControls chart={chartInstance} position="bottom-center" />
           </div>
 
           {/* Tab 2: Equity Curve Chart */}
@@ -889,7 +943,7 @@ export const GridBacktestPage: React.FC = () => {
             style={{ display: viewMode === 'equity' ? 'block' : 'none' }}
           >
             <div ref={equityContainerRef} className="grid-chart-canvas" />
-            <TradingViewControls chart={equityChartApiRef.current} position="bottom-center" />
+            <TradingViewControls chart={equityChartInstance} position="bottom-center" />
           </div>
 
           {/* Tab 3: Audit Trades Table */}

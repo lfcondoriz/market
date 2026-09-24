@@ -102,7 +102,7 @@ def execute_grid_simulation(
         exchange=request.exchange.lower(),
         start_time=request.start_date,
         end_time=request.end_date,
-        limit=150000,
+        limit=600000,
         ascending=True,
     )
 
