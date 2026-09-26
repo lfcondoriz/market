@@ -73,6 +73,7 @@ export interface FundingRateSummaryItem {
   open_interest?: number; // Contracts
   open_interest_value?: number; // OI in USDT
   oi_vol_ratio?: number; // Ratio OI / 24h Turnover
+  is_market_closed?: boolean; // True when contract is outside trading hours and price is from last close
 
   // Live estimated rate
   live_funding_rate?: number;

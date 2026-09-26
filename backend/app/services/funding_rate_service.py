@@ -219,10 +219,12 @@ def refresh_funding_metrics_summary(
             WHERE category = :cat AND exchange = :ex
         ),
         latest_rates AS (
-            SELECT symbol, category, exchange, funding_rate, funding_rate_timestamp
+            SELECT 
+                symbol, category, exchange, funding_rate, funding_rate_timestamp,
+                NULLIF(raw_payload->>'markPrice', '')::double precision as mark_price
             FROM (
                 SELECT 
-                    symbol, category, exchange, funding_rate, funding_rate_timestamp,
+                    symbol, category, exchange, funding_rate, funding_rate_timestamp, raw_payload,
                     ROW_NUMBER() OVER (PARTITION BY exchange, category, symbol ORDER BY funding_rate_timestamp DESC) as rn
                 FROM funding_rates
                 WHERE category = :cat AND exchange = :ex
@@ -255,6 +257,7 @@ def refresh_funding_metrics_summary(
         )
         INSERT INTO funding_metrics_summary (
             exchange, category, symbol, settled_funding_rate, settled_funding_rate_timestamp,
+            last_price,
             sum_30d_pct, avg_30d_pct, sum_180d_pct, avg_180d_pct,
             sum_1y_pct, avg_1y_pct, sum_total_pct, avg_total_pct,
             funding_stddev, stability_score, history_count,
@@ -267,6 +270,7 @@ def refresh_funding_metrics_summary(
             a.symbol,
             lr.funding_rate,
             lr.funding_rate_timestamp,
+            lr.mark_price,
             ROUND(CAST(a.sum_30d as numeric), 4),
             ROUND(CAST(a.avg_30d as numeric), 6),
             ROUND(CAST(a.sum_180d as numeric), 4),
@@ -302,6 +306,7 @@ def refresh_funding_metrics_summary(
         ON CONFLICT (exchange, category, symbol) DO UPDATE SET
             settled_funding_rate = EXCLUDED.settled_funding_rate,
             settled_funding_rate_timestamp = EXCLUDED.settled_funding_rate_timestamp,
+            last_price = COALESCE(funding_metrics_summary.last_price, EXCLUDED.last_price),
             sum_30d_pct = EXCLUDED.sum_30d_pct,
             avg_30d_pct = EXCLUDED.avg_30d_pct,
             sum_180d_pct = EXCLUDED.sum_180d_pct,
@@ -341,6 +346,65 @@ def refresh_funding_metrics_summary(
         return _run(database)
 
 
+_LAST_PRICE_PERSIST_TIME: dict[str, float] = {}
+
+
+def _persist_live_prices_to_db(db: Session, exchange: str, category: str, tickers: dict[str, dict]) -> None:
+    """
+    Periodically persist live prices into funding_metrics_summary so that when
+    markets close (e.g. night, weekends), the database always retains the last
+    known closing price, 24h change %, and turnover.
+    Throttled to run at most once every 60 seconds per exchange.
+    """
+    now = time.time()
+    last_run = _LAST_PRICE_PERSIST_TIME.get(exchange, 0.0)
+    if now - last_run < 60.0 or not tickers:
+        return
+
+    _LAST_PRICE_PERSIST_TIME[exchange] = now
+    try:
+        updates = []
+        for sym, tick in tickers.items():
+            lp = tick.get("lastPrice") or tick.get("markPrice")
+            if lp is None:
+                continue
+            try:
+                flp = float(lp)
+                chg = None
+                if tick.get("price24hPcnt") is not None:
+                    c = float(tick["price24hPcnt"])
+                    chg = round(c * 100, 2) if exchange == "bybit" else round(c, 2)
+                turn = float(tick["turnover24h"]) if tick.get("turnover24h") else None
+                updates.append({
+                    "ex": exchange,
+                    "cat": category,
+                    "sym": sym,
+                    "lp": flp,
+                    "chg": chg,
+                    "turn": turn,
+                })
+            except (ValueError, TypeError):
+                continue
+
+        if updates:
+            db.execute(
+                text("""
+                    UPDATE funding_metrics_summary
+                    SET 
+                        last_price = COALESCE(:lp, last_price),
+                        price_24h_pct = COALESCE(:chg, price_24h_pct),
+                        turnover_24h = COALESCE(:turn, turnover_24h),
+                        updated_at = NOW()
+                    WHERE exchange = :ex AND category = :cat AND symbol = :sym
+                """),
+                updates,
+            )
+            db.commit()
+    except Exception as e:
+        logger.warning("Failed to persist live prices to DB for %s: %s", exchange, e)
+        db.rollback()
+
+
 def get_market_summary(
     category: str = "linear",
     exchange: str = "all",
@@ -362,8 +426,10 @@ def get_market_summary(
         bingx_tickers = {}
         if target_exchange in ("all", "bybit"):
             bybit_tickers = _get_bybit_live_tickers(category)
+            _persist_live_prices_to_db(db, "bybit", category, bybit_tickers)
         if target_exchange in ("all", "bingx"):
             bingx_tickers = _get_bingx_live_tickers()
+            _persist_live_prices_to_db(db, "bingx", category, bingx_tickers)
 
         # 2. Fast query from precalculated metrics table
         where_clause = "WHERE m.category = :cat"
@@ -379,6 +445,9 @@ def get_market_summary(
                 m.category,
                 m.settled_funding_rate,
                 m.settled_funding_rate_timestamp,
+                m.last_price as db_last_price,
+                m.price_24h_pct as db_price_24h_pct,
+                m.turnover_24h as db_turnover_24h,
                 m.sum_30d_pct,
                 m.avg_30d_pct,
                 m.sum_180d_pct,
@@ -423,6 +492,7 @@ def get_market_summary(
                 if not live_ticker and r.api_symbol:
                     live_ticker = bingx_tickers.get(r.api_symbol)
 
+            is_market_closed = False
             last_price = None
             price_24h_pct = None
             turnover_24h = None
@@ -435,6 +505,11 @@ def get_market_summary(
                 try:
                     if live_ticker.get("lastPrice"):
                         last_price = float(live_ticker["lastPrice"])
+                    elif live_ticker.get("markPrice"):
+                        # If ticker doesn't have lastPrice (e.g. BingX stock after hours), use markPrice
+                        last_price = float(live_ticker["markPrice"])
+                        is_market_closed = True
+
                     if live_ticker.get("price24hPcnt") is not None:
                         # In BingX it's already percentage e.g. "5.87", in Bybit it's ratio "0.0587"
                         raw_chg = float(live_ticker["price24hPcnt"])
@@ -455,6 +530,15 @@ def get_market_summary(
                         oi_vol_ratio = round(open_interest_value / turnover_24h, 2)
                 except (ValueError, TypeError):
                     pass
+
+            # Fallback to persistent DB closing values if live_ticker is missing or last_price is missing
+            if last_price is None and r.db_last_price is not None:
+                last_price = float(r.db_last_price)
+                is_market_closed = True
+                if price_24h_pct is None and r.db_price_24h_pct is not None:
+                    price_24h_pct = float(r.db_price_24h_pct)
+                if turnover_24h is None and r.db_turnover_24h is not None:
+                    turnover_24h = float(r.db_turnover_24h)
 
             # Live funding rate
             if live_ticker and live_ticker.get("fundingRate") is not None:
@@ -501,6 +585,7 @@ def get_market_summary(
                     open_interest=open_interest,
                     open_interest_value=open_interest_value,
                     oi_vol_ratio=oi_vol_ratio,
+                    is_market_closed=is_market_closed,
                     live_funding_rate=live_val,
                     live_funding_rate_pct=round(live_pct, 6),
                     live_annualized_apr_pct=round(live_apr, 2),

@@ -960,6 +960,14 @@ export const FundingScanner: React.FC = () => {
                                               {item.symbol_type}
                                             </span>
                                           )}
+                                          {item.is_market_closed && !(isBingX ? bingxT?.lastPrice : bybitT?.lastPrice) && (
+                                            <span
+                                              className="market-closed-pill"
+                                              title="Mercado fuera de horario / cerrado. Mostrando último cierre registrado."
+                                            >
+                                              🌙 Cerrado
+                                            </span>
+                                          )}
                                         </div>
                                       </div>
                                     </div>
@@ -996,34 +1004,53 @@ export const FundingScanner: React.FC = () => {
                                   </div>
                                 );
 
-                              case 'last_price':
+                              case 'last_price': {
+                                const isClosed = item.is_market_closed && !(isBingX ? bingxT?.lastPrice : bybitT?.lastPrice);
                                 return (
                                   <div
                                     key={col.id}
                                     className="screener-td text-right font-mono font-medium"
                                   >
-                                    <span>{formatPrice(livePrice)}</span>
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      {isClosed && (
+                                        <span
+                                          className="market-closed-badge"
+                                          title="Mercado fuera de horario / cerrado. Mostrando el último precio de cierre registrado."
+                                        >
+                                          🌙 Cierre
+                                        </span>
+                                      )}
+                                      <span className={isClosed ? 'text-slate-400' : ''}>
+                                        {formatPrice(livePrice)}
+                                      </span>
+                                    </div>
                                   </div>
                                 );
+                              }
 
-                              case 'price_24h_pct':
+                              case 'price_24h_pct': {
+                                const chg = item.price_24h_pct;
+                                if (chg == null) {
+                                  return (
+                                    <div key={col.id} className="screener-td text-right font-mono text-slate-500">
+                                      -
+                                    </div>
+                                  );
+                                }
                                 return (
                                   <div
                                     key={col.id}
                                     className="screener-td text-right font-mono font-semibold"
                                   >
                                     <span
-                                      className={
-                                        (item.price_24h_pct ?? 0) >= 0
-                                          ? 'price-up'
-                                          : 'price-down'
-                                      }
+                                      className={chg >= 0 ? 'price-up' : 'price-down'}
                                     >
-                                      {(item.price_24h_pct ?? 0) >= 0 ? '+' : ''}
-                                      {(item.price_24h_pct ?? 0).toFixed(2)}%
+                                      {chg >= 0 ? '+' : ''}
+                                      {chg.toFixed(2)}%
                                     </span>
                                   </div>
                                 );
+                              }
 
                               case 'live_rate':
                                 return (

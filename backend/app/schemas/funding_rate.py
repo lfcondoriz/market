@@ -37,6 +37,7 @@ class FundingRateSummaryItem(BaseModel):
     open_interest: float | None = None  # Contracts
     open_interest_value: float | None = None  # OI in USDT
     oi_vol_ratio: float | None = None  # Ratio OI / 24h Turnover
+    is_market_closed: bool = False  # True when contract is outside trading hours and price is from last close
 
     # Live estimated rate
     live_funding_rate: float

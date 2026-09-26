@@ -27,6 +27,11 @@ class FundingMetricSummary(Base):
     settled_funding_rate: Mapped[Decimal | None] = mapped_column(Numeric(20, 12), nullable=True)
     settled_funding_rate_timestamp: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    # Last known market state (persistent fallback when market is closed)
+    last_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    price_24h_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    turnover_24h: Mapped[float | None] = mapped_column(Float, nullable=True)
+
     sum_30d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     avg_30d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     sum_180d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
