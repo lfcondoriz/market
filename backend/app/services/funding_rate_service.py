@@ -416,7 +416,12 @@ def get_market_summary(
             settled_apr = settled_pct * 3 * 365
 
             # Select appropriate live ticker source
-            live_ticker = bybit_tickers.get(sym) if row_exchange == "bybit" else bingx_tickers.get(sym)
+            if row_exchange == "bybit":
+                live_ticker = bybit_tickers.get(sym)
+            else:
+                live_ticker = bingx_tickers.get(sym)
+                if not live_ticker and r.api_symbol:
+                    live_ticker = bingx_tickers.get(r.api_symbol)
 
             last_price = None
             price_24h_pct = None

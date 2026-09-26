@@ -83,11 +83,19 @@ export const ColumnSettingsModal: React.FC<ColumnSettingsModalProps> = ({
         <div className="column-modal-actions">
           <button className="chip-btn" onClick={handleResetDefaults} title="Restablecer predeterminadas">
             <RotateCcw size={12} />
-            <span>Predeterminadas (8)</span>
+            <span>Predeterminadas ({DEFAULT_VISIBLE_COLUMNS.length})</span>
+          </button>
+          <button
+            className="chip-btn"
+            onClick={() => onSetVisibleColumns(['symbol', 'exchange', 'last_price', 'live_rate', 'settled_rate', 'actions'])}
+            title="Vista rápida compacta de precios y tasas"
+          >
+            <Radio size={12} />
+            <span>Solo Fondeo (5)</span>
           </button>
           <button className="chip-btn" onClick={handleSelectAll} title="Activar todas las columnas">
             <CheckSquare size={12} />
-            <span>Activar Todas</span>
+            <span>Activar Todas ({SCREENER_COLUMNS.length})</span>
           </button>
         </div>
 
@@ -108,6 +116,7 @@ export const ColumnSettingsModal: React.FC<ColumnSettingsModalProps> = ({
                   {groupCols.map((col) => {
                     const isChecked = visibleColumns.includes(col.id);
                     const isRequired = col.id === 'symbol'; // Symbol should not be easily disabled
+                    const isBybitOnly = col.id === 'open_interest_value' || col.id === 'oi_vol_ratio' || col.id === 'volume_24h';
 
                     return (
                       <div
@@ -127,9 +136,26 @@ export const ColumnSettingsModal: React.FC<ColumnSettingsModalProps> = ({
                         <div className="column-item-info">
                           <div className="column-item-label-row">
                             <span className="column-item-label">{col.label}</span>
-                            {col.defaultVisible && (
-                              <span className="column-default-pill">Default</span>
-                            )}
+                            <div className="flex items-center gap-1.5">
+                              {col.defaultVisible && (
+                                <span className="column-default-pill">Default</span>
+                              )}
+                              {isBybitOnly ? (
+                                <span
+                                  className="column-exchange-pill bybit"
+                                  title="Dato provisto por la API de Bybit (BingX no dispone de API masiva de Open Interest)"
+                                >
+                                  Solo Bybit
+                                </span>
+                              ) : (
+                                <span
+                                  className="column-exchange-pill both"
+                                  title="Soportado en Bybit y BingX"
+                                >
+                                  Bybit + BingX
+                                </span>
+                              )}
+                            </div>
                           </div>
                           <span className="column-item-tooltip">{col.tooltip}</span>
                         </div>

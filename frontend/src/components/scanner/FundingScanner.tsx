@@ -224,9 +224,9 @@ export const FundingScanner: React.FC = () => {
       // 2. Category Filter
       const symType = item.symbol_type?.toLowerCase() || '';
       if (categoryFilter === 'crypto') {
-        if (symType && symType !== 'uncategorized' && symType !== 'innovation') return false;
+        if (symType && symType !== 'crypto' && symType !== 'uncategorized' && symType !== 'innovation' && symType !== 'adventure') return false;
       } else if (categoryFilter === 'stock') {
-        if (symType !== 'stock') return false;
+        if (symType !== 'stock' && symType !== 'xstocks') return false;
       } else if (categoryFilter === 'etf') {
         if (symType !== 'etf') return false;
       } else if (categoryFilter === 'commodity') {
@@ -413,23 +413,27 @@ export const FundingScanner: React.FC = () => {
   }, []);
 
   const WINDOW_SIZE = 35;
-  const symbolsToSubscribe = useMemo(() => {
+  const visibleItemsSlice = useMemo(() => {
     if (sortedItems.length === 0) return [];
     if (sortedItems.length <= WINDOW_SIZE) {
-      return sortedItems.map((i) => i.symbol);
+      return sortedItems;
     }
     const start = Math.max(0, scrollIndex - 5);
     const end = Math.min(sortedItems.length, start + WINDOW_SIZE);
-    return sortedItems.slice(start, end).map((i) => i.symbol);
+    return sortedItems.slice(start, end);
   }, [sortedItems, scrollIndex]);
 
   const bybitSymbols = useMemo(() => {
-    return symbolsToSubscribe.filter((s) => !s.includes('-'));
-  }, [symbolsToSubscribe]);
+    return visibleItemsSlice
+      .filter((i) => (i.exchange || '').toLowerCase() === 'bybit')
+      .map((i) => i.symbol);
+  }, [visibleItemsSlice]);
 
   const bingxSymbols = useMemo(() => {
-    return symbolsToSubscribe.filter((s) => s.includes('-'));
-  }, [symbolsToSubscribe]);
+    return visibleItemsSlice
+      .filter((i) => (i.exchange || '').toLowerCase() === 'bingx')
+      .map((i) => i.api_symbol || (i.symbol.includes('-') ? i.symbol : `${i.symbol.replace(/USDT$/, '')}-USDT`));
+  }, [visibleItemsSlice]);
 
   const { isConnected: isBybitConnected, tickerMap: bybitTickerMap, countdown } = useBybitMultiTickers({
     symbols: bybitSymbols,
@@ -787,9 +791,10 @@ export const FundingScanner: React.FC = () => {
               <button
                 className="column-customizer-trigger"
                 onClick={() => setIsColumnModalOpen(true)}
+                title="Personalizar columnas mostradas en la tabla"
               >
-                <Sliders size={13} />
-                <span>Personalizar Columnas</span>
+                <Plus size={13} />
+                <span>Agregar / Quitar Columnas ({visibleColumns.length})</span>
               </button>
             </div>
 
@@ -812,14 +817,40 @@ export const FundingScanner: React.FC = () => {
                     const isPinnedSym = col.id === 'symbol';
                     const isPinnedActions = col.id === 'actions';
 
+                    if (isPinnedActions) {
+                      return (
+                        <span
+                          key={col.id}
+                          className={`screener-th sticky-actions ${
+                            col.align === 'right' ? 'text-right' : ''
+                          }`}
+                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}
+                          title={col.tooltip}
+                        >
+                          <span onClick={() => handleSort(col.id)} style={{ cursor: 'pointer' }}>
+                            {col.shortLabel || col.label}
+                          </span>
+                          <button
+                            type="button"
+                            className="header-add-col-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setIsColumnModalOpen(true);
+                            }}
+                            title="Personalizar y agregar columnas (+)"
+                          >
+                            <Plus size={11} />
+                          </button>
+                        </span>
+                      );
+                    }
+
                     return (
                       <span
                         key={col.id}
                         className={`screener-th ${
                           col.align === 'right' ? 'text-right' : ''
-                        } ${isPinnedSym ? 'sticky-sym' : ''} ${
-                          isPinnedActions ? 'sticky-actions' : ''
-                        }`}
+                        } ${isPinnedSym ? 'sticky-sym' : ''}`}
                         onClick={() => handleSort(col.id)}
                         title={col.tooltip}
                       >
@@ -848,16 +879,18 @@ export const FundingScanner: React.FC = () => {
                     sortedItems.map((item, idx) => {
                       const isBingX = (item.exchange || '').toLowerCase() === 'bingx';
                       const bybitT = isBingX ? undefined : bybitTickerMap.get(item.symbol);
-                      const bingxT = isBingX ? bingxTickerMap.get(item.symbol) : undefined;
+                      const bingxT = isBingX
+                        ? (bingxTickerMap.get(item.symbol) || (item.api_symbol ? bingxTickerMap.get(item.api_symbol) : undefined))
+                        : undefined;
                       const isWsLive = isBingX ? (bingxT?.lastPrice !== undefined) : (bybitT?.fundingRatePct !== undefined);
 
                       // Live Predicted Rate & APR
                       const liveRatePct =
-                        bybitT?.fundingRatePct ??
+                        (isBingX ? undefined : bybitT?.fundingRatePct) ??
                         item.live_funding_rate_pct ??
                         item.latest_funding_rate_pct;
                       const liveApr =
-                        bybitT?.aprEstimate ??
+                        (isBingX ? undefined : bybitT?.aprEstimate) ??
                         item.live_annualized_apr_pct ??
                         item.annualized_apr_pct;
 
@@ -1063,9 +1096,18 @@ export const FundingScanner: React.FC = () => {
                                     key={col.id}
                                     className="screener-td text-right font-mono font-medium"
                                   >
-                                    <span>
-                                      {formatUsdCompact(item.open_interest_value)}
-                                    </span>
+                                    {item.open_interest_value !== null && item.open_interest_value !== undefined ? (
+                                      <span>
+                                        {formatUsdCompact(item.open_interest_value)}
+                                      </span>
+                                    ) : (
+                                      <span
+                                        className="text-muted"
+                                        title={isBingX ? 'Open Interest masivo no provisto por API de BingX' : 'No disponible'}
+                                      >
+                                        -
+                                      </span>
+                                    )}
                                   </div>
                                 );
 
@@ -1075,18 +1117,24 @@ export const FundingScanner: React.FC = () => {
                                     key={col.id}
                                     className="screener-td text-right font-mono font-semibold"
                                   >
-                                    <span
-                                      className={
-                                        (item.oi_vol_ratio ?? 0) > 2.0
-                                          ? 'price-amber'
-                                          : 'text-secondary'
-                                      }
-                                    >
-                                      {item.oi_vol_ratio !== null &&
-                                      item.oi_vol_ratio !== undefined
-                                        ? `${item.oi_vol_ratio.toFixed(2)}x`
-                                        : '-'}
-                                    </span>
+                                    {item.oi_vol_ratio !== null && item.oi_vol_ratio !== undefined ? (
+                                      <span
+                                        className={
+                                          (item.oi_vol_ratio ?? 0) > 2.0
+                                            ? 'price-amber'
+                                            : 'text-secondary'
+                                        }
+                                      >
+                                        {`${item.oi_vol_ratio.toFixed(2)}x`}
+                                      </span>
+                                    ) : (
+                                      <span
+                                        className="text-muted"
+                                        title={isBingX ? 'Requiere Open Interest (no provisto por BingX)' : 'No disponible'}
+                                      >
+                                        -
+                                      </span>
+                                    )}
                                   </div>
                                 );
 
