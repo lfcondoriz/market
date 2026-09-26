@@ -491,10 +491,10 @@ export const FundingScanner: React.FC = () => {
 
   // CSS Grid template string for columns
   const gridTemplateStyle = useMemo(() => {
-    const cols = ['45px']; // Rank
+    const cols = ['38px']; // Rank
     activeColumnsList.forEach((col) => {
       if (col.id === 'status') {
-        cols.push('minmax(140px, 1fr)');
+        cols.push('minmax(110px, 1fr)');
       } else {
         cols.push(`${col.minWidth}px`);
       }
@@ -854,15 +854,15 @@ export const FundingScanner: React.FC = () => {
                         onClick={() => handleSort(col.id)}
                         title={col.tooltip}
                       >
-                        <span>{col.shortLabel || col.label}</span>
+                        <span className="truncate">{col.shortLabel || col.label}</span>
                         {isSorted ? (
                           sortDirection === 'asc' ? (
-                            <ArrowUp size={12} />
+                            <ArrowUp size={11} className="shrink-0" />
                           ) : (
-                            <ArrowDown size={12} />
+                            <ArrowDown size={11} className="shrink-0" />
                           )
                         ) : (
-                          <ArrowUpDown size={11} className="dim-sort" />
+                          <ArrowUpDown size={10} className="dim-sort shrink-0" />
                         )}
                       </span>
                     );

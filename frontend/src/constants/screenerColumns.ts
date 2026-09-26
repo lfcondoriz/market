@@ -32,7 +32,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'price',
     defaultVisible: true,
     align: 'left',
-    minWidth: 165,
+    minWidth: 145,
   },
   {
     id: 'exchange',
@@ -42,7 +42,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'price',
     defaultVisible: true,
     align: 'center',
-    minWidth: 90,
+    minWidth: 75,
   },
   {
     id: 'last_price',
@@ -52,7 +52,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'price',
     defaultVisible: true,
     align: 'right',
-    minWidth: 105,
+    minWidth: 80,
   },
   {
     id: 'price_24h_pct',
@@ -62,7 +62,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'price',
     defaultVisible: false,
     align: 'right',
-    minWidth: 95,
+    minWidth: 75,
   },
 
   // 2. Live & Settled Funding
@@ -74,7 +74,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'funding',
     defaultVisible: true,
     align: 'right',
-    minWidth: 155,
+    minWidth: 115,
   },
   {
     id: 'settled_rate',
@@ -84,7 +84,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'funding',
     defaultVisible: true,
     align: 'right',
-    minWidth: 150,
+    minWidth: 110,
   },
 
   // 3. Quality, Consistency & Track Record
@@ -96,7 +96,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'quality',
     defaultVisible: true,
     align: 'right',
-    minWidth: 165,
+    minWidth: 120,
   },
   {
     id: 'history_days',
@@ -106,27 +106,27 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'quality',
     defaultVisible: true,
     align: 'center',
-    minWidth: 135,
+    minWidth: 100,
   },
   {
     id: 'stability_score',
     label: 'ESTABILIDAD (SHARPE)',
-    shortLabel: 'SHARPE FUNDING',
+    shortLabel: 'SHARPE',
     tooltip: 'Ratio Sharpe de financiación (Tasa Media / Volatilidad) para medir consistencia sin picos erráticos',
     group: 'quality',
     defaultVisible: false,
     align: 'right',
-    minWidth: 120,
+    minWidth: 80,
   },
   {
     id: 'break_even_days',
     label: 'DÍAS BREAK-EVEN',
-    shortLabel: 'RECUPERA FEE',
+    shortLabel: 'RECUP. FEE',
     tooltip: 'Días estimados de cobro de fondeo necesarios para cubrir el 0.10% de comisión de trading',
     group: 'quality',
     defaultVisible: false,
     align: 'right',
-    minWidth: 115,
+    minWidth: 80,
   },
 
   // 4. Liquidity & Open Interest
@@ -138,7 +138,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'liquidity',
     defaultVisible: true,
     align: 'right',
-    minWidth: 135,
+    minWidth: 95,
   },
   {
     id: 'volume_24h',
@@ -148,7 +148,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'liquidity',
     defaultVisible: false,
     align: 'right',
-    minWidth: 135,
+    minWidth: 95,
   },
   {
     id: 'open_interest_value',
@@ -158,7 +158,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'liquidity',
     defaultVisible: true,
     align: 'right',
-    minWidth: 140,
+    minWidth: 95,
   },
   {
     id: 'oi_vol_ratio',
@@ -168,7 +168,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'liquidity',
     defaultVisible: false,
     align: 'right',
-    minWidth: 100,
+    minWidth: 75,
   },
 
   // 5. Real Historical Database Aggregations
@@ -180,27 +180,27 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'historical',
     defaultVisible: true,
     align: 'right',
-    minWidth: 130,
+    minWidth: 85,
   },
   {
     id: 'sum_180d',
     label: 'SUMA REAL 180D (%)',
-    shortLabel: 'Σ 180D (6M)',
+    shortLabel: 'Σ 180D',
     tooltip: 'Suma real acumulada de cobros en los últimos 180 días / 6 meses (Base de Datos)',
     group: 'historical',
     defaultVisible: false,
     align: 'right',
-    minWidth: 135,
+    minWidth: 85,
   },
   {
     id: 'sum_1y',
     label: 'SUMA REAL 1A (%)',
-    shortLabel: 'Σ 1A (12M)',
+    shortLabel: 'Σ 1A',
     tooltip: 'Suma real acumulada de funding en el último año / 365 días (Base de Datos)',
     group: 'historical',
     defaultVisible: false,
     align: 'right',
-    minWidth: 135,
+    minWidth: 85,
   },
   {
     id: 'sum_total',
@@ -210,7 +210,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'historical',
     defaultVisible: false,
     align: 'right',
-    minWidth: 145,
+    minWidth: 90,
   },
   {
     id: 'avg_30d',
@@ -220,7 +220,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'historical',
     defaultVisible: false,
     align: 'right',
-    minWidth: 125,
+    minWidth: 90,
   },
   {
     id: 'avg_180d',
@@ -230,7 +230,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'historical',
     defaultVisible: false,
     align: 'right',
-    minWidth: 125,
+    minWidth: 90,
   },
   {
     id: 'avg_1y',
@@ -240,7 +240,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'historical',
     defaultVisible: false,
     align: 'right',
-    minWidth: 125,
+    minWidth: 90,
   },
   {
     id: 'avg_total',
@@ -250,7 +250,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'historical',
     defaultVisible: false,
     align: 'right',
-    minWidth: 125,
+    minWidth: 90,
   },
 
   // 6. Meta / Sentiment & Actions
@@ -262,7 +262,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'meta',
     defaultVisible: false,
     align: 'left',
-    minWidth: 150,
+    minWidth: 110,
   },
   {
     id: 'actions',
@@ -272,7 +272,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'meta',
     defaultVisible: true,
     align: 'right',
-    minWidth: 90,
+    minWidth: 85,
   },
 ];
 
