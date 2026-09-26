@@ -32,7 +32,7 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     group: 'price',
     defaultVisible: true,
     align: 'left',
-    minWidth: 160,
+    minWidth: 165,
   },
   {
     id: 'exchange',

@@ -920,13 +920,15 @@ export const FundingScanner: React.FC = () => {
                             switch (col.id) {
                               case 'symbol': {
                                 const isFav = isFavorite(item.symbol);
+                                const isClosed = Boolean(item.is_market_closed && !(isBingX ? bingxT?.lastPrice : bybitT?.lastPrice));
+
                                 return (
                                   <div
                                     key={col.id}
                                     className="screener-td td-sym sticky-sym"
                                   >
                                     <button
-                                      className={`watchlist-star-btn ${isFav ? 'is-fav' : ''}`}
+                                      className={`watchlist-star-btn shrink-0 ${isFav ? 'is-fav' : ''}`}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         toggleFavorite(item.symbol);
@@ -940,40 +942,45 @@ export const FundingScanner: React.FC = () => {
                                       />
                                     </button>
 
-                                    <div className="sym-title-wrap">
-                                      <div className="flex flex-col min-w-0">
-                                        <div className="flex items-center gap-1.5 min-w-0">
-                                          <span className="sym-title" title={item.symbol}>{item.symbol}</span>
+                                    <div className="sym-col-content flex flex-col min-w-0 flex-1 justify-center">
+                                      {/* Fila 1: Ticker + Indicador de Cierre */}
+                                      <div className="flex items-center gap-1.5 min-w-0 leading-tight">
+                                        <span className="sym-title truncate" title={item.symbol}>
+                                          {item.symbol}
+                                        </span>
+                                        {isClosed && (
                                           <span
-                                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                                              isBingX
-                                                ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
-                                                : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
-                                            }`}
+                                            className="market-closed-pill shrink-0"
+                                            title="Mercado fuera de horario / cerrado. Mostrando último precio de cierre registrado."
                                           >
-                                            {isBingX ? 'BingX' : 'Bybit'}
+                                            🌙 Cerrado
                                           </span>
-                                          {item.symbol_type && (
-                                            <span
-                                              className={`badge-type-label ${item.symbol_type.toLowerCase()}`}
-                                            >
-                                              {item.symbol_type}
-                                            </span>
-                                          )}
-                                          {item.is_market_closed && !(isBingX ? bingxT?.lastPrice : bybitT?.lastPrice) && (
-                                            <span
-                                              className="market-closed-pill"
-                                              title="Mercado fuera de horario / cerrado. Mostrando último cierre registrado."
-                                            >
-                                              🌙 Cerrado
-                                            </span>
-                                          )}
-                                        </div>
+                                        )}
+                                      </div>
+
+                                      {/* Fila 2: Metadatos compactos (Exchange y Tipo de activo) */}
+                                      <div className="flex items-center gap-1.5 min-w-0 mt-0.5 leading-none">
+                                        <span
+                                          className={`inline-flex items-center px-1 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider shrink-0 ${
+                                            isBingX
+                                              ? 'bg-sky-500/15 text-sky-400 border border-sky-500/25'
+                                              : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/25'
+                                          }`}
+                                        >
+                                          {isBingX ? 'BingX' : 'Bybit'}
+                                        </span>
+                                        {item.symbol_type && (
+                                          <span
+                                            className={`badge-type-label shrink-0 text-[10px] uppercase font-semibold ${item.symbol_type.toLowerCase()}`}
+                                          >
+                                            {item.symbol_type}
+                                          </span>
+                                        )}
                                       </div>
                                     </div>
 
                                     <button
-                                      className="icon-btn list-assign-btn-row"
+                                      className="icon-btn list-assign-btn-row shrink-0"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setAddToListSymbol(item.symbol);
@@ -1010,20 +1017,11 @@ export const FundingScanner: React.FC = () => {
                                   <div
                                     key={col.id}
                                     className="screener-td text-right font-mono font-medium"
+                                    title={isClosed ? "Mercado fuera de horario / cerrado. Mostrando último precio de cierre registrado." : undefined}
                                   >
-                                    <div className="flex items-center justify-end gap-1.5">
-                                      {isClosed && (
-                                        <span
-                                          className="market-closed-badge"
-                                          title="Mercado fuera de horario / cerrado. Mostrando el último precio de cierre registrado."
-                                        >
-                                          🌙 Cierre
-                                        </span>
-                                      )}
-                                      <span className={isClosed ? 'text-slate-400' : ''}>
-                                        {formatPrice(livePrice)}
-                                      </span>
-                                    </div>
+                                    <span className={isClosed ? 'text-slate-400' : ''}>
+                                      {formatPrice(livePrice)}
+                                    </span>
                                   </div>
                                 );
                               }

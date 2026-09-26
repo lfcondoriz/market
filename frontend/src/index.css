@@ -964,6 +964,7 @@ button {
   background-color: rgba(100, 116, 139, 0.15);
   color: #94a3b8;
   border: 1px solid rgba(100, 116, 139, 0.3);
+  white-space: nowrap;
 }
 
 /* Bottom Asset Details Card in Sidebar */
@@ -2096,12 +2097,24 @@ button {
 .screener-td.td-sym {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sym-col-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .sym-title {
   font-weight: 700;
   color: var(--text-bright);
+  font-size: 13px;
+  line-height: 1.2;
 }
 
 /* Dual Rate Columns Cell Styling */
