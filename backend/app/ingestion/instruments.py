@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 def ingest_instruments(
     category: str = "linear",
-) -> None:
+) -> int:
     client = create_client()
 
     raw_instruments = fetch_instruments_from_bybit(
@@ -31,6 +31,7 @@ def ingest_instruments(
         processed,
         category,
     )
+    return processed
 
 
 def main() -> None:

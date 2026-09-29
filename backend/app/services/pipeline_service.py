@@ -53,11 +53,13 @@ def run_instruments_pipeline(
     try:
         if exchange in ("bybit", "all"):
             logger.info("Pipeline: Ingesting Bybit instruments (category=%s)...", category)
-            total_records += ingest_instruments(category=category)
+            bybit_res = ingest_instruments(category=category)
+            total_records += (bybit_res or 0)
 
         if exchange in ("bingx", "all"):
             logger.info("Pipeline: Ingesting BingX instruments (category=%s)...", category)
-            total_records += ingest_bingx_instruments(category=category)
+            bingx_res = ingest_bingx_instruments(category=category)
+            total_records += (bingx_res or 0)
 
         finish_pipeline_run(
             run_id=run.id,
