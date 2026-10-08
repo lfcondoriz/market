@@ -1,0 +1,510 @@
+import React, { useEffect, useState, useMemo } from 'react';
+import {
+  Zap,
+  RefreshCw,
+  TrendingUp,
+  DollarSign,
+  Percent,
+  Clock,
+  ShieldCheck,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  CheckCircle2,
+  AlertCircle
+} from 'lucide-react';
+import type { ArbitrageItem, ArbitrageResponse } from '../../types';
+import './ArbitragePage.css';
+
+export const ArbitragePage: React.FC = () => {
+  const [data, setData] = useState<ArbitrageResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  
+  // Interactive User Controls
+  const [capital, setCapital] = useState<number>(10000);
+  const [referralDiscount, setReferralDiscount] = useState<number>(45);
+  const [exchangeFilter, setExchangeFilter] = useState<'all' | 'bingx' | 'bybit'>('all');
+  const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
+  const [selectedItem, setSelectedItem] = useState<ArbitrageItem | null>(null);
+
+  const fetchData = async () => {
+    try {
+      const res = await fetch(
+        `/api/v1/arbitrage/poc?capital=${capital}&referral_discount_pct=${referralDiscount}`
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP Error: ${res.status}`);
+      }
+      const json: ArbitrageResponse = await res.json();
+      setData(json);
+      setError(null);
+    } catch (err: any) {
+      console.error('Error fetching arbitrage data:', err);
+      setError(err?.message || 'Error al conectar con el backend de arbitraje');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Initial fetch and auto-refresh interval
+  useEffect(() => {
+    fetchData();
+  }, [capital, referralDiscount]);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const interval = setInterval(() => {
+      fetchData();
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [autoRefresh, capital, referralDiscount]);
+
+  const filteredItems = useMemo(() => {
+    if (!data?.items) return [];
+    if (exchangeFilter === 'all') return data.items;
+    return data.items.filter((item) => item.exchange === exchangeFilter);
+  }, [data, exchangeFilter]);
+
+  // Key stats
+  const stats = useMemo(() => {
+    if (!data?.items || data.items.length === 0) {
+      return { total: 0, profitable1c: 0, profitable3c: 0, best1c: null, best3c: null };
+    }
+    const prof1 = data.items.filter((it) => it.is_profitable_1c).length;
+    const prof3 = data.items.filter((it) => it.is_profitable_3c).length;
+    const sorted1 = [...data.items].sort((a, b) => b.net_1c_pct - a.net_1c_pct);
+    const sorted3 = [...data.items].sort((a, b) => b.net_3c_pct - a.net_3c_pct);
+    return {
+      total: data.items.length,
+      profitable1c: prof1,
+      profitable3c: prof3,
+      best1c: sorted1[0],
+      best3c: sorted3[0],
+    };
+  }, [data]);
+
+  return (
+    <div className="arbitrage-container">
+      {/* Top Banner & Summary Cards */}
+      <div className="arbitrage-header">
+        <div className="arbitrage-title-area">
+          <div className="title-row">
+            <div className="badge-qf-zap">
+              <Zap size={18} color="#f59e0b" />
+            </div>
+            <div>
+              <h2>Arbitraje Delta-Neutral de Funding (QF vs Exchanges)</h2>
+              <p className="subtitle">
+                Captura de altos funding fees con cobertura 100% en Quantfury (0% comisiones spot) absorbiendo spread y fees.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Stats Grid */}
+        <div className="arbitrage-stats-grid">
+          <div className="stat-card">
+            <span className="stat-label">Pares Auditados</span>
+            <span className="stat-val">{stats.total} Pares</span>
+            <span className="stat-sub">BTCUSDT & ETHUSDT (Fase 1)</span>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-label">⚡ Rentables 1 Ciclo (Sniping)</span>
+            <span className={`stat-val ${stats.profitable1c > 0 ? 'positive' : 'neutral'}`}>
+              {stats.profitable1c} / {stats.total}
+            </span>
+            <span className="stat-sub">
+              {stats.best1c ? `Mejor: ${stats.best1c.symbol} (${stats.best1c.net_1c_pct > 0 ? '+' : ''}${stats.best1c.net_1c_pct}%)` : 'Evaluando'}
+            </span>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-label">📈 Rentables 3 Ciclos (24h Carry)</span>
+            <span className={`stat-val ${stats.profitable3c > 0 ? 'positive' : 'neutral'}`}>
+              {stats.profitable3c} / {stats.total}
+            </span>
+            <span className="stat-sub">
+              {stats.best3c ? `Mejor: ${stats.best3c.symbol} (${stats.best3c.net_3c_pct > 0 ? '+' : ''}${stats.best3c.net_3c_pct}%)` : 'Evaluando'}
+            </span>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-label">Estado Quantfury</span>
+            <div className="qf-status-pill">
+              <span className="live-dot" />
+              <span>Pseudo-API Activa</span>
+            </div>
+            <span className="stat-sub">Última sinc: {data?.updated_at || '--'}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Control Bar (Interactive Simulation Settings) */}
+      <div className="arbitrage-controls-bar">
+        <div className="controls-group">
+          {/* Capital Input */}
+          <div className="control-item">
+            <label>
+              <DollarSign size={13} />
+              <span>Capital Total Simulado ($):</span>
+            </label>
+            <input
+              type="number"
+              className="control-input"
+              value={capital}
+              step={1000}
+              min={100}
+              onChange={(e) => setCapital(Number(e.target.value) || 1000)}
+            />
+          </div>
+
+          {/* Referral Discount Input */}
+          <div className="control-item">
+            <label>
+              <Percent size={13} />
+              <span>Descuento Referido (%):</span>
+            </label>
+            <input
+              type="number"
+              className="control-input"
+              value={referralDiscount}
+              step={5}
+              min={0}
+              max={100}
+              onChange={(e) => setReferralDiscount(Number(e.target.value) || 0)}
+              title="Descuento o cashback por referido en exchange (ej. 45% en BingX)"
+            />
+          </div>
+
+          {/* Exchange Filter Pills */}
+          <div className="control-item">
+            <label>Exchange Perp:</label>
+            <div className="pill-group">
+              <button
+                className={`filter-pill ${exchangeFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setExchangeFilter('all')}
+              >
+                Todas
+              </button>
+              <button
+                className={`filter-pill ${exchangeFilter === 'bingx' ? 'active' : ''}`}
+                onClick={() => setExchangeFilter('bingx')}
+              >
+                BingX
+              </button>
+              <button
+                className={`filter-pill ${exchangeFilter === 'bybit' ? 'active' : ''}`}
+                onClick={() => setExchangeFilter('bybit')}
+              >
+                Bybit
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Live Auto-Refresh & Trigger */}
+        <div className="controls-actions">
+          <button
+            className={`auto-refresh-btn ${autoRefresh ? 'active' : ''}`}
+            onClick={() => setAutoRefresh(!autoRefresh)}
+            title="Activar/Desactivar actualización automática cada 5 segundos"
+          >
+            <span className={`refresh-indicator ${autoRefresh ? 'pulse' : ''}`} />
+            <span>Auto (5s)</span>
+          </button>
+
+          <button
+            className="action-btn-refresh"
+            onClick={fetchData}
+            disabled={loading}
+            title="Refrescar cotizaciones ahora"
+          >
+            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            <span>Refrescar</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Table */}
+      <div className="arbitrage-table-wrapper">
+        {error ? (
+          <div className="arbitrage-error-box">
+            <AlertCircle size={20} color="#ef4444" />
+            <span>{error}</span>
+          </div>
+        ) : (
+          <table className="arbitrage-table">
+            <thead>
+              <tr>
+                <th className="text-left">Activo / Exchanges</th>
+                <th className="text-right">Funding Rate</th>
+                <th className="text-right">Perp (Bid / Ask)</th>
+                <th className="text-right">Quantfury (Bid / Ask)</th>
+                <th className="text-right">Spread Total</th>
+                <th className="text-right">Comisión Round-Trip</th>
+                <th className="text-right">⚡ Ganancia 1 Ciclo (8h)</th>
+                <th className="text-right">📈 Ganancia 3 Ciclos (24h)</th>
+                <th className="text-right">Retorno Total ($)</th>
+                <th className="text-center">Break-Even</th>
+                <th className="text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && !data ? (
+                <tr>
+                  <td colSpan={11} className="loading-cell">
+                    <RefreshCw size={20} className="animate-spin" />
+                    <span>Cargando cotizaciones en vivo de Quantfury, BingX y Bybit...</span>
+                  </td>
+                </tr>
+              ) : filteredItems.length === 0 ? (
+                <tr>
+                  <td colSpan={11} className="empty-cell">
+                    No hay pares que coincidan con los filtros seleccionados.
+                  </td>
+                </tr>
+              ) : (
+                filteredItems.map((item) => {
+                  const isBng = item.exchange === 'bingx';
+                  const is1cProf = item.is_profitable_1c;
+                  const is3cProf = item.is_profitable_3c;
+
+                  return (
+                    <React.Fragment key={`${item.exchange}-${item.symbol}`}>
+                      <tr className={`arbitrage-tr ${is1cProf ? 'row-profitable' : ''}`}>
+                        {/* 1. Activo & Exchanges */}
+                        <td className="text-left">
+                          <div className="asset-cell">
+                            <span className="asset-sym">{item.symbol}</span>
+                            <span className="asset-name">{item.asset_name}</span>
+                            <div className="exchange-tags">
+                              <span className={`tag-ex ${isBng ? 'bng' : 'byb'}`}>
+                                {isBng ? 'BNG' : 'BYB'} {item.perp_symbol}
+                              </span>
+                              <span className="tag-vs">vs</span>
+                              <span className="tag-ex qf">QF {item.qf_symbol}</span>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* 2. Funding Rate & Countdown */}
+                        <td className="text-right">
+                          <div className="rate-cell">
+                            <span className={`rate-val ${item.funding_rate_pct >= 0 ? 'pos' : 'neg'}`}>
+                              {item.funding_rate_pct >= 0 ? '+' : ''}
+                              {item.funding_rate_pct.toFixed(4)}%
+                            </span>
+                            <span className="rate-sub">
+                              <Clock size={11} />
+                              {item.funding_countdown} ({item.funding_interval_hours}h)
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* 3. Perp Bid / Ask */}
+                        <td className="text-right">
+                          <div className="price-book-cell">
+                            <div className="book-row">
+                              <span className="label-bid">Bid:</span>
+                              <span className="val-bid">${item.perp_bid.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                            </div>
+                            <div className="book-row">
+                              <span className="label-ask">Ask:</span>
+                              <span className="val-ask">${item.perp_ask.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* 4. Quantfury Bid / Ask */}
+                        <td className="text-right">
+                          <div className="price-book-cell">
+                            <div className="book-row">
+                              <span className="label-bid">Bid:</span>
+                              <span className="val-bid">${item.qf_bid.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                            </div>
+                            <div className="book-row">
+                              <span className="label-ask">Ask:</span>
+                              <span className="val-ask">${item.qf_ask.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* 5. Spread Total */}
+                        <td className="text-right">
+                          <div className="spread-cell">
+                            <span className={`spread-val ${item.spread_total_usd >= 0 ? 'pos' : 'neg'}`}>
+                              {item.spread_total_usd >= 0 ? '+' : ''}
+                              ${item.spread_total_usd.toFixed(2)}
+                            </span>
+                            <span className="spread-sub">
+                              ({item.spread_total_pct >= 0 ? '+' : ''}
+                              {item.spread_total_pct.toFixed(3)}%)
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* 6. Comisiones */}
+                        <td className="text-right">
+                          <div className="fee-cell">
+                            <span className="fee-val">-${Math.abs(item.fee_total_usd).toFixed(2)}</span>
+                            <span className="fee-sub">({item.fee_exchange_pct.toFixed(3)}% total)</span>
+                          </div>
+                        </td>
+
+                        {/* 7. Ganancia 1 Ciclo (Sniping) */}
+                        <td className="text-right">
+                          <div className="profit-cell">
+                            <span className={`profit-badge ${is1cProf ? 'win' : 'loss'}`}>
+                              {item.net_1c_usd >= 0 ? '+' : ''}
+                              ${item.net_1c_usd.toFixed(2)} / u
+                            </span>
+                            <span className={`profit-pct ${is1cProf ? 'win' : 'loss'}`}>
+                              {item.net_1c_pct >= 0 ? '+' : ''}
+                              {item.net_1c_pct.toFixed(4)}%
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* 8. Ganancia 3 Ciclos (Carry 24h) */}
+                        <td className="text-right">
+                          <div className="profit-cell">
+                            <span className={`profit-badge ${is3cProf ? 'win' : 'loss'}`}>
+                              {item.net_3c_usd >= 0 ? '+' : ''}
+                              ${item.net_3c_usd.toFixed(2)} / u
+                            </span>
+                            <span className={`profit-pct ${is3cProf ? 'win' : 'loss'}`}>
+                              {item.net_3c_pct >= 0 ? '+' : ''}
+                              {item.net_3c_pct.toFixed(4)}%
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* 9. Retorno Total en Cuenta ($) */}
+                        <td className="text-right">
+                          <div className="total-return-cell">
+                            <div className="return-row">
+                              <span className="ret-label">1C:</span>
+                              <span className={`ret-val ${item.total_net_1c_usd >= 0 ? 'win' : 'loss'}`}>
+                                {item.total_net_1c_usd >= 0 ? '+' : ''}
+                                ${item.total_net_1c_usd.toFixed(2)}
+                              </span>
+                            </div>
+                            <div className="return-row">
+                              <span className="ret-label">3C:</span>
+                              <span className={`ret-val ${item.total_net_3c_usd >= 0 ? 'win' : 'loss'}`}>
+                                {item.total_net_3c_usd >= 0 ? '+' : ''}
+                                ${item.total_net_3c_usd.toFixed(2)}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* 10. Break-Even */}
+                        <td className="text-center">
+                          <span className={`be-pill ${item.breakeven_cycles <= 1 ? 'fast' : item.breakeven_cycles <= 3 ? 'medium' : 'slow'}`}>
+                            {item.breakeven_cycles <= 1 ? '1 corte' : `${item.breakeven_cycles} cortes`}
+                          </span>
+                        </td>
+
+                        {/* 11. Acciones / Desglose */}
+                        <td className="text-center">
+                          <button
+                            className="btn-inspect"
+                            onClick={() => setSelectedItem(selectedItem?.perp_symbol === item.perp_symbol ? null : item)}
+                            title="Ver desglose matemático paso a paso"
+                          >
+                            {selectedItem?.perp_symbol === item.perp_symbol ? (
+                              <ChevronUp size={14} />
+                            ) : (
+                              <ChevronDown size={14} />
+                            )}
+                            <span>Detalle</span>
+                          </button>
+                        </td>
+                      </tr>
+
+                      {/* Expanded Row Breakdown */}
+                      {selectedItem?.perp_symbol === item.perp_symbol && (
+                        <tr className="arbitrage-expanded-tr">
+                          <td colSpan={11}>
+                            <div className="breakdown-card">
+                              <div className="breakdown-title">
+                                <Info size={14} color="#60a5fa" />
+                                <span>Desglose Matemático de la Posición ({item.symbol} en {item.exchange.toUpperCase()})</span>
+                              </div>
+                              <div className="breakdown-grid">
+                                <div className="breakdown-step">
+                                  <span className="step-num">1. Spread Entrada</span>
+                                  <span className="step-formula">
+                                    Venta Perp @ ${item.perp_bid} - Compra QF @ ${item.qf_ask}
+                                  </span>
+                                  <span className={`step-res ${item.spread_in_usd >= 0 ? 'win' : 'loss'}`}>
+                                    = {item.spread_in_usd >= 0 ? '+' : ''}${item.spread_in_usd.toFixed(2)} USD
+                                  </span>
+                                </div>
+
+                                <div className="breakdown-step">
+                                  <span className="step-num">2. Spread Salida</span>
+                                  <span className="step-formula">
+                                    Venta QF @ ${item.qf_bid} - Recompra Perp @ ${item.perp_ask}
+                                  </span>
+                                  <span className={`step-res ${item.spread_out_usd >= 0 ? 'win' : 'loss'}`}>
+                                    = {item.spread_out_usd >= 0 ? '+' : ''}${item.spread_out_usd.toFixed(2)} USD
+                                  </span>
+                                </div>
+
+                                <div className="breakdown-step">
+                                  <span className="step-num">3. Comisiones Exchange</span>
+                                  <span className="step-formula">
+                                    Taker {item.fee_exchange_pct.toFixed(3)}% (desc. {referralDiscount}%)
+                                  </span>
+                                  <span className="step-res loss">
+                                    = -${Math.abs(item.fee_total_usd).toFixed(2)} USD
+                                  </span>
+                                </div>
+
+                                <div className="breakdown-step">
+                                  <span className="step-num">4. Cobro de Funding</span>
+                                  <span className="step-formula">
+                                    {item.funding_rate_pct.toFixed(4)}% por corte de {item.funding_interval_hours}h
+                                  </span>
+                                  <span className="step-res win">
+                                    = +${item.funding_1c_usd.toFixed(2)} USD / corte
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="breakdown-summary">
+                                <span>
+                                  <strong>Tamaño con ${capital.toLocaleString()} USD:</strong> {item.units} {item.symbol}
+                                </span>
+                                <span>
+                                  <strong>Resultado Neto 1 Ciclo (8h):</strong>{' '}
+                                  <span className={item.total_net_1c_usd >= 0 ? 'text-win' : 'text-loss'}>
+                                    {item.total_net_1c_usd >= 0 ? '+' : ''}${item.total_net_1c_usd.toFixed(2)} USD
+                                  </span>
+                                </span>
+                                <span>
+                                  <strong>Resultado Neto 3 Ciclos (24h):</strong>{' '}
+                                  <span className={item.total_net_3c_usd >= 0 ? 'text-win' : 'text-loss'}>
+                                    {item.total_net_3c_usd >= 0 ? '+' : ''}${item.total_net_3c_usd.toFixed(2)} USD
+                                  </span>
+                                </span>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+};

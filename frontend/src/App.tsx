@@ -9,6 +9,7 @@ import { FundingScanner } from './components/scanner/FundingScanner';
 import { FundingComparator } from './components/compare/FundingComparator';
 import { DividendCalendarPage } from './components/dividends/DividendCalendarPage';
 import { GridBacktestPage } from './components/backtest/GridBacktestPage';
+import { ArbitragePage } from './components/arbitrage/ArbitragePage';
 import { useKlines } from './hooks/useKlines';
 import { useFundingRates } from './hooks/useFundingRates';
 
@@ -74,6 +75,9 @@ const MainWorkspace: React.FC = () => {
 
         {/* Quantitative Grid Backtesting Engine */}
         {activeTab === 'backtest' && <GridBacktestPage />}
+
+        {/* Delta-Neutral Funding Arbitrage Engine (QF vs Exchanges) */}
+        {activeTab === 'arbitrage' && <ArbitragePage />}
 
         {/* Right Watchlist Sidebar (with ETF support, quick add, & drag-and-drop) */}
         {showWatchlist && <Watchlist />}

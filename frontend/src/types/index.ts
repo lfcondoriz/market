@@ -176,7 +176,7 @@ export interface FundingArbitrageResponse {
   historical_spread: ArbitrageSpreadPoint[];
 }
 
-export type ActiveTabMode = 'chart' | 'compare' | 'scanner' | 'dividends' | 'backtest';
+export type ActiveTabMode = 'chart' | 'compare' | 'scanner' | 'dividends' | 'backtest' | 'arbitrage';
 
 export interface GridBacktestRequest {
   symbol: string;
@@ -284,4 +284,48 @@ export interface CustomWatchlist {
   updated_at: string;
   symbols: string[];
   count: number;
+}
+
+export interface ArbitrageItem {
+  symbol: string;
+  asset_name: string;
+  exchange: 'bingx' | 'bybit';
+  perp_symbol: string;
+  qf_symbol: string;
+  perp_bid: number;
+  perp_ask: number;
+  perp_last: number;
+  qf_bid: number;
+  qf_ask: number;
+  qf_last: number;
+  funding_rate_pct: number;
+  next_funding_time_ms?: number | null;
+  funding_countdown: string;
+  funding_interval_hours: number;
+  spread_in_usd: number;
+  spread_out_usd: number;
+  spread_total_usd: number;
+  spread_total_pct: number;
+  fee_exchange_pct: number;
+  fee_total_usd: number;
+  funding_1c_usd: number;
+  net_1c_usd: number;
+  net_1c_pct: number;
+  funding_3c_usd: number;
+  net_3c_usd: number;
+  net_3c_pct: number;
+  breakeven_cycles: number;
+  is_profitable_1c: boolean;
+  is_profitable_3c: boolean;
+  capital_usd: number;
+  units: number;
+  total_net_1c_usd: number;
+  total_net_3c_usd: number;
+}
+
+export interface ArbitrageResponse {
+  items: ArbitrageItem[];
+  capital_usd: number;
+  referral_discount_pct: number;
+  updated_at: string;
 }

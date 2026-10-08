@@ -9,6 +9,7 @@ import {
   Activity,
   Calendar,
   Bot,
+  Zap,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { TIMEFRAME_OPTIONS } from '../../constants/timeframes';
@@ -123,6 +124,15 @@ export const TopBar: React.FC = () => {
           >
             <TableProperties size={14} />
             <span>Funding Scanner</span>
+          </button>
+
+          <button
+            className={`tab-btn ${activeTab === 'arbitrage' ? 'active' : ''}`}
+            onClick={() => setActiveTab('arbitrage')}
+            title="Arbitraje delta-neutral de Funding Rate entre Bybit/BingX y Quantfury"
+          >
+            <Zap size={14} color={activeTab === 'arbitrage' ? '#f59e0b' : undefined} />
+            <span>Arbitraje QF</span>
           </button>
 
           <button

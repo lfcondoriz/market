@@ -1,0 +1,357 @@
+import logging
+import time
+from datetime import datetime, timezone
+from typing import Any
+
+import requests
+from curl_cffi import requests as cffi_requests
+
+from app.schemas.arbitrage import ArbitrageItem, ArbitrageResponse
+from app.services.dividends.quantfury import QUANTFURY_BASE_URL, QUANTFURY_HEADERS
+
+logger = logging.getLogger(__name__)
+
+
+def _format_countdown(next_time_ms: int | None) -> str:
+    if not next_time_ms:
+        return "--:--:--"
+    now_ms = int(time.time() * 1000)
+    diff_sec = max(0, int((next_time_ms - now_ms) / 1000))
+    hours = diff_sec // 3600
+    minutes = (diff_sec % 3600) // 60
+    seconds = diff_sec % 60
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+
+def fetch_quantfury_trades_batch(short_names: list[str]) -> dict[str, dict[str, float]]:
+    """
+    Fetch last trades from Quantfury pseudo-API for a batch of shortNames.
+    Extracts effective Bid (sell executions t=2) and Ask (buy executions t=1).
+    """
+    url = f"{QUANTFURY_BASE_URL}/trades/lastTrades"
+    result: dict[str, dict[str, float]] = {}
+    try:
+        resp = cffi_requests.post(
+            url,
+            headers=QUANTFURY_HEADERS,
+            json={"shortNames": short_names},
+            impersonate="chrome120",
+            timeout=10,
+        )
+        if resp.status_code == 200:
+            data = resp.json().get("data", [])
+            for item in data:
+                sn = item.get("n", "")
+                trades = item.get("t", [])
+                if not trades:
+                    continue
+                
+                prices = [float(t.get("p", 0.0)) for t in trades if t.get("p")]
+                buys = [float(t.get("p", 0.0)) for t in trades if t.get("t") == 1 and t.get("p")]
+                sells = [float(t.get("p", 0.0)) for t in trades if t.get("t") == 2 and t.get("p")]
+                
+                last_p = prices[0] if prices else 0.0
+                ask_p = min(buys) if buys else last_p
+                bid_p = max(sells) if sells else last_p
+                
+                # Sanity check: Ensure bid <= ask
+                if bid_p > ask_p:
+                    bid_p, ask_p = ask_p, bid_p
+                elif bid_p == ask_p:
+                    # Very tight crypto spread fallback: 0.01%
+                    spread_est = last_p * 0.0001
+                    bid_p = max(0.0, last_p - spread_est / 2)
+                    ask_p = last_p + spread_est / 2
+                
+                result[sn] = {
+                    "bid": round(bid_p, 4),
+                    "ask": round(ask_p, 4),
+                    "last": round(last_p, 4),
+                }
+    except Exception as err:
+        logger.error("Error fetching Quantfury trades batch: %s", err)
+    
+    return result
+
+
+def fetch_bingx_tickers_and_funding() -> tuple[dict[str, dict[str, float]], dict[str, dict[str, Any]]]:
+    """
+    Fetch BingX 24h tickers and funding rates in 2 bulk requests.
+    """
+    tickers_map: dict[str, dict[str, float]] = {}
+    funding_map: dict[str, dict[str, Any]] = {}
+    
+    try:
+        r_ticker = requests.get(
+            "https://open-api.bingx.com/openApi/swap/v2/quote/ticker",
+            timeout=8,
+        )
+        if r_ticker.status_code == 200:
+            for it in r_ticker.json().get("data", []):
+                sym = it.get("symbol", "")
+                bid = float(it.get("bidPrice") or 0.0)
+                ask = float(it.get("askPrice") or 0.0)
+                last = float(it.get("lastPrice") or 0.0)
+                tickers_map[sym] = {"bid": bid, "ask": ask, "last": last}
+    except Exception as err:
+        logger.error("Error fetching BingX tickers: %s", err)
+
+    try:
+        r_fund = requests.get(
+            "https://open-api.bingx.com/openApi/swap/v2/quote/premiumIndex",
+            timeout=8,
+        )
+        if r_fund.status_code == 200:
+            for it in r_fund.json().get("data", []):
+                sym = it.get("symbol", "")
+                rate = float(it.get("lastFundingRate") or 0.0)
+                next_t = int(it.get("nextFundingTime") or 0)
+                hours = int(it.get("fundingIntervalHours") or 8)
+                funding_map[sym] = {
+                    "rate": rate,
+                    "next_time_ms": next_t,
+                    "interval_hours": hours,
+                }
+    except Exception as err:
+        logger.error("Error fetching BingX premiumIndex: %s", err)
+
+    return tickers_map, funding_map
+
+
+def fetch_bybit_linear_tickers() -> dict[str, dict[str, Any]]:
+    """
+    Fetch Bybit linear tickers (bid, ask, funding, next funding time) in 1 bulk request.
+    """
+    tickers_map: dict[str, dict[str, Any]] = {}
+    try:
+        resp = requests.get(
+            "https://api.bybit.com/v5/market/tickers?category=linear",
+            timeout=8,
+        )
+        if resp.status_code == 200:
+            for it in resp.json().get("result", {}).get("list", []):
+                sym = it.get("symbol", "")
+                bid = float(it.get("bid1Price") or 0.0)
+                ask = float(it.get("ask1Price") or 0.0)
+                last = float(it.get("lastPrice") or 0.0)
+                rate = float(it.get("fundingRate") or 0.0)
+                next_t = int(it.get("nextFundingTime") or 0)
+                hours = int(it.get("fundingIntervalHour") or 8)
+                tickers_map[sym] = {
+                    "bid": bid,
+                    "ask": ask,
+                    "last": last,
+                    "rate": rate,
+                    "next_time_ms": next_t,
+                    "interval_hours": hours,
+                }
+    except Exception as err:
+        logger.error("Error fetching Bybit tickers: %s", err)
+    
+    return tickers_map
+
+
+def calculate_arbitrage_item(
+    symbol: str,
+    asset_name: str,
+    exchange: str,
+    perp_symbol: str,
+    qf_symbol: str,
+    perp_bid: float,
+    perp_ask: float,
+    perp_last: float,
+    qf_bid: float,
+    qf_ask: float,
+    qf_last: float,
+    funding_rate_raw: float,
+    next_funding_time_ms: int | None,
+    funding_interval_hours: int,
+    base_taker_fee: float,
+    referral_discount_pct: float,
+    capital_usd: float,
+) -> ArbitrageItem:
+    """
+    Perform the exact arbitrage calculations per unit and scaled by capital.
+    """
+    funding_rate_pct = funding_rate_raw * 100.0
+    countdown = _format_countdown(next_funding_time_ms)
+    
+    # 1. Spreads
+    # Entry: Sell Perp at Bid, Buy QF at Ask
+    spread_in_usd = perp_bid - qf_ask
+    # Exit: Buy Perp at Ask, Sell QF at Bid
+    spread_out_usd = qf_bid - perp_ask
+    spread_total_usd = spread_in_usd + spread_out_usd
+    spread_total_pct = (spread_total_usd / perp_bid * 100.0) if perp_bid > 0 else 0.0
+    
+    # 2. Commissions
+    # Effective fee per side after referral discount
+    effective_fee_per_side = base_taker_fee * (1.0 - (referral_discount_pct / 100.0))
+    round_trip_fee_pct = 2.0 * effective_fee_per_side * 100.0
+    fee_total_usd = -2.0 * effective_fee_per_side * perp_bid
+    
+    # 3. Funding
+    funding_1c_usd = perp_bid * funding_rate_raw
+    funding_3c_usd = 3.0 * funding_1c_usd
+    
+    # 4. Net Returns per Unit
+    # 1 Cycle (Sniping 8h)
+    net_1c_usd = funding_1c_usd + spread_total_usd + fee_total_usd
+    net_1c_pct = (net_1c_usd / perp_bid * 100.0) if perp_bid > 0 else 0.0
+    
+    # 3 Cycles (Carry 24h)
+    net_3c_usd = funding_3c_usd + spread_total_usd + fee_total_usd
+    net_3c_pct = (net_3c_usd / perp_bid * 100.0) if perp_bid > 0 else 0.0
+    
+    # 5. Breakeven cycles
+    if funding_1c_usd > 0:
+        cost_to_cover = -(spread_total_usd + fee_total_usd)
+        if cost_to_cover > 0:
+            breakeven_cycles = round(cost_to_cover / funding_1c_usd, 1)
+        else:
+            breakeven_cycles = 1.0  # Already in profit even without funding
+    else:
+        breakeven_cycles = 999.0
+    
+    # 6. Capital Scaling
+    units = (capital_usd / perp_bid) if perp_bid > 0 else 0.0
+    total_net_1c_usd = units * net_1c_usd
+    total_net_3c_usd = units * net_3c_usd
+    
+    return ArbitrageItem(
+        symbol=symbol,
+        asset_name=asset_name,
+        exchange=exchange,
+        perp_symbol=perp_symbol,
+        qf_symbol=qf_symbol,
+        perp_bid=round(perp_bid, 4),
+        perp_ask=round(perp_ask, 4),
+        perp_last=round(perp_last, 4),
+        qf_bid=round(qf_bid, 4),
+        qf_ask=round(qf_ask, 4),
+        qf_last=round(qf_last, 4),
+        funding_rate_pct=round(funding_rate_pct, 4),
+        next_funding_time_ms=next_funding_time_ms,
+        funding_countdown=countdown,
+        funding_interval_hours=funding_interval_hours,
+        spread_in_usd=round(spread_in_usd, 4),
+        spread_out_usd=round(spread_out_usd, 4),
+        spread_total_usd=round(spread_total_usd, 4),
+        spread_total_pct=round(spread_total_pct, 4),
+        fee_exchange_pct=round(round_trip_fee_pct, 4),
+        fee_total_usd=round(fee_total_usd, 4),
+        funding_1c_usd=round(funding_1c_usd, 4),
+        net_1c_usd=round(net_1c_usd, 4),
+        net_1c_pct=round(net_1c_pct, 4),
+        funding_3c_usd=round(funding_3c_usd, 4),
+        net_3c_usd=round(net_3c_usd, 4),
+        net_3c_pct=round(net_3c_pct, 4),
+        breakeven_cycles=breakeven_cycles,
+        is_profitable_1c=(net_1c_usd > 0),
+        is_profitable_3c=(net_3c_usd > 0),
+        capital_usd=round(capital_usd, 2),
+        units=round(units, 4),
+        total_net_1c_usd=round(total_net_1c_usd, 2),
+        total_net_3c_usd=round(total_net_3c_usd, 2),
+    )
+
+
+def get_poc_arbitrage_data(
+    capital_usd: float = 10000.0,
+    referral_discount_pct: float = 45.0,
+) -> ArbitrageResponse:
+    """
+    Fetch and compute Phase 1 PoC arbitrage data for BTCUSDT and ETHUSDT.
+    """
+    # 1. Fetch live Quantfury trades for BTC and ETH
+    qf_quotes = fetch_quantfury_trades_batch(["BTC/USDT", "ETH/USDT"])
+    
+    # 2. Fetch BingX data
+    bingx_tickers, bingx_fundings = fetch_bingx_tickers_and_funding()
+    
+    # 3. Fetch Bybit data
+    bybit_tickers = fetch_bybit_linear_tickers()
+    
+    items: list[ArbitrageItem] = []
+    
+    # Definition of PoC target pairs
+    poc_targets = [
+        {
+            "symbol": "BTC",
+            "asset_name": "Bitcoin",
+            "qf_symbol": "BTC/USDT",
+            "bingx_symbol": "BTC-USDT",
+            "bybit_symbol": "BTCUSDT",
+        },
+        {
+            "symbol": "ETH",
+            "asset_name": "Ethereum",
+            "qf_symbol": "ETH/USDT",
+            "bingx_symbol": "ETH-USDT",
+            "bybit_symbol": "ETHUSDT",
+        },
+    ]
+    
+    for t in poc_targets:
+        sym = t["symbol"]
+        name = t["asset_name"]
+        qf_sym = t["qf_symbol"]
+        qf_data = qf_quotes.get(qf_sym, {"bid": 0.0, "ask": 0.0, "last": 0.0})
+        
+        # A. BingX Row
+        bng_sym = t["bingx_symbol"]
+        bng_tick = bingx_tickers.get(bng_sym, {})
+        bng_fund = bingx_fundings.get(bng_sym, {})
+        if bng_tick.get("bid") and qf_data.get("ask"):
+            item_bng = calculate_arbitrage_item(
+                symbol=sym,
+                asset_name=name,
+                exchange="bingx",
+                perp_symbol=bng_sym,
+                qf_symbol=qf_sym,
+                perp_bid=bng_tick.get("bid", 0.0),
+                perp_ask=bng_tick.get("ask", 0.0),
+                perp_last=bng_tick.get("last", 0.0),
+                qf_bid=qf_data["bid"],
+                qf_ask=qf_data["ask"],
+                qf_last=qf_data["last"],
+                funding_rate_raw=bng_fund.get("rate", 0.0001),
+                next_funding_time_ms=bng_fund.get("next_time_ms"),
+                funding_interval_hours=bng_fund.get("interval_hours", 8),
+                base_taker_fee=0.0005,  # 0.05% taker BingX
+                referral_discount_pct=referral_discount_pct,
+                capital_usd=capital_usd,
+            )
+            items.append(item_bng)
+            
+        # B. Bybit Row
+        byb_sym = t["bybit_symbol"]
+        byb_tick = bybit_tickers.get(byb_sym, {})
+        if byb_tick.get("bid") and qf_data.get("ask"):
+            item_byb = calculate_arbitrage_item(
+                symbol=sym,
+                asset_name=name,
+                exchange="bybit",
+                perp_symbol=byb_sym,
+                qf_symbol=qf_sym,
+                perp_bid=byb_tick.get("bid", 0.0),
+                perp_ask=byb_tick.get("ask", 0.0),
+                perp_last=byb_tick.get("last", 0.0),
+                qf_bid=qf_data["bid"],
+                qf_ask=qf_data["ask"],
+                qf_last=qf_data["last"],
+                funding_rate_raw=byb_tick.get("rate", 0.0001),
+                next_funding_time_ms=byb_tick.get("next_time_ms"),
+                funding_interval_hours=byb_tick.get("interval_hours", 8),
+                base_taker_fee=0.00055,  # 0.055% taker Bybit
+                referral_discount_pct=referral_discount_pct,
+                capital_usd=capital_usd,
+            )
+            items.append(item_byb)
+
+    return ArbitrageResponse(
+        items=items,
+        capital_usd=capital_usd,
+        referral_discount_pct=referral_discount_pct,
+        updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+    )
