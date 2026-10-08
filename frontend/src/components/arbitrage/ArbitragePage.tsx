@@ -2,16 +2,13 @@ import React, { useEffect, useState, useMemo } from 'react';
 import {
   Zap,
   RefreshCw,
-  TrendingUp,
   DollarSign,
   Percent,
   Clock,
-  ShieldCheck,
   ChevronDown,
   ChevronUp,
   Info,
-  CheckCircle2,
-  AlertCircle
+  AlertCircle,
 } from 'lucide-react';
 import type { ArbitrageItem, ArbitrageResponse } from '../../types';
 import { fetchArbitragePoc } from '../../services/api';

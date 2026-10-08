@@ -1,3 +1,4 @@
+import type {
   ArbitrageResponse,
   BybitCategory,
   CustomWatchlist,
