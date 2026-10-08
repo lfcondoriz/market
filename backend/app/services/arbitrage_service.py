@@ -7,9 +7,39 @@ import requests
 from curl_cffi import requests as cffi_requests
 
 from app.schemas.arbitrage import ArbitrageItem, ArbitrageResponse
+from app.services.arbitrage_catalog import load_catalog
 from app.services.dividends.quantfury import QUANTFURY_BASE_URL, QUANTFURY_HEADERS
 
 logger = logging.getLogger(__name__)
+
+
+def get_us_stock_market_status() -> tuple[bool, str]:
+    """
+    Checks if US regular equity market (NYSE/Nasdaq) is currently open.
+    Regular trading session: Mon-Fri 09:30 - 16:00 US Eastern Time (EDT/EST).
+    """
+    now_utc = datetime.now(timezone.utc)
+    # EDT is UTC-4 in October
+    ny_hour = (now_utc.hour - 4) % 24
+    ny_minute = now_utc.minute
+    weekday = now_utc.weekday()  # 0: Mon, 4: Fri, 5: Sat, 6: Sun
+
+    if weekday >= 5:
+        return False, "Cerrado (Fin de semana - Abre Lunes 09:30 EST)"
+
+    ny_time_minutes = ny_hour * 60 + ny_minute
+    open_minutes = 9 * 60 + 30  # 09:30 AM
+    close_minutes = 16 * 60     # 16:00 PM
+
+    if open_minutes <= ny_time_minutes < close_minutes:
+        return True, "Mercado Abierto (Sesión Regular NYSE/Nasdaq)"
+    elif ny_time_minutes < open_minutes:
+        diff_mins = open_minutes - ny_time_minutes
+        h = diff_mins // 60
+        m = diff_mins % 60
+        return False, f"Cerrado (Abre en {h}h {m}m - 09:30 EST)"
+    else:
+        return False, "Cerrado (Post-Market finalizado - Abre mañana 09:30 EST)"
 
 
 def _format_countdown(next_time_ms: int | None) -> str:
@@ -215,6 +245,7 @@ def calculate_arbitrage_item(
     base_taker_fee: float,
     referral_discount_pct: float,
     capital_usd: float,
+    category: str = "crypto",
 ) -> ArbitrageItem:
     """
     Perform the exact arbitrage calculations per unit and scaled by capital.
@@ -311,6 +342,7 @@ def calculate_arbitrage_item(
         breakeven_cycles=breakeven_cycles,
         is_profitable_1c=(net_1c_usd > 0),
         is_profitable_3c=(net_3c_usd > 0),
+        category=category,
         strategy_direction=strategy_direction,
         direction_label=direction_label,
         capital_usd=round(capital_usd, 2),
@@ -325,12 +357,31 @@ def calculate_arbitrage_item(
 def get_poc_arbitrage_data(
     capital_usd: float = 10000.0,
     referral_discount_pct: float = 45.0,
+    category: str = "all",
 ) -> ArbitrageResponse:
     """
-    Fetch and compute Phase 1 PoC arbitrage data for BTCUSDT and ETHUSDT.
+    Fetch and compute live delta-neutral arbitrage opportunity metrics across catalog.
+    Supports filtering by category: 'all' | 'crypto' | 'stocks' | 'etfs'.
     """
-    # 1. Fetch live Quantfury trades for BTC and ETH (with cache and spot fallback)
-    qf_quotes, qf_source = fetch_quantfury_trades_batch(["BTC/USDT", "ETH/USDT"])
+    catalog = load_catalog()
+    
+    if category in ("crypto", "cripto"):
+        targets = catalog.get("crypto", [])
+    elif category in ("stocks", "stock", "acciones"):
+        targets = catalog.get("stocks", [])
+    elif category in ("etfs", "etf"):
+        targets = catalog.get("etfs", [])
+    else:
+        # Default 'all': curated liquid selection
+        targets = (
+            catalog.get("crypto", [])[:10]
+            + catalog.get("stocks", [])[:20]
+            + catalog.get("etfs", [])[:6]
+        )
+
+    # 1. Fetch live Quantfury trades in batch
+    qf_symbols = list({t["qf_symbol"] for t in targets if t.get("qf_symbol")})
+    qf_quotes, qf_source = fetch_quantfury_trades_batch(qf_symbols)
     
     # 2. Fetch BingX data
     bingx_tickers, bingx_fundings = fetch_bingx_tickers_and_funding()
@@ -340,85 +391,78 @@ def get_poc_arbitrage_data(
     
     items: list[ArbitrageItem] = []
     
-    # Definition of PoC target pairs
-    poc_targets = [
-        {
-            "symbol": "BTC",
-            "asset_name": "Bitcoin",
-            "qf_symbol": "BTC/USDT",
-            "bingx_symbol": "BTC-USDT",
-            "bybit_symbol": "BTCUSDT",
-        },
-        {
-            "symbol": "ETH",
-            "asset_name": "Ethereum",
-            "qf_symbol": "ETH/USDT",
-            "bingx_symbol": "ETH-USDT",
-            "bybit_symbol": "ETHUSDT",
-        },
-    ]
-    
-    for t in poc_targets:
+    for t in targets:
         sym = t["symbol"]
         name = t["asset_name"]
+        cat = t.get("category", "crypto")
         qf_sym = t["qf_symbol"]
         qf_data = qf_quotes.get(qf_sym, {"bid": 0.0, "ask": 0.0, "last": 0.0})
         
         # A. BingX Row
-        bng_sym = t["bingx_symbol"]
-        bng_tick = bingx_tickers.get(bng_sym, {})
-        bng_fund = bingx_fundings.get(bng_sym, {})
-        if bng_tick.get("bid") and qf_data.get("ask"):
-            item_bng = calculate_arbitrage_item(
-                symbol=sym,
-                asset_name=name,
-                exchange="bingx",
-                perp_symbol=bng_sym,
-                qf_symbol=qf_sym,
-                perp_bid=bng_tick.get("bid", 0.0),
-                perp_ask=bng_tick.get("ask", 0.0),
-                perp_last=bng_tick.get("last", 0.0),
-                qf_bid=qf_data["bid"],
-                qf_ask=qf_data["ask"],
-                qf_last=qf_data["last"],
-                funding_rate_raw=bng_fund.get("rate", 0.0001),
-                next_funding_time_ms=bng_fund.get("next_time_ms"),
-                funding_interval_hours=bng_fund.get("interval_hours", 8),
-                base_taker_fee=0.0005,  # 0.05% taker BingX
-                referral_discount_pct=referral_discount_pct,
-                capital_usd=capital_usd,
-            )
-            items.append(item_bng)
+        bng_sym = t.get("bingx_symbol")
+        if bng_sym:
+            bng_tick = bingx_tickers.get(bng_sym, {})
+            bng_fund = bingx_fundings.get(bng_sym, {})
+            if bng_tick.get("bid") and qf_data.get("ask"):
+                item_bng = calculate_arbitrage_item(
+                    symbol=sym,
+                    asset_name=name,
+                    category=cat,
+                    exchange="bingx",
+                    perp_symbol=bng_sym,
+                    qf_symbol=qf_sym,
+                    perp_bid=bng_tick.get("bid", 0.0),
+                    perp_ask=bng_tick.get("ask", 0.0),
+                    perp_last=bng_tick.get("last", 0.0),
+                    qf_bid=qf_data["bid"],
+                    qf_ask=qf_data["ask"],
+                    qf_last=qf_data["last"],
+                    funding_rate_raw=bng_fund.get("rate", 0.0001),
+                    next_funding_time_ms=bng_fund.get("next_time_ms"),
+                    funding_interval_hours=bng_fund.get("interval_hours", 8),
+                    base_taker_fee=0.0005,  # 0.05% taker BingX
+                    referral_discount_pct=referral_discount_pct,
+                    capital_usd=capital_usd,
+                )
+                items.append(item_bng)
             
-        # B. Bybit Row
-        byb_sym = t["bybit_symbol"]
-        byb_tick = bybit_tickers.get(byb_sym, {})
-        if byb_tick.get("bid") and qf_data.get("ask"):
-            item_byb = calculate_arbitrage_item(
-                symbol=sym,
-                asset_name=name,
-                exchange="bybit",
-                perp_symbol=byb_sym,
-                qf_symbol=qf_sym,
-                perp_bid=byb_tick.get("bid", 0.0),
-                perp_ask=byb_tick.get("ask", 0.0),
-                perp_last=byb_tick.get("last", 0.0),
-                qf_bid=qf_data["bid"],
-                qf_ask=qf_data["ask"],
-                qf_last=qf_data["last"],
-                funding_rate_raw=byb_tick.get("rate", 0.0001),
-                next_funding_time_ms=byb_tick.get("next_time_ms"),
-                funding_interval_hours=byb_tick.get("interval_hours", 8),
-                base_taker_fee=0.00055,  # 0.055% taker Bybit
-                referral_discount_pct=referral_discount_pct,
-                capital_usd=capital_usd,
-            )
-            items.append(item_byb)
+        # B. Bybit Row (if listed)
+        byb_sym = t.get("bybit_symbol")
+        if byb_sym:
+            byb_tick = bybit_tickers.get(byb_sym, {})
+            if byb_tick.get("bid") and qf_data.get("ask"):
+                item_byb = calculate_arbitrage_item(
+                    symbol=sym,
+                    asset_name=name,
+                    category=cat,
+                    exchange="bybit",
+                    perp_symbol=byb_sym,
+                    qf_symbol=qf_sym,
+                    perp_bid=byb_tick.get("bid", 0.0),
+                    perp_ask=byb_tick.get("ask", 0.0),
+                    perp_last=byb_tick.get("last", 0.0),
+                    qf_bid=qf_data["bid"],
+                    qf_ask=qf_data["ask"],
+                    qf_last=qf_data["last"],
+                    funding_rate_raw=byb_tick.get("rate", 0.0001),
+                    next_funding_time_ms=byb_tick.get("next_time_ms"),
+                    funding_interval_hours=byb_tick.get("interval_hours", 8),
+                    base_taker_fee=0.00055,  # 0.055% taker Bybit
+                    referral_discount_pct=referral_discount_pct,
+                    capital_usd=capital_usd,
+                )
+                items.append(item_byb)
+
+    is_open, market_status_text = get_us_stock_market_status()
 
     return ArbitrageResponse(
         items=items,
         capital_usd=capital_usd,
         referral_discount_pct=referral_discount_pct,
+        category=category,
+        stock_market_status=market_status_text,
+        is_stock_market_open=is_open,
+        total_catalog_pairs=len(catalog.get("all", [])),
         qf_source=qf_source,
         updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
     )

@@ -22,6 +22,7 @@ export const ArbitragePage: React.FC = () => {
   // Interactive User Controls
   const [capital, setCapital] = useState<number>(10000);
   const [referralDiscount, setReferralDiscount] = useState<number>(45);
+  const [category, setCategory] = useState<'all' | 'crypto' | 'stocks' | 'etfs'>('all');
   const [exchangeFilter, setExchangeFilter] = useState<'all' | 'bingx' | 'bybit'>('all');
   const [showDetailedSpreads, setShowDetailedSpreads] = useState<boolean>(false);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
@@ -29,7 +30,7 @@ export const ArbitragePage: React.FC = () => {
 
   const fetchData = async () => {
     try {
-      const json = await fetchArbitragePoc(capital, referralDiscount);
+      const json = await fetchArbitragePoc(capital, referralDiscount, category);
       setData(json);
       setError(null);
     } catch (err: any) {
@@ -43,7 +44,7 @@ export const ArbitragePage: React.FC = () => {
   // Initial fetch and auto-refresh interval
   useEffect(() => {
     fetchData();
-  }, [capital, referralDiscount]);
+  }, [capital, referralDiscount, category]);
 
   useEffect(() => {
     if (!autoRefresh) return;
@@ -51,7 +52,7 @@ export const ArbitragePage: React.FC = () => {
       fetchData();
     }, 15000);
     return () => clearInterval(interval);
-  }, [autoRefresh, capital, referralDiscount]);
+  }, [autoRefresh, capital, referralDiscount, category]);
 
   const filteredItems = useMemo(() => {
     if (!data?.items) return [];
@@ -102,7 +103,7 @@ export const ArbitragePage: React.FC = () => {
           <div className="stat-card">
             <span className="stat-label">Pares Auditados</span>
             <span className="stat-val">{stats.total} Pares</span>
-            <span className="stat-sub">BTCUSDT & ETHUSDT (Fase 1)</span>
+            <span className="stat-sub">{data?.total_catalog_pairs || 268} Mapeados en Catálogo</span>
           </div>
 
           <div className="stat-card">
@@ -126,12 +127,14 @@ export const ArbitragePage: React.FC = () => {
           </div>
 
           <div className="stat-card">
-            <span className="stat-label">Estado Quantfury</span>
+            <span className="stat-label">Bolsa Wall Street (NYSE/NSQ)</span>
             <div className="qf-status-pill">
-              <span className="live-dot" />
-              <span>{data?.qf_source || 'Conexión Directa QF'}</span>
+              <span className={`live-dot ${data?.is_stock_market_open ? 'open' : 'closed'}`} />
+              <span style={{ color: data?.is_stock_market_open ? '#10b981' : '#f59e0b', fontSize: '0.8rem', fontWeight: 600 }}>
+                {data?.stock_market_status || 'Cerrado'}
+              </span>
             </div>
-            <span className="stat-sub">Última sinc: {data?.updated_at || '--'}</span>
+            <span className="stat-sub">QF: {data?.qf_source || 'Feed Directo'}</span>
           </div>
         </div>
       </div>
@@ -171,6 +174,37 @@ export const ArbitragePage: React.FC = () => {
               onChange={(e) => setReferralDiscount(Number(e.target.value) || 0)}
               title="Descuento o cashback por referido en exchange (ej. 45% en BingX)"
             />
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="control-item">
+            <label>Categoría:</label>
+            <div className="pill-group">
+              <button
+                className={`filter-pill ${category === 'all' ? 'active' : ''}`}
+                onClick={() => setCategory('all')}
+              >
+                Todas
+              </button>
+              <button
+                className={`filter-pill ${category === 'crypto' ? 'active' : ''}`}
+                onClick={() => setCategory('crypto')}
+              >
+                Cripto (44)
+              </button>
+              <button
+                className={`filter-pill ${category === 'stocks' ? 'active' : ''}`}
+                onClick={() => setCategory('stocks')}
+              >
+                Acciones (204)
+              </button>
+              <button
+                className={`filter-pill ${category === 'etfs' ? 'active' : ''}`}
+                onClick={() => setCategory('etfs')}
+              >
+                ETFs (20)
+              </button>
+            </div>
           </div>
 
           {/* Exchange Filter Pills */}
@@ -289,7 +323,14 @@ export const ArbitragePage: React.FC = () => {
                         {/* 1. Activo & Exchanges */}
                         <td className="text-left">
                           <div className="asset-cell">
-                            <span className="asset-sym">{item.symbol}</span>
+                            <div className="asset-title-row">
+                              <span className="asset-sym">{item.symbol}</span>
+                              {item.category && (
+                                <span className={`tag-cat ${item.category}`}>
+                                  {item.category === 'crypto' ? 'CRIPTO' : item.category === 'stock' ? 'ACCIÓN' : 'ETF'}
+                                </span>
+                              )}
+                            </div>
                             <span className="asset-name">{item.asset_name}</span>
                             <div className="exchange-tags">
                               <span className={`tag-ex ${isBng ? 'bng' : 'byb'}`}>

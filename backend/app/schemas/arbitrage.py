@@ -46,6 +46,7 @@ class ArbitrageItem(BaseModel):
     is_profitable_1c: bool = Field(..., description="True if net profit in 1 cycle is positive")
     is_profitable_3c: bool = Field(..., description="True if net profit in 3 cycles is positive")
     
+    category: str = Field("crypto", description="Asset category: crypto | stock | etf")
     strategy_direction: str = Field("SHORT_PERP_LONG_QF", description="SHORT_PERP_LONG_QF | LONG_PERP_SHORT_QF")
     direction_label: str = Field("Short Perp / Long QF", description="Human readable strategy direction")
     
@@ -61,5 +62,9 @@ class ArbitrageResponse(BaseModel):
     items: list[ArbitrageItem]
     capital_usd: float
     referral_discount_pct: float
+    category: str = Field("all", description="Filter category: all | crypto | stock | etf")
+    stock_market_status: str = Field("Cerrado (Abre 9:30 AM EST)", description="Status of US Stock market")
+    is_stock_market_open: bool = Field(False, description="Whether US Stock market is open")
+    total_catalog_pairs: int = Field(268, description="Total mapped pairs in catalog")
     qf_source: str = Field("Feed Directo QF", description="Source of QF pricing: direct | underlying_spot")
     updated_at: str

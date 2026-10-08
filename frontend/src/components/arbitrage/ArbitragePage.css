@@ -110,6 +110,16 @@
   box-shadow: 0 0 8px #10b981;
 }
 
+.live-dot.open {
+  background-color: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+
+.live-dot.closed {
+  background-color: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
+}
+
 /* Control Bar */
 .arbitrage-controls-bar {
   display: flex;
@@ -330,6 +340,38 @@
   font-weight: 700;
   font-size: 0.95rem;
   color: #f0f6fc;
+}
+
+.asset-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tag-cat {
+  font-size: 0.58rem;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.tag-cat.crypto {
+  background-color: rgba(139, 92, 246, 0.15);
+  color: #a78bfa;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+}
+
+.tag-cat.stock {
+  background-color: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.tag-cat.etf {
+  background-color: rgba(236, 72, 153, 0.15);
+  color: #f472b6;
+  border: 1px solid rgba(236, 72, 153, 0.3);
 }
 
 .asset-name {

@@ -317,6 +317,7 @@ export interface ArbitrageItem {
   breakeven_cycles: number;
   is_profitable_1c: boolean;
   is_profitable_3c: boolean;
+  category?: string;
   strategy_direction?: string;
   direction_label?: string;
   capital_usd: number;
@@ -330,6 +331,10 @@ export interface ArbitrageResponse {
   items: ArbitrageItem[];
   capital_usd: number;
   referral_discount_pct: number;
+  category?: string;
+  stock_market_status?: string;
+  is_stock_market_open?: boolean;
+  total_catalog_pairs?: number;
   qf_source?: string;
   updated_at: string;
 }

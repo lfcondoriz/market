@@ -303,11 +303,13 @@ export async function runGridBacktest(params: GridBacktestRequest): Promise<Grid
 
 export async function fetchArbitragePoc(
   capital: number = 10000,
-  referralDiscountPct: number = 45
+  referralDiscountPct: number = 45,
+  category: string = 'all'
 ): Promise<ArbitrageResponse> {
   const params = new URLSearchParams({
     capital: capital.toString(),
     referral_discount_pct: referralDiscountPct.toString(),
+    category,
   });
   const res = await fetch(`${API_BASE_URL}/arbitrage/poc?${params.toString()}`);
   if (!res.ok) {
