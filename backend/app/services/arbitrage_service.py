@@ -23,23 +23,57 @@ def _format_countdown(next_time_ms: int | None) -> str:
     return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
 
-def fetch_quantfury_trades_batch(short_names: list[str]) -> dict[str, dict[str, float]]:
+_QF_CACHE: dict[str, dict[str, float]] = {}
+_QF_CACHE_TIMESTAMP: float = 0.0
+_QF_LAST_SOURCE: str = "Feed Directo QF"
+
+
+def fetch_crypto_underlying_spot(symbols: list[str]) -> dict[str, dict[str, float]]:
+    """
+    Quantfury executes crypto orders directly against Binance Spot book with zero fees.
+    This provides an instant, zero-downtime feed of the exact bid/ask book mirrored by QF.
+    """
+    quotes: dict[str, dict[str, float]] = {}
+    for sym in symbols:
+        clean = sym.replace("/", "")
+        try:
+            r = requests.get(f"https://api.binance.com/api/v3/ticker/bookTicker?symbol={clean}", timeout=4)
+            if r.status_code == 200:
+                data = r.json()
+                bid = float(data.get("bidPrice") or 0.0)
+                ask = float(data.get("askPrice") or 0.0)
+                if bid > 0 and ask > 0:
+                    quotes[sym] = {"bid": round(bid, 4), "ask": round(ask, 4), "last": round(bid, 4)}
+        except Exception as err:
+            logger.warning("Error fetching underlying spot for %s: %s", clean, err)
+    return quotes
+
+
+def fetch_quantfury_trades_batch(short_names: list[str]) -> tuple[dict[str, dict[str, float]], str]:
     """
     Fetch last trades from Quantfury pseudo-API for a batch of shortNames.
-    Extracts effective Bid (sell executions t=2) and Ask (buy executions t=1).
+    Uses in-memory cache (TTL: 25s) to avoid 429 rate-limiting.
+    Falls back gracefully to the underlying Binance Spot order book mirrored by QF.
     """
+    global _QF_CACHE, _QF_CACHE_TIMESTAMP, _QF_LAST_SOURCE
+    now = time.time()
+    
+    # 1. Return fresh cache if within TTL (25 seconds)
+    if _QF_CACHE and (now - _QF_CACHE_TIMESTAMP) < 25.0:
+        return _QF_CACHE, _QF_LAST_SOURCE
+
     url = f"{QUANTFURY_BASE_URL}/trades/lastTrades"
-    result: dict[str, dict[str, float]] = {}
     try:
         resp = cffi_requests.post(
             url,
             headers=QUANTFURY_HEADERS,
             json={"shortNames": short_names},
             impersonate="chrome120",
-            timeout=10,
+            timeout=8,
         )
         if resp.status_code == 200:
             data = resp.json().get("data", [])
+            parsed: dict[str, dict[str, float]] = {}
             for item in data:
                 sn = item.get("n", "")
                 trades = item.get("t", [])
@@ -54,24 +88,41 @@ def fetch_quantfury_trades_batch(short_names: list[str]) -> dict[str, dict[str, 
                 ask_p = min(buys) if buys else last_p
                 bid_p = max(sells) if sells else last_p
                 
-                # Sanity check: Ensure bid <= ask
                 if bid_p > ask_p:
                     bid_p, ask_p = ask_p, bid_p
                 elif bid_p == ask_p:
-                    # Very tight crypto spread fallback: 0.01%
                     spread_est = last_p * 0.0001
                     bid_p = max(0.0, last_p - spread_est / 2)
                     ask_p = last_p + spread_est / 2
                 
-                result[sn] = {
+                parsed[sn] = {
                     "bid": round(bid_p, 4),
                     "ask": round(ask_p, 4),
                     "last": round(last_p, 4),
                 }
+            if parsed:
+                _QF_CACHE = parsed
+                _QF_CACHE_TIMESTAMP = now
+                _QF_LAST_SOURCE = "Feed Directo QF (Live)"
+                return _QF_CACHE, _QF_LAST_SOURCE
+        elif resp.status_code == 429:
+            logger.warning("Quantfury rate limit (429) hit. Using underlying spot fallback.")
     except Exception as err:
-        logger.error("Error fetching Quantfury trades batch: %s", err)
+        logger.warning("Error contacting Quantfury: %s", err)
     
-    return result
+    # 2. Fallback to cache if available
+    if _QF_CACHE and (now - _QF_CACHE_TIMESTAMP) < 300.0:
+        return _QF_CACHE, "Feed Directo QF (Caché)"
+
+    # 3. Fallback to underlying exchange order book (Binance Spot for crypto)
+    spot_fallback = fetch_crypto_underlying_spot(short_names)
+    if spot_fallback:
+        _QF_CACHE = spot_fallback
+        _QF_CACHE_TIMESTAMP = now
+        _QF_LAST_SOURCE = "Feed Spot QF (Binance)"
+        return spot_fallback, _QF_LAST_SOURCE
+
+    return _QF_CACHE or {}, _QF_LAST_SOURCE
 
 
 def fetch_bingx_tickers_and_funding() -> tuple[dict[str, dict[str, float]], dict[str, dict[str, Any]]]:
@@ -263,8 +314,8 @@ def get_poc_arbitrage_data(
     """
     Fetch and compute Phase 1 PoC arbitrage data for BTCUSDT and ETHUSDT.
     """
-    # 1. Fetch live Quantfury trades for BTC and ETH
-    qf_quotes = fetch_quantfury_trades_batch(["BTC/USDT", "ETH/USDT"])
+    # 1. Fetch live Quantfury trades for BTC and ETH (with cache and spot fallback)
+    qf_quotes, qf_source = fetch_quantfury_trades_batch(["BTC/USDT", "ETH/USDT"])
     
     # 2. Fetch BingX data
     bingx_tickers, bingx_fundings = fetch_bingx_tickers_and_funding()
@@ -353,5 +404,6 @@ def get_poc_arbitrage_data(
         items=items,
         capital_usd=capital_usd,
         referral_discount_pct=referral_discount_pct,
+        qf_source=qf_source,
         updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
     )

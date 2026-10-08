@@ -57,4 +57,5 @@ class ArbitrageResponse(BaseModel):
     items: list[ArbitrageItem]
     capital_usd: float
     referral_discount_pct: float
+    qf_source: str = Field("Feed Directo QF", description="Source of QF pricing: direct | underlying_spot")
     updated_at: str

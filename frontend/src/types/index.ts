@@ -327,5 +327,6 @@ export interface ArbitrageResponse {
   items: ArbitrageItem[];
   capital_usd: number;
   referral_discount_pct: number;
+  qf_source?: string;
   updated_at: string;
 }

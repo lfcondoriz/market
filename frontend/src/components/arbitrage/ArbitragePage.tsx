@@ -48,7 +48,7 @@ export const ArbitragePage: React.FC = () => {
     if (!autoRefresh) return;
     const interval = setInterval(() => {
       fetchData();
-    }, 5000);
+    }, 15000);
     return () => clearInterval(interval);
   }, [autoRefresh, capital, referralDiscount]);
 
@@ -126,7 +126,7 @@ export const ArbitragePage: React.FC = () => {
             <span className="stat-label">Estado Quantfury</span>
             <div className="qf-status-pill">
               <span className="live-dot" />
-              <span>Pseudo-API Activa</span>
+              <span>{data?.qf_source || 'Conexión Directa QF'}</span>
             </div>
             <span className="stat-sub">Última sinc: {data?.updated_at || '--'}</span>
           </div>
@@ -201,10 +201,10 @@ export const ArbitragePage: React.FC = () => {
           <button
             className={`auto-refresh-btn ${autoRefresh ? 'active' : ''}`}
             onClick={() => setAutoRefresh(!autoRefresh)}
-            title="Activar/Desactivar actualización automática cada 5 segundos"
+            title="Activar/Desactivar actualización automática cada 15 segundos"
           >
             <span className={`refresh-indicator ${autoRefresh ? 'pulse' : ''}`} />
-            <span>Auto (5s)</span>
+            <span>Auto (15s)</span>
           </button>
 
           <button
