@@ -61,6 +61,14 @@ def run_instruments_pipeline(
             bingx_res = ingest_bingx_instruments(category=category)
             total_records += (bingx_res or 0)
 
+        # Refresh Quantfury <-> Exchanges arbitrage catalog
+        try:
+            from app.services.arbitrage_catalog import build_and_save_catalog
+            build_and_save_catalog()
+            logger.info("Pipeline: Refreshed multi-asset arbitrage catalog.")
+        except Exception as cat_err:
+            logger.warning("Pipeline: Could not refresh arbitrage catalog: %s", cat_err)
+
         finish_pipeline_run(
             run_id=run.id,
             status="success",
