@@ -282,7 +282,9 @@ def refresh_funding_metrics_summary(
             ROUND(CAST(a.std_dev as numeric), 4),
             CASE 
                 WHEN a.std_dev IS NOT NULL AND a.std_dev > 0 
-                THEN ROUND(CAST((a.avg_total / a.std_dev) as numeric), 2) 
+                THEN ROUND(CAST((a.avg_total / a.std_dev) as numeric), 2)
+                WHEN (a.std_dev IS NULL OR a.std_dev = 0) AND a.avg_total > 0 AND a.pos_count > 0 AND a.neg_count = 0
+                THEN 10.00
                 ELSE 0.0 
             END,
             a.count_total,
@@ -467,7 +469,8 @@ def get_market_summary(
                 m.history_days,
                 i.symbol_type,
                 i.display_name,
-                i.api_symbol
+                i.api_symbol,
+                i.funding_interval
             FROM funding_metrics_summary m
             LEFT JOIN instruments i ON m.exchange = i.exchange AND m.category = i.category AND m.symbol = i.symbol
             {where_clause}
@@ -480,9 +483,12 @@ def get_market_summary(
         for r in rows:
             sym = r.symbol
             row_exchange = r.exchange
+            interval_mins = r.funding_interval or 480
+            intervals_per_day = round(1440.0 / interval_mins, 2) if interval_mins > 0 else 3.0
+
             settled_val = float(r.settled_funding_rate or 0.0)
             settled_pct = settled_val * 100
-            settled_apr = settled_pct * 3 * 365
+            settled_apr = settled_pct * intervals_per_day * 365
 
             # Select appropriate live ticker source
             if row_exchange == "bybit":
@@ -552,13 +558,13 @@ def get_market_summary(
                 live_val = settled_val
                 live_pct = settled_pct
 
-            live_apr = live_pct * 3 * 365
+            live_apr = live_pct * intervals_per_day * 365
             total_live_pct += live_pct
 
             # Calculate break-even days for 0.10% total fee
             break_even_days = None
             if live_pct > 0:
-                daily_yield = live_pct * 3
+                daily_yield = live_pct * intervals_per_day
                 if daily_yield > 0:
                     break_even_days = round(0.10 / daily_yield, 1)
 
@@ -578,6 +584,7 @@ def get_market_summary(
                     symbol_type=r.symbol_type or "crypto",
                     display_name=r.display_name,
                     api_symbol=r.api_symbol,
+                    funding_interval=r.funding_interval,
                     last_price=last_price,
                     price_24h_pct=price_24h_pct,
                     turnover_24h=turnover_24h,

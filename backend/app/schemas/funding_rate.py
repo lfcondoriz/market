@@ -28,6 +28,7 @@ class FundingRateSummaryItem(BaseModel):
     symbol_type: str | None = None
     display_name: str | None = None
     api_symbol: str | None = None
+    funding_interval: int | None = None  # Minutes between settlements (e.g. 480 for 8h, 240 for 4h, 60 for 1h)
 
     # Live market ticker fields (Bybit / BingX)
     last_price: float | None = None

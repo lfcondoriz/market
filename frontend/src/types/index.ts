@@ -74,6 +74,7 @@ export interface FundingRateSummaryItem {
   open_interest_value?: number; // OI in USDT
   oi_vol_ratio?: number; // Ratio OI / 24h Turnover
   is_market_closed?: boolean; // True when contract is outside trading hours and price is from last close
+  funding_interval?: number; // Minutes between settlements (e.g. 480 for 8h, 240 for 4h, 60 for 1h)
 
   // Live estimated rate
   live_funding_rate?: number;

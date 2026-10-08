@@ -1245,7 +1245,8 @@ export const FundingScanner: React.FC = () => {
 
                               case 'avg_30d': {
                                 const val = item.avg_30d_pct ?? 0;
-                                const apr = val * 3 * 365;
+                                const intervalsPerDay = item.funding_interval && item.funding_interval > 0 ? 1440 / item.funding_interval : 3;
+                                const apr = val * intervalsPerDay * 365;
                                 return (
                                   <div key={col.id} className="screener-td text-right">
                                     <div className="rate-main-cell">
@@ -1266,7 +1267,8 @@ export const FundingScanner: React.FC = () => {
 
                               case 'avg_180d': {
                                 const val = item.avg_180d_pct ?? 0;
-                                const apr = val * 3 * 365;
+                                const intervalsPerDay = item.funding_interval && item.funding_interval > 0 ? 1440 / item.funding_interval : 3;
+                                const apr = val * intervalsPerDay * 365;
                                 return (
                                   <div key={col.id} className="screener-td text-right">
                                     <div className="rate-main-cell">
@@ -1287,7 +1289,8 @@ export const FundingScanner: React.FC = () => {
 
                               case 'avg_1y': {
                                 const val = item.avg_1y_pct ?? 0;
-                                const apr = val * 3 * 365;
+                                const intervalsPerDay = item.funding_interval && item.funding_interval > 0 ? 1440 / item.funding_interval : 3;
+                                const apr = val * intervalsPerDay * 365;
                                 return (
                                   <div key={col.id} className="screener-td text-right">
                                     <div className="rate-main-cell">
@@ -1308,7 +1311,8 @@ export const FundingScanner: React.FC = () => {
 
                               case 'avg_total': {
                                 const val = item.avg_total_pct ?? 0;
-                                const apr = val * 3 * 365;
+                                const intervalsPerDay = item.funding_interval && item.funding_interval > 0 ? 1440 / item.funding_interval : 3;
+                                const apr = val * intervalsPerDay * 365;
                                 return (
                                   <div key={col.id} className="screener-td text-right">
                                     <div className="rate-main-cell">
