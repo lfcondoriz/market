@@ -1,4 +1,4 @@
-import type {
+  ArbitrageResponse,
   BybitCategory,
   CustomWatchlist,
   FundingRateHistoryResponse,
@@ -10,7 +10,7 @@ import type {
   Timeframe,
 } from '../types';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8001/api/v1';
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8001/api/v1';
 
 export async function fetchInstruments(
   category: BybitCategory = 'linear',
@@ -296,6 +296,21 @@ export async function runGridBacktest(params: GridBacktestRequest): Promise<Grid
   if (!res.ok) {
     const errorData = await res.json().catch(() => null);
     throw new Error(errorData?.detail || `Error en backtest: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
+export async function fetchArbitragePoc(
+  capital: number = 10000,
+  referralDiscountPct: number = 45
+): Promise<ArbitrageResponse> {
+  const params = new URLSearchParams({
+    capital: capital.toString(),
+    referral_discount_pct: referralDiscountPct.toString(),
+  });
+  const res = await fetch(`${API_BASE_URL}/arbitrage/poc?${params.toString()}`);
+  if (!res.ok) {
+    throw new Error(`Error al obtener datos de arbitraje: ${res.statusText}`);
   }
   return await res.json();
 }

@@ -14,6 +14,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import type { ArbitrageItem, ArbitrageResponse } from '../../types';
+import { fetchArbitragePoc } from '../../services/api';
 import './ArbitragePage.css';
 
 export const ArbitragePage: React.FC = () => {
@@ -30,13 +31,7 @@ export const ArbitragePage: React.FC = () => {
 
   const fetchData = async () => {
     try {
-      const res = await fetch(
-        `/api/v1/arbitrage/poc?capital=${capital}&referral_discount_pct=${referralDiscount}`
-      );
-      if (!res.ok) {
-        throw new Error(`HTTP Error: ${res.status}`);
-      }
-      const json: ArbitrageResponse = await res.json();
+      const json = await fetchArbitragePoc(capital, referralDiscount);
       setData(json);
       setError(null);
     } catch (err: any) {
