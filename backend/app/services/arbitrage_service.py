@@ -51,18 +51,20 @@ def fetch_crypto_underlying_spot(symbols: list[str]) -> dict[str, dict[str, floa
 
 def fetch_quantfury_trades_batch(short_names: list[str]) -> tuple[dict[str, dict[str, float]], str]:
     """
-    Fetch last trades from Quantfury pseudo-API for a batch of shortNames.
-    Uses in-memory cache (TTL: 25s) to avoid 429 rate-limiting.
-    Falls back gracefully to the underlying Binance Spot order book mirrored by QF.
+    Fetch real-time Bid, Ask, and Last prices directly from Quantfury's native /price endpoint.
+    This is the exact endpoint used by trading.quantfury.com to render the Order Book,
+    'Vender' (Bid) and 'Comprar' (Ask) buttons in real-time.
+    Uses short 3-second cache to allow real-time price movement on refresh while preventing spam.
+    Falls back gracefully to Binance Spot bookTicker if Quantfury encounters any connectivity issue.
     """
     global _QF_CACHE, _QF_CACHE_TIMESTAMP, _QF_LAST_SOURCE
     now = time.time()
     
-    # 1. Return fresh cache if within TTL (25 seconds)
-    if _QF_CACHE and (now - _QF_CACHE_TIMESTAMP) < 25.0:
+    # 1. Return fresh cache if within short TTL (3 seconds)
+    if _QF_CACHE and (now - _QF_CACHE_TIMESTAMP) < 3.0:
         return _QF_CACHE, _QF_LAST_SOURCE
 
-    url = f"{QUANTFURY_BASE_URL}/trades/lastTrades"
+    url = f"{QUANTFURY_BASE_URL}/price"
     try:
         resp = cffi_requests.post(
             url,
@@ -76,28 +78,20 @@ def fetch_quantfury_trades_batch(short_names: list[str]) -> tuple[dict[str, dict
             parsed: dict[str, dict[str, float]] = {}
             for item in data:
                 sn = item.get("n", "")
-                trades = item.get("t", [])
-                if not trades:
-                    continue
+                bid = float(item.get("b") or 0.0)
+                ask = float(item.get("a") or 0.0)
+                last_p = float(item.get("p") or 0.0)
                 
-                prices = [float(t.get("p", 0.0)) for t in trades if t.get("p")]
-                buys = [float(t.get("p", 0.0)) for t in trades if t.get("t") == 1 and t.get("p")]
-                sells = [float(t.get("p", 0.0)) for t in trades if t.get("t") == 2 and t.get("p")]
-                
-                last_p = prices[0] if prices else 0.0
-                ask_p = min(buys) if buys else last_p
-                bid_p = max(sells) if sells else last_p
-                
-                if bid_p > ask_p:
-                    bid_p, ask_p = ask_p, bid_p
-                elif bid_p == ask_p:
-                    spread_est = last_p * 0.0001
-                    bid_p = max(0.0, last_p - spread_est / 2)
-                    ask_p = last_p + spread_est / 2
+                if bid == 0.0 and last_p > 0.0:
+                    bid = last_p
+                if ask == 0.0 and last_p > 0.0:
+                    ask = last_p
+                if bid > ask:
+                    bid, ask = ask, bid
                 
                 parsed[sn] = {
-                    "bid": round(bid_p, 4),
-                    "ask": round(ask_p, 4),
+                    "bid": round(bid, 4),
+                    "ask": round(ask, 4),
                     "last": round(last_p, 4),
                 }
             if parsed:
@@ -106,9 +100,10 @@ def fetch_quantfury_trades_batch(short_names: list[str]) -> tuple[dict[str, dict
                 _QF_LAST_SOURCE = "Feed Directo QF (Live)"
                 return _QF_CACHE, _QF_LAST_SOURCE
         elif resp.status_code == 429:
-            logger.warning("Quantfury rate limit (429) hit. Using underlying spot fallback.")
+            logger.warning("Quantfury /price rate limit (429) hit. Using spot fallback.")
     except Exception as err:
-        logger.warning("Error contacting Quantfury: %s", err)
+        logger.warning("Error contacting Quantfury /price: %s", err)
+
     
     # 2. Fallback to cache if available
     if _QF_CACHE and (now - _QF_CACHE_TIMESTAMP) < 300.0:
