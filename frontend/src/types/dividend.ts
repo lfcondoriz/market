@@ -24,6 +24,9 @@ export interface DividendItem {
   bingx_pnl_pct?: number;
   bingx_volume_24h?: number;
   bingx_status?: 'Trading' | 'Closed' | string;
+  bybit_is_closed?: boolean;
+  bingx_is_closed?: boolean;
+  is_market_closed?: boolean;
 }
 
 export interface SearchedAssetSummary {

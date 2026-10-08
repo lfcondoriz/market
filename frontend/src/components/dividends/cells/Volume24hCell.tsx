@@ -26,11 +26,16 @@ export const Volume24hCell: React.FC<Volume24hCellProps> = ({ item, target }) =>
   const exchangeLabel =
     target.exchange === 'bybit' ? 'BYB' : target.exchange === 'bingx' ? 'BNG' : 'QF';
 
+  const isClosed = target.isMarketClosed;
+  const volTitle = isClosed
+    ? `Volumen 24h al cierre (${target.exchange === 'bybit' ? 'Bybit' : target.exchange === 'bingx' ? 'BingX' : 'Quantfury'}): $${target.volume24h.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT (Mercado fuera de horario / cerrado)`
+    : `Volumen 24h (${target.exchange === 'bybit' ? 'Bybit' : target.exchange === 'bingx' ? 'BingX' : 'Quantfury'}): $${target.volume24h.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
+
   return (
     <td className="volume-24h-cell font-mono">
       <div
         className="volume-24h-box"
-        title={`Volumen 24h (${target.exchange === 'bybit' ? 'Bybit' : target.exchange === 'bingx' ? 'BingX' : 'Quantfury'}): $${target.volume24h.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`}
+        title={volTitle}
       >
         <span className={`live-exchange-pill ${target.exchange}`}>
           {exchangeLabel}

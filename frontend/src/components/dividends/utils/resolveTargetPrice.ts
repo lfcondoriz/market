@@ -8,6 +8,7 @@ export interface TargetExchangeAndPrice {
   price?: number;
   pnlPct?: number;
   volume24h?: number;
+  isMarketClosed?: boolean;
 }
 
 /**
@@ -38,6 +39,7 @@ export function resolveTargetExchangeAndPrice(
   const bybitPnl = rawBybitPnl != null && !isNaN(rawBybitPnl) ? rawBybitPnl : undefined;
   const rawBybitVol = bybitLive?.turnover24h ?? item.bybit_volume_24h;
   const bybitVolume = rawBybitVol != null && !isNaN(rawBybitVol) ? rawBybitVol : undefined;
+  const isBybitClosed = Boolean(item.bybit_is_closed && !bybitLive?.lastPrice);
 
   // 2. Resolve BingX price & volume
   const bingxLive =
@@ -52,6 +54,7 @@ export function resolveTargetExchangeAndPrice(
   const bingxPnl = rawBingxPnl != null && !isNaN(rawBingxPnl) ? rawBingxPnl : undefined;
   const rawBingxVol = bingxLive?.turnover ?? item.bingx_volume_24h;
   const bingxVolume = rawBingxVol != null && !isNaN(rawBingxVol) ? rawBingxVol : undefined;
+  const isBingxClosed = Boolean((item.bingx_is_closed || item.is_market_closed) && !bingxLive?.lastPrice);
 
   // If filtered specifically by BingX
   if (scopeFilter === 'bingx') {
@@ -62,6 +65,7 @@ export function resolveTargetExchangeAndPrice(
         price: bingxPrice,
         pnlPct: bingxPnl,
         volume24h: bingxVolume,
+        isMarketClosed: isBingxClosed,
       };
     }
     return null;
@@ -76,6 +80,7 @@ export function resolveTargetExchangeAndPrice(
         price: bybitPrice,
         pnlPct: bybitPnl,
         volume24h: bybitVolume,
+        isMarketClosed: isBybitClosed,
       };
     }
     return null;
@@ -90,6 +95,7 @@ export function resolveTargetExchangeAndPrice(
         price: bybitPrice ?? bingxPrice,
         pnlPct: bybitPnl ?? bingxPnl,
         volume24h: bybitVolume ?? bingxVolume,
+        isMarketClosed: isBybitClosed || isBingxClosed,
       };
     }
     return null;
@@ -104,6 +110,7 @@ export function resolveTargetExchangeAndPrice(
       price: bybitPrice,
       pnlPct: bybitPnl,
       volume24h: bybitVolume,
+      isMarketClosed: isBybitClosed,
     };
   }
 
@@ -115,6 +122,7 @@ export function resolveTargetExchangeAndPrice(
       price: bingxPrice,
       pnlPct: bingxPnl,
       volume24h: bingxVolume,
+      isMarketClosed: isBingxClosed,
     };
   }
 
@@ -126,6 +134,7 @@ export function resolveTargetExchangeAndPrice(
       price: undefined,
       pnlPct: undefined,
       volume24h: bybitVolume,
+      isMarketClosed: isBybitClosed,
     };
   }
 
@@ -136,6 +145,7 @@ export function resolveTargetExchangeAndPrice(
       price: undefined,
       pnlPct: undefined,
       volume24h: bingxVolume,
+      isMarketClosed: isBingxClosed,
     };
   }
 
@@ -146,6 +156,7 @@ export function resolveTargetExchangeAndPrice(
       price: bybitPrice ?? bingxPrice,
       pnlPct: bybitPnl ?? bingxPnl,
       volume24h: bybitVolume ?? bingxVolume,
+      isMarketClosed: isBybitClosed || isBingxClosed,
     };
   }
 

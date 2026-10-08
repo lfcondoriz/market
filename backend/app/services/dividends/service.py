@@ -240,8 +240,8 @@ def get_calendar_events(
         bingx_events_count = 0
         quantfury_events_count = 0
 
-        # Retrieve cached bulk prices from Bybit and BingX
-        bybit_prices, bingx_prices = get_live_exchange_prices()
+        # Retrieve cached bulk prices from Bybit and BingX with closed-market tracking
+        bybit_prices, bingx_prices, closed_bybit, closed_bingx = get_live_exchange_prices()
 
         # Retrieve BingX contract statuses from Instrument table
         bx_instruments = (
@@ -252,7 +252,9 @@ def get_calendar_events(
         bingx_status_map = {inst.api_symbol: inst.status for inst in bx_instruments if inst.api_symbol}
 
         for row in results:
-            item = dividend_model_to_response(row, bybit_prices, bingx_prices, bingx_status_map)
+            item = dividend_model_to_response(
+                row, bybit_prices, bingx_prices, bingx_status_map, closed_bybit, closed_bingx
+            )
             events_list.append(item)
             if item.bybit_symbol:
                 bybit_events_count += 1
@@ -281,7 +283,9 @@ def get_calendar_events(
         )
 
         for p_item in projected_events:
-            enrich_dividend_item(p_item, bybit_prices, bingx_prices, bingx_status_map)
+            enrich_dividend_item(
+                p_item, bybit_prices, bingx_prices, bingx_status_map, closed_bybit, closed_bingx
+            )
             events_list.append(p_item)
             if p_item.bybit_symbol:
                 bybit_events_count += 1

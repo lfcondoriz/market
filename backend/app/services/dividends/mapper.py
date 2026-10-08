@@ -112,11 +112,18 @@ def get_bingx_stock_map(session: Session | None = None) -> dict[str, str]:
             )
             db_rows = s.execute(stmt).all()
             if db_rows:
-                mapping = {
-                    base_coin.upper().strip(): api_sym
-                    for base_coin, api_sym in db_rows
-                    if base_coin and api_sym
-                }
+                mapping: dict[str, str] = {}
+                for base_coin, api_sym in db_rows:
+                    if not api_sym:
+                        continue
+                    extracted = extract_bingx_stock_ticker(api_sym)
+                    if extracted:
+                        mapping[extracted] = api_sym
+                    if base_coin:
+                        b_clean = base_coin.upper().strip()
+                        mapping[b_clean] = api_sym
+                        if b_clean.endswith("US") and len(b_clean) > 2:
+                            mapping[b_clean[:-2]] = api_sym
                 _BINGX_STOCK_MAP_CACHE = mapping
                 _BINGX_MAP_LAST_FETCH = now
                 logger.info("Loaded %d BingX stock contracts from database", len(mapping))

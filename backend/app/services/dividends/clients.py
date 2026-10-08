@@ -125,14 +125,27 @@ def fetch_yahoo_finance_dividends(symbol: str) -> list[dict]:
         return []
 
 
-_EXCHANGE_PRICES_CACHE: tuple[dict[str, tuple[float, float | None, float | None]], dict[str, tuple[float, float | None, float | None]]] = ({}, {})
+_EXCHANGE_PRICES_CACHE: tuple[
+    dict[str, tuple[float, float | None, float | None]],
+    dict[str, tuple[float, float | None, float | None]],
+    set[str],
+    set[str],
+] = ({}, {}, set(), set())
 _EXCHANGE_PRICES_LAST_FETCH: datetime | None = None
 
 
-def get_live_exchange_prices() -> tuple[dict[str, tuple[float, float | None, float | None]], dict[str, tuple[float, float | None, float | None]]]:
+def get_live_exchange_prices() -> tuple[
+    dict[str, tuple[float, float | None, float | None]],
+    dict[str, tuple[float, float | None, float | None]],
+    set[str],
+    set[str],
+]:
     """
     Fetches bulk ticker quotes from Bybit and BingX public endpoints.
-    Returns (bybit_map, bingx_map), where mapping is: symbol -> (last_price, pnl_24h_pct, turnover_24h).
+    Falls back to precomputed/persisted closing prices in funding_metrics_summary table
+    so that when markets close (night, weekends), assets (TradFi ETFs/stocks) still have
+    their latest closing prices, 24h PnL %, and turnover.
+    Returns (bybit_map, bingx_map, closed_bybit_symbols, closed_bingx_symbols).
     Caches for 45 seconds to prevent rate-limiting and guarantee instant calendar rendering.
     """
     global _EXCHANGE_PRICES_CACHE, _EXCHANGE_PRICES_LAST_FETCH
@@ -142,8 +155,68 @@ def get_live_exchange_prices() -> tuple[dict[str, tuple[float, float | None, flo
 
     bybit_map: dict[str, tuple[float, float | None, float | None]] = {}
     bingx_map: dict[str, tuple[float, float | None, float | None]] = {}
+    closed_bybit: set[str] = set()
+    closed_bingx: set[str] = set()
 
-    # 1. Fetch Bybit linear tickers
+    # 1. Fallback: Load persistent closing prices from funding_metrics_summary in DB
+    try:
+        from sqlalchemy import text
+        from sqlalchemy.orm import Session
+        from app.db.connection import engine
+        from app.services.dividends.mapper import extract_bingx_stock_ticker
+
+        with Session(engine) as s:
+            rows = s.execute(text("""
+                SELECT f.exchange, f.symbol, i.api_symbol, i.base_coin, f.last_price, f.price_24h_pct, f.turnover_24h
+                FROM funding_metrics_summary f
+                LEFT JOIN instruments i ON i.exchange = f.exchange AND i.symbol = f.symbol
+                WHERE f.last_price IS NOT NULL
+            """)).all()
+
+            for ex, sym, api_sym, base_coin, lp, pnl, turn in rows:
+                if lp is None:
+                    continue
+                val = (float(lp), float(pnl) if pnl is not None else None, float(turn) if turn is not None else None)
+                sym_u = sym.upper()
+
+                if ex == "bybit":
+                    bybit_map[sym_u] = val
+                    closed_bybit.add(sym_u)
+                    if base_coin:
+                        b_u = base_coin.upper()
+                        bybit_map[b_u] = val
+                        closed_bybit.add(b_u)
+                    if sym_u.endswith("USDT"):
+                        clean = sym_u[:-4]
+                        bybit_map[clean] = val
+                        closed_bybit.add(clean)
+
+                elif ex == "bingx":
+                    bingx_map[sym_u] = val
+                    closed_bingx.add(sym_u)
+                    if base_coin:
+                        b_clean = base_coin.upper()
+                        bingx_map[b_clean] = val
+                        closed_bingx.add(b_clean)
+                        if b_clean.endswith("US") and len(b_clean) > 2:
+                            bingx_map[b_clean[:-2]] = val
+                            closed_bingx.add(b_clean[:-2])
+                    if api_sym:
+                        api_u = api_sym.upper()
+                        bingx_map[api_u] = val
+                        closed_bingx.add(api_u)
+                        extracted = extract_bingx_stock_ticker(api_u)
+                        if extracted:
+                            bingx_map[extracted] = val
+                            closed_bingx.add(extracted)
+                    if sym_u.endswith("USDT"):
+                        clean = sym_u[:-4]
+                        bingx_map[clean] = val
+                        closed_bingx.add(clean)
+    except Exception as db_err:
+        logger.debug("Could not load persistent fallback prices from DB: %s", db_err)
+
+    # 2. Fetch Bybit linear tickers (live overwrite)
     try:
         url_bybit = "https://api.bybit.com/v5/market/tickers?category=linear"
         req_b = urllib.request.Request(url_bybit, headers={"User-Agent": "Mozilla/5.0"})
@@ -157,13 +230,20 @@ def get_live_exchange_prices() -> tuple[dict[str, tuple[float, float | None, flo
                         pnl = float(item.get("price24hPcnt", 0)) * 100 if item.get("price24hPcnt") else None
                         to_val = item.get("turnover24h")
                         turnover = float(to_val) if to_val else None
-                        bybit_map[sym.upper()] = (float(lp), pnl, turnover)
+                        su = sym.upper()
+                        val = (float(lp), pnl, turnover)
+                        bybit_map[su] = val
+                        closed_bybit.discard(su)
+                        if su.endswith("USDT"):
+                            clean = su[:-4]
+                            bybit_map[clean] = val
+                            closed_bybit.discard(clean)
                     except ValueError:
                         pass
     except Exception as err:
         logger.warning("Error fetching Bybit bulk ticker prices: %s", err)
 
-    # 2. Fetch BingX swap tickers
+    # 3. Fetch BingX swap tickers (live overwrite)
     try:
         url_bingx = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker"
         req_bx = urllib.request.Request(url_bingx, headers={"User-Agent": "Mozilla/5.0"})
@@ -179,19 +259,23 @@ def get_live_exchange_prices() -> tuple[dict[str, tuple[float, float | None, flo
                         turnover = float(qv_val) if qv_val else None
                         val = (float(lp), pnl, turnover)
                         bingx_map[sym] = val
+                        closed_bingx.discard(sym)
                         from app.transformations.bingx.bingx_instruments_transformer import to_canonical_bingx_symbol
                         can = to_canonical_bingx_symbol(sym)
                         if can:
                             bingx_map[can] = val
+                            closed_bingx.discard(can)
                             if can.endswith("USDT"):
-                                bingx_map[can[:-4]] = val
+                                clean = can[:-4]
+                                bingx_map[clean] = val
+                                closed_bingx.discard(clean)
                     except ValueError:
                         pass
     except Exception as err:
         logger.warning("Error fetching BingX bulk ticker prices: %s", err)
 
     if bybit_map or bingx_map:
-        _EXCHANGE_PRICES_CACHE = (bybit_map, bingx_map)
+        _EXCHANGE_PRICES_CACHE = (bybit_map, bingx_map, closed_bybit, closed_bingx)
         _EXCHANGE_PRICES_LAST_FETCH = now
 
     return _EXCHANGE_PRICES_CACHE

@@ -26,10 +26,13 @@ class DividendItemResponse(BaseModel):
     bybit_price: float | None = None
     bybit_pnl_pct: float | None = None
     bybit_volume_24h: float | None = None
+    bybit_is_closed: bool = False
     bingx_price: float | None = None
     bingx_pnl_pct: float | None = None
     bingx_volume_24h: float | None = None
     bingx_status: str | None = None
+    bingx_is_closed: bool = False
+    is_market_closed: bool = False
 
 
 class SearchedAssetSummary(BaseModel):

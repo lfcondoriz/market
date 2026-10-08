@@ -33,12 +33,13 @@ export const PayoutInvestCell: React.FC<PayoutInvestCellProps> = ({
   const shares = investmentCapital / price;
   const payout = shares * amt;
   const payoutPct = (amt / price) * 100;
+  const isClosed = target?.isMarketClosed;
 
   return (
     <td className="payout-invest-cell font-mono">
       <div
         className="payout-invest-box"
-        title={`Inversión Base: $${investmentCapital.toLocaleString('en-US')} USD\nAcciones Compradas: ≈ ${shares.toFixed(4)} acc.\nMonto Dividendo: $${amt.toFixed(4)} por acción\nPago Total Recibido: $${payout.toFixed(4)} USD (${payoutPct.toFixed(2)}% del capital)`}
+        title={`Inversión Base: $${investmentCapital.toLocaleString('en-US')} USD\nAcciones Compradas: ≈ ${shares.toFixed(4)} acc.\nMonto Dividendo: $${amt.toFixed(4)} por acción\nPago Total Recibido: $${payout.toFixed(4)} USD (${payoutPct.toFixed(2)}% del capital)${isClosed ? '\n* Calculado con el último precio de cierre registrado (fuera de horario)' : ''}`}
       >
         <span className="payout-cash-value font-bold text-green">
           +${payout >= 1000 ? payout.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : payout.toFixed(2)}
