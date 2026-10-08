@@ -196,6 +196,28 @@
   gap: 8px;
 }
 
+.toggle-spreads-btn {
+  background-color: #0d1117;
+  border: 1px solid #30363d;
+  color: #8b949e;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.toggle-spreads-btn:hover {
+  background-color: #161b22;
+  color: #c9d1d9;
+}
+
+.toggle-spreads-btn.active {
+  border-color: rgba(59, 130, 246, 0.5);
+  background-color: rgba(59, 130, 246, 0.1);
+  color: #60a5fa;
+}
+
 .auto-refresh-btn {
   display: flex;
   align-items: center;
@@ -353,6 +375,38 @@
   color: #6e7681;
 }
 
+.direction-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.direction-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.direction-badge.short {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.direction-badge.long {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.direction-sub {
+  font-size: 0.65rem;
+  color: #8b949e;
+}
+
 .rate-cell {
   display: flex;
   flex-direction: column;
@@ -439,6 +493,25 @@
 .fee-val {
   color: #f87171;
   font-weight: 600;
+}
+
+.funding-bruto-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-family: monospace;
+}
+
+.funding-bruto-val {
+  color: #10b981;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+.funding-bruto-sub {
+  font-size: 0.68rem;
+  color: #8b949e;
 }
 
 .profit-cell {

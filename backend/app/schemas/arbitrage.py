@@ -46,9 +46,13 @@ class ArbitrageItem(BaseModel):
     is_profitable_1c: bool = Field(..., description="True if net profit in 1 cycle is positive")
     is_profitable_3c: bool = Field(..., description="True if net profit in 3 cycles is positive")
     
+    strategy_direction: str = Field("SHORT_PERP_LONG_QF", description="SHORT_PERP_LONG_QF | LONG_PERP_SHORT_QF")
+    direction_label: str = Field("Short Perp / Long QF", description="Human readable strategy direction")
+    
     # Scaled Results by Capital
     capital_usd: float = Field(..., description="Simulated total capital allocation in USD")
     units: float = Field(..., description="Simulated position size in coins/contracts")
+    total_funding_1c_usd: float = Field(..., description="Total funding income in USD on allocated capital for 1 cycle")
     total_net_1c_usd: float = Field(..., description="Total net profit in USD on allocated capital for 1 cycle")
     total_net_3c_usd: float = Field(..., description="Total net profit in USD on allocated capital for 3 cycles")
 

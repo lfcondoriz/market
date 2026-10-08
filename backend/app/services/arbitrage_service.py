@@ -222,32 +222,47 @@ def calculate_arbitrage_item(
     funding_rate_pct = funding_rate_raw * 100.0
     countdown = _format_countdown(next_funding_time_ms)
     
-    # 1. Spreads
-    # Entry: Sell Perp at Bid, Buy QF at Ask
-    spread_in_usd = perp_bid - qf_ask
-    # Exit: Buy Perp at Ask, Sell QF at Bid
-    spread_out_usd = qf_bid - perp_ask
+    # Determine Strategy Direction based on funding rate sign:
+    # If funding >= 0: Longs pay Shorts -> We go SHORT on Perp (collect funding) and LONG on QF.
+    # If funding < 0:  Shorts pay Longs -> We go LONG on Perp (collect funding) and SHORT on QF.
+    if funding_rate_raw >= 0:
+        strategy_direction = "SHORT_PERP_LONG_QF"
+        direction_label = "Short Perp / Long QF"
+        ref_price = perp_bid
+        # Entry: Sell Perp at Bid, Buy QF at Ask
+        spread_in_usd = perp_bid - qf_ask
+        # Exit: Buy Perp at Ask, Sell QF at Bid
+        spread_out_usd = qf_bid - perp_ask
+    else:
+        strategy_direction = "LONG_PERP_SHORT_QF"
+        direction_label = "Long Perp / Short QF"
+        ref_price = perp_ask
+        # Entry: Buy Perp at Ask, Sell (Short) QF at Bid
+        spread_in_usd = qf_bid - perp_ask
+        # Exit: Sell Perp at Bid, Buy (Cover) QF at Ask
+        spread_out_usd = perp_bid - qf_ask
+    
     spread_total_usd = spread_in_usd + spread_out_usd
-    spread_total_pct = (spread_total_usd / perp_bid * 100.0) if perp_bid > 0 else 0.0
+    spread_total_pct = (spread_total_usd / ref_price * 100.0) if ref_price > 0 else 0.0
     
     # 2. Commissions
     # Effective fee per side after referral discount
     effective_fee_per_side = base_taker_fee * (1.0 - (referral_discount_pct / 100.0))
     round_trip_fee_pct = 2.0 * effective_fee_per_side * 100.0
-    fee_total_usd = -2.0 * effective_fee_per_side * perp_bid
+    fee_total_usd = -2.0 * effective_fee_per_side * ref_price
     
-    # 3. Funding
-    funding_1c_usd = perp_bid * funding_rate_raw
+    # 3. Funding Income (Always positive income because we positioned in the earning direction)
+    funding_1c_usd = ref_price * abs(funding_rate_raw)
     funding_3c_usd = 3.0 * funding_1c_usd
     
     # 4. Net Returns per Unit
     # 1 Cycle (Sniping 8h)
     net_1c_usd = funding_1c_usd + spread_total_usd + fee_total_usd
-    net_1c_pct = (net_1c_usd / perp_bid * 100.0) if perp_bid > 0 else 0.0
+    net_1c_pct = (net_1c_usd / ref_price * 100.0) if ref_price > 0 else 0.0
     
     # 3 Cycles (Carry 24h)
     net_3c_usd = funding_3c_usd + spread_total_usd + fee_total_usd
-    net_3c_pct = (net_3c_usd / perp_bid * 100.0) if perp_bid > 0 else 0.0
+    net_3c_pct = (net_3c_usd / ref_price * 100.0) if ref_price > 0 else 0.0
     
     # 5. Breakeven cycles
     if funding_1c_usd > 0:
@@ -260,7 +275,8 @@ def calculate_arbitrage_item(
         breakeven_cycles = 999.0
     
     # 6. Capital Scaling
-    units = (capital_usd / perp_bid) if perp_bid > 0 else 0.0
+    units = (capital_usd / ref_price) if ref_price > 0 else 0.0
+    total_funding_1c_usd = units * funding_1c_usd
     total_net_1c_usd = units * net_1c_usd
     total_net_3c_usd = units * net_3c_usd
     
@@ -295,11 +311,15 @@ def calculate_arbitrage_item(
         breakeven_cycles=breakeven_cycles,
         is_profitable_1c=(net_1c_usd > 0),
         is_profitable_3c=(net_3c_usd > 0),
+        strategy_direction=strategy_direction,
+        direction_label=direction_label,
         capital_usd=round(capital_usd, 2),
         units=round(units, 4),
+        total_funding_1c_usd=round(total_funding_1c_usd, 2),
         total_net_1c_usd=round(total_net_1c_usd, 2),
         total_net_3c_usd=round(total_net_3c_usd, 2),
     )
+
 
 
 def get_poc_arbitrage_data(

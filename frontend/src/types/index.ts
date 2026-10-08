@@ -317,8 +317,11 @@ export interface ArbitrageItem {
   breakeven_cycles: number;
   is_profitable_1c: boolean;
   is_profitable_3c: boolean;
+  strategy_direction?: string;
+  direction_label?: string;
   capital_usd: number;
   units: number;
+  total_funding_1c_usd?: number;
   total_net_1c_usd: number;
   total_net_3c_usd: number;
 }

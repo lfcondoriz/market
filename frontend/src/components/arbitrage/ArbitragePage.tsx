@@ -23,6 +23,7 @@ export const ArbitragePage: React.FC = () => {
   const [capital, setCapital] = useState<number>(10000);
   const [referralDiscount, setReferralDiscount] = useState<number>(45);
   const [exchangeFilter, setExchangeFilter] = useState<'all' | 'bingx' | 'bybit'>('all');
+  const [showDetailedSpreads, setShowDetailedSpreads] = useState<boolean>(false);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
   const [selectedItem, setSelectedItem] = useState<ArbitrageItem | null>(null);
 
@@ -75,6 +76,8 @@ export const ArbitragePage: React.FC = () => {
       best3c: sorted3[0],
     };
   }, [data]);
+
+  const totalColSpan = showDetailedSpreads ? 14 : 12;
 
   return (
     <div className="arbitrage-container">
@@ -196,8 +199,16 @@ export const ArbitragePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Live Auto-Refresh & Trigger */}
+        {/* Live Auto-Refresh & Toggle Controls */}
         <div className="controls-actions">
+          <button
+            className={`toggle-spreads-btn ${showDetailedSpreads ? 'active' : ''}`}
+            onClick={() => setShowDetailedSpreads(!showDetailedSpreads)}
+            title="Mostrar u ocultar columnas de Spread Entrada y Spread Salida"
+          >
+            {showDetailedSpreads ? 'Ocultar In/Out' : 'Ver Spreads In/Out'}
+          </button>
+
           <button
             className={`auto-refresh-btn ${autoRefresh ? 'active' : ''}`}
             onClick={() => setAutoRefresh(!autoRefresh)}
@@ -231,13 +242,21 @@ export const ArbitragePage: React.FC = () => {
             <thead>
               <tr>
                 <th className="text-left">Activo / Exchanges</th>
+                <th className="text-center">Estrategia</th>
                 <th className="text-right">Funding Rate</th>
                 <th className="text-right">Perp (Bid / Ask)</th>
                 <th className="text-right">Quantfury (Bid / Ask)</th>
+                {showDetailedSpreads && (
+                  <>
+                    <th className="text-right">Spread Entrada</th>
+                    <th className="text-right">Spread Salida</th>
+                  </>
+                )}
                 <th className="text-right">Spread Total</th>
-                <th className="text-right">Comisión Round-Trip</th>
-                <th className="text-right">⚡ Ganancia 1 Ciclo (8h)</th>
-                <th className="text-right">📈 Ganancia 3 Ciclos (24h)</th>
+                <th className="text-right">Comisión RT</th>
+                <th className="text-right">+ Funding (1C)</th>
+                <th className="text-right">⚡ Ganancia 1C (8h)</th>
+                <th className="text-right">📈 Ganancia 3C (24h)</th>
                 <th className="text-right">Retorno Total ($)</th>
                 <th className="text-center">Break-Even</th>
                 <th className="text-center">Acción</th>
@@ -246,14 +265,14 @@ export const ArbitragePage: React.FC = () => {
             <tbody>
               {loading && !data ? (
                 <tr>
-                  <td colSpan={11} className="loading-cell">
+                  <td colSpan={totalColSpan} className="loading-cell">
                     <RefreshCw size={20} className="animate-spin" />
                     <span>Cargando cotizaciones en vivo de Quantfury, BingX y Bybit...</span>
                   </td>
                 </tr>
               ) : filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="empty-cell">
+                  <td colSpan={totalColSpan} className="empty-cell">
                     No hay pares que coincidan con los filtros seleccionados.
                   </td>
                 </tr>
@@ -262,6 +281,7 @@ export const ArbitragePage: React.FC = () => {
                   const isBng = item.exchange === 'bingx';
                   const is1cProf = item.is_profitable_1c;
                   const is3cProf = item.is_profitable_3c;
+                  const isLongPerp = item.strategy_direction === 'LONG_PERP_SHORT_QF';
 
                   return (
                     <React.Fragment key={`${item.exchange}-${item.symbol}`}>
@@ -281,7 +301,19 @@ export const ArbitragePage: React.FC = () => {
                           </div>
                         </td>
 
-                        {/* 2. Funding Rate & Countdown */}
+                        {/* 2. Estrategia & Dirección */}
+                        <td className="text-center">
+                          <div className="direction-cell">
+                            <span className={`direction-badge ${isLongPerp ? 'long' : 'short'}`}>
+                              {isLongPerp ? '🟢 Long Perp' : '🔴 Short Perp'}
+                            </span>
+                            <span className="direction-sub">
+                              {isLongPerp ? 'Short QF' : 'Long QF'}
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* 3. Funding Rate & Countdown */}
                         <td className="text-right">
                           <div className="rate-cell">
                             <span className={`rate-val ${item.funding_rate_pct >= 0 ? 'pos' : 'neg'}`}>
@@ -295,7 +327,7 @@ export const ArbitragePage: React.FC = () => {
                           </div>
                         </td>
 
-                        {/* 3. Perp Bid / Ask */}
+                        {/* 4. Perp Bid / Ask */}
                         <td className="text-right">
                           <div className="price-book-cell">
                             <div className="book-row">
@@ -309,7 +341,7 @@ export const ArbitragePage: React.FC = () => {
                           </div>
                         </td>
 
-                        {/* 4. Quantfury Bid / Ask */}
+                        {/* 5. Quantfury Bid / Ask */}
                         <td className="text-right">
                           <div className="price-book-cell">
                             <div className="book-row">
@@ -323,7 +355,30 @@ export const ArbitragePage: React.FC = () => {
                           </div>
                         </td>
 
-                        {/* 5. Spread Total */}
+                        {/* Optional 5a. Spread Entrada */}
+                        {showDetailedSpreads && (
+                          <>
+                            <td className="text-right">
+                              <div className="spread-cell">
+                                <span className={`spread-val ${item.spread_in_usd >= 0 ? 'pos' : 'neg'}`}>
+                                  {item.spread_in_usd >= 0 ? '+' : ''}
+                                  ${item.spread_in_usd.toFixed(2)}
+                                </span>
+                              </div>
+                            </td>
+                            {/* Optional 5b. Spread Salida */}
+                            <td className="text-right">
+                              <div className="spread-cell">
+                                <span className={`spread-val ${item.spread_out_usd >= 0 ? 'pos' : 'neg'}`}>
+                                  {item.spread_out_usd >= 0 ? '+' : ''}
+                                  ${item.spread_out_usd.toFixed(2)}
+                                </span>
+                              </div>
+                            </td>
+                          </>
+                        )}
+
+                        {/* 6. Spread Total */}
                         <td className="text-right">
                           <div className="spread-cell">
                             <span className={`spread-val ${item.spread_total_usd >= 0 ? 'pos' : 'neg'}`}>
@@ -337,15 +392,27 @@ export const ArbitragePage: React.FC = () => {
                           </div>
                         </td>
 
-                        {/* 6. Comisiones */}
+                        {/* 7. Comisiones Round-Trip */}
                         <td className="text-right">
                           <div className="fee-cell">
                             <span className="fee-val">-${Math.abs(item.fee_total_usd).toFixed(2)}</span>
-                            <span className="fee-sub">({item.fee_exchange_pct.toFixed(3)}% total)</span>
+                            <span className="fee-sub">({item.fee_exchange_pct.toFixed(3)}%)</span>
                           </div>
                         </td>
 
-                        {/* 7. Ganancia 1 Ciclo (Sniping) */}
+                        {/* 8. Cobro Bruto de Funding (1C) */}
+                        <td className="text-right">
+                          <div className="funding-bruto-cell">
+                            <span className="funding-bruto-val">
+                              +${item.funding_1c_usd.toFixed(2)} / u
+                            </span>
+                            <span className="funding-bruto-sub">
+                              Tot: +${(item.total_funding_1c_usd ?? (item.units * item.funding_1c_usd)).toFixed(2)}
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* 9. Ganancia 1 Ciclo (Sniping) */}
                         <td className="text-right">
                           <div className="profit-cell">
                             <span className={`profit-badge ${is1cProf ? 'win' : 'loss'}`}>
@@ -359,7 +426,7 @@ export const ArbitragePage: React.FC = () => {
                           </div>
                         </td>
 
-                        {/* 8. Ganancia 3 Ciclos (Carry 24h) */}
+                        {/* 10. Ganancia 3 Ciclos (Carry 24h) */}
                         <td className="text-right">
                           <div className="profit-cell">
                             <span className={`profit-badge ${is3cProf ? 'win' : 'loss'}`}>
@@ -373,7 +440,7 @@ export const ArbitragePage: React.FC = () => {
                           </div>
                         </td>
 
-                        {/* 9. Retorno Total en Cuenta ($) */}
+                        {/* 11. Retorno Total en Cuenta ($) */}
                         <td className="text-right">
                           <div className="total-return-cell">
                             <div className="return-row">
@@ -393,14 +460,14 @@ export const ArbitragePage: React.FC = () => {
                           </div>
                         </td>
 
-                        {/* 10. Break-Even */}
+                        {/* 12. Break-Even */}
                         <td className="text-center">
                           <span className={`be-pill ${item.breakeven_cycles <= 1 ? 'fast' : item.breakeven_cycles <= 3 ? 'medium' : 'slow'}`}>
                             {item.breakeven_cycles <= 1 ? '1 corte' : `${item.breakeven_cycles} cortes`}
                           </span>
                         </td>
 
-                        {/* 11. Acciones / Desglose */}
+                        {/* 13. Acciones / Desglose */}
                         <td className="text-center">
                           <button
                             className="btn-inspect"
@@ -420,17 +487,21 @@ export const ArbitragePage: React.FC = () => {
                       {/* Expanded Row Breakdown */}
                       {selectedItem?.perp_symbol === item.perp_symbol && (
                         <tr className="arbitrage-expanded-tr">
-                          <td colSpan={11}>
+                          <td colSpan={totalColSpan}>
                             <div className="breakdown-card">
                               <div className="breakdown-title">
                                 <Info size={14} color="#60a5fa" />
-                                <span>Desglose Matemático de la Posición ({item.symbol} en {item.exchange.toUpperCase()})</span>
+                                <span>
+                                  Desglose Matemático de la Posición ({item.symbol} en {item.exchange.toUpperCase()}) — {item.direction_label || (isLongPerp ? 'Long Perp / Short QF' : 'Short Perp / Long QF')}
+                                </span>
                               </div>
                               <div className="breakdown-grid">
                                 <div className="breakdown-step">
                                   <span className="step-num">1. Spread Entrada</span>
                                   <span className="step-formula">
-                                    Venta Perp @ ${item.perp_bid} - Compra QF @ ${item.qf_ask}
+                                    {isLongPerp
+                                      ? `Venta Corta QF @ $${item.qf_bid} - Compra Perp @ $${item.perp_ask}`
+                                      : `Venta Perp @ $${item.perp_bid} - Compra QF @ $${item.qf_ask}`}
                                   </span>
                                   <span className={`step-res ${item.spread_in_usd >= 0 ? 'win' : 'loss'}`}>
                                     = {item.spread_in_usd >= 0 ? '+' : ''}${item.spread_in_usd.toFixed(2)} USD
@@ -440,7 +511,9 @@ export const ArbitragePage: React.FC = () => {
                                 <div className="breakdown-step">
                                   <span className="step-num">2. Spread Salida</span>
                                   <span className="step-formula">
-                                    Venta QF @ ${item.qf_bid} - Recompra Perp @ ${item.perp_ask}
+                                    {isLongPerp
+                                      ? `Venta Perp @ $${item.perp_bid} - Recompra Corta QF @ $${item.qf_ask}`
+                                      : `Venta QF @ $${item.qf_bid} - Recompra Perp @ $${item.perp_ask}`}
                                   </span>
                                   <span className={`step-res ${item.spread_out_usd >= 0 ? 'win' : 'loss'}`}>
                                     = {item.spread_out_usd >= 0 ? '+' : ''}${item.spread_out_usd.toFixed(2)} USD
@@ -460,7 +533,7 @@ export const ArbitragePage: React.FC = () => {
                                 <div className="breakdown-step">
                                   <span className="step-num">4. Cobro de Funding</span>
                                   <span className="step-formula">
-                                    {item.funding_rate_pct.toFixed(4)}% por corte de {item.funding_interval_hours}h
+                                    {Math.abs(item.funding_rate_pct).toFixed(4)}% por corte de {item.funding_interval_hours}h
                                   </span>
                                   <span className="step-res win">
                                     = +${item.funding_1c_usd.toFixed(2)} USD / corte
