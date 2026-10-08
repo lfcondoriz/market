@@ -9,10 +9,27 @@ import {
   ChevronUp,
   Info,
   AlertCircle,
+  Search,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  X,
 } from 'lucide-react';
 import type { ArbitrageItem, ArbitrageResponse } from '../../types';
 import { fetchArbitragePoc } from '../../services/api';
 import './ArbitragePage.css';
+
+type SortField =
+  | 'symbol'
+  | 'direction'
+  | 'funding_rate'
+  | 'spread_total'
+  | 'fee'
+  | 'funding_1c'
+  | 'net_1c'
+  | 'net_3c'
+  | 'total_net_1c'
+  | 'breakeven';
 
 export const ArbitragePage: React.FC = () => {
   const [data, setData] = useState<ArbitrageResponse | null>(null);
@@ -24,6 +41,9 @@ export const ArbitragePage: React.FC = () => {
   const [referralDiscount, setReferralDiscount] = useState<number>(45);
   const [category, setCategory] = useState<'all' | 'crypto' | 'stocks' | 'etfs'>('all');
   const [exchangeFilter, setExchangeFilter] = useState<'all' | 'bingx' | 'bybit'>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [sortField, setSortField] = useState<SortField | null>('net_1c');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [showDetailedSpreads, setShowDetailedSpreads] = useState<boolean>(false);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
   const [selectedItem, setSelectedItem] = useState<ArbitrageItem | null>(null);
@@ -59,6 +79,91 @@ export const ArbitragePage: React.FC = () => {
     if (exchangeFilter === 'all') return data.items;
     return data.items.filter((item) => item.exchange === exchangeFilter);
   }, [data, exchangeFilter]);
+
+  const displayItems = useMemo(() => {
+    let items = [...filteredItems];
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      items = items.filter(
+        (it) =>
+          it.symbol.toLowerCase().includes(q) ||
+          it.asset_name.toLowerCase().includes(q) ||
+          it.perp_symbol.toLowerCase().includes(q) ||
+          it.qf_symbol.toLowerCase().includes(q)
+      );
+    }
+    if (!sortField) return items;
+
+    return items.sort((a, b) => {
+      let valA: any = 0;
+      let valB: any = 0;
+      switch (sortField) {
+        case 'symbol':
+          valA = a.symbol;
+          valB = b.symbol;
+          return sortDirection === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'direction':
+          valA = a.strategy_direction || '';
+          valB = b.strategy_direction || '';
+          return sortDirection === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'funding_rate':
+          valA = a.funding_rate_pct;
+          valB = b.funding_rate_pct;
+          break;
+        case 'spread_total':
+          valA = a.spread_total_usd;
+          valB = b.spread_total_usd;
+          break;
+        case 'fee':
+          valA = a.fee_total_usd;
+          valB = b.fee_total_usd;
+          break;
+        case 'funding_1c':
+          valA = a.funding_1c_usd;
+          valB = b.funding_1c_usd;
+          break;
+        case 'net_1c':
+          valA = a.net_1c_pct;
+          valB = b.net_1c_pct;
+          break;
+        case 'net_3c':
+          valA = a.net_3c_pct;
+          valB = b.net_3c_pct;
+          break;
+        case 'total_net_1c':
+          valA = a.total_net_1c_usd;
+          valB = b.total_net_1c_usd;
+          break;
+        case 'breakeven':
+          valA = a.breakeven_cycles;
+          valB = b.breakeven_cycles;
+          break;
+        default:
+          return 0;
+      }
+      return sortDirection === 'asc' ? valA - valB : valB - valA;
+    });
+  }, [filteredItems, searchQuery, sortField, sortDirection]);
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'desc' ? 'asc' : 'desc');
+    } else {
+      setSortField(field);
+      setSortDirection(field === 'symbol' ? 'asc' : 'desc');
+    }
+  };
+
+  const renderSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown size={12} className="sort-icon-inactive" />;
+    }
+    return sortDirection === 'asc' ? (
+      <ArrowUp size={12} className="sort-icon-active" />
+    ) : (
+      <ArrowDown size={12} className="sort-icon-active" />
+    );
+  };
 
   // Key stats
   const stats = useMemo(() => {
@@ -207,6 +312,29 @@ export const ArbitragePage: React.FC = () => {
             </div>
           </div>
 
+          {/* Search Bar */}
+          <div className="control-item search-box-item">
+            <div className="arbitrage-search-box">
+              <Search size={13} className="search-box-icon" />
+              <input
+                type="text"
+                className="arbitrage-search-input"
+                placeholder="Buscar activo (ej. TSLA, NVDA, BTC)..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  className="search-box-clear"
+                  onClick={() => setSearchQuery('')}
+                  title="Limpiar búsqueda"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+          </div>
+
           {/* Exchange Filter Pills */}
           <div className="control-item">
             <label>Exchange Perp:</label>
@@ -275,9 +403,24 @@ export const ArbitragePage: React.FC = () => {
           <table className="arbitrage-table">
             <thead>
               <tr>
-                <th className="text-left">Activo / Exchanges</th>
-                <th className="text-center">Estrategia</th>
-                <th className="text-right">Funding Rate</th>
+                <th className="text-left sortable-th" onClick={() => handleSort('symbol')}>
+                  <div className="th-content left">
+                    <span>Activo / Exchanges</span>
+                    {renderSortIcon('symbol')}
+                  </div>
+                </th>
+                <th className="text-center sortable-th" onClick={() => handleSort('direction')}>
+                  <div className="th-content center">
+                    <span>Estrategia</span>
+                    {renderSortIcon('direction')}
+                  </div>
+                </th>
+                <th className="text-right sortable-th" onClick={() => handleSort('funding_rate')}>
+                  <div className="th-content right">
+                    <span>Funding Rate</span>
+                    {renderSortIcon('funding_rate')}
+                  </div>
+                </th>
                 <th className="text-right">Perp (Bid / Ask)</th>
                 <th className="text-right">Quantfury (Bid / Ask)</th>
                 {showDetailedSpreads && (
@@ -286,13 +429,48 @@ export const ArbitragePage: React.FC = () => {
                     <th className="text-right">Spread Salida</th>
                   </>
                 )}
-                <th className="text-right">Spread Total</th>
-                <th className="text-right">Comisión RT</th>
-                <th className="text-right">+ Funding (1C)</th>
-                <th className="text-right">⚡ Ganancia 1C (8h)</th>
-                <th className="text-right">📈 Ganancia 3C (24h)</th>
-                <th className="text-right">Retorno Total ($)</th>
-                <th className="text-center">Break-Even</th>
+                <th className="text-right sortable-th" onClick={() => handleSort('spread_total')}>
+                  <div className="th-content right">
+                    <span>Spread Total</span>
+                    {renderSortIcon('spread_total')}
+                  </div>
+                </th>
+                <th className="text-right sortable-th" onClick={() => handleSort('fee')}>
+                  <div className="th-content right">
+                    <span>Comisión RT</span>
+                    {renderSortIcon('fee')}
+                  </div>
+                </th>
+                <th className="text-right sortable-th" onClick={() => handleSort('funding_1c')}>
+                  <div className="th-content right">
+                    <span>+ Funding (1C)</span>
+                    {renderSortIcon('funding_1c')}
+                  </div>
+                </th>
+                <th className="text-right sortable-th" onClick={() => handleSort('net_1c')}>
+                  <div className="th-content right">
+                    <span>⚡ Ganancia 1C (8h)</span>
+                    {renderSortIcon('net_1c')}
+                  </div>
+                </th>
+                <th className="text-right sortable-th" onClick={() => handleSort('net_3c')}>
+                  <div className="th-content right">
+                    <span>📈 Ganancia 3C (24h)</span>
+                    {renderSortIcon('net_3c')}
+                  </div>
+                </th>
+                <th className="text-right sortable-th" onClick={() => handleSort('total_net_1c')}>
+                  <div className="th-content right">
+                    <span>Retorno Total ($)</span>
+                    {renderSortIcon('total_net_1c')}
+                  </div>
+                </th>
+                <th className="text-center sortable-th" onClick={() => handleSort('breakeven')}>
+                  <div className="th-content center">
+                    <span>Break-Even</span>
+                    {renderSortIcon('breakeven')}
+                  </div>
+                </th>
                 <th className="text-center">Acción</th>
               </tr>
             </thead>
@@ -304,14 +482,14 @@ export const ArbitragePage: React.FC = () => {
                     <span>Cargando cotizaciones en vivo de Quantfury, BingX y Bybit...</span>
                   </td>
                 </tr>
-              ) : filteredItems.length === 0 ? (
+              ) : displayItems.length === 0 ? (
                 <tr>
                   <td colSpan={totalColSpan} className="empty-cell">
-                    No hay pares que coincidan con los filtros seleccionados.
+                    No hay pares que coincidan con la búsqueda o filtros seleccionados.
                   </td>
                 </tr>
               ) : (
-                filteredItems.map((item) => {
+                displayItems.map((item) => {
                   const isBng = item.exchange === 'bingx';
                   const is1cProf = item.is_profitable_1c;
                   const is3cProf = item.is_profitable_3c;

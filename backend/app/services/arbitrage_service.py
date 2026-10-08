@@ -95,42 +95,51 @@ def fetch_quantfury_trades_batch(short_names: list[str]) -> tuple[dict[str, dict
         return _QF_CACHE, _QF_LAST_SOURCE
 
     url = f"{QUANTFURY_BASE_URL}/price"
+    parsed: dict[str, dict[str, float]] = {}
+    chunk_size = 60
+    chunks = [short_names[i:i + chunk_size] for i in range(0, len(short_names), chunk_size)] if short_names else []
+
     try:
-        resp = cffi_requests.post(
-            url,
-            headers=QUANTFURY_HEADERS,
-            json={"shortNames": short_names},
-            impersonate="chrome120",
-            timeout=8,
-        )
-        if resp.status_code == 200:
-            data = resp.json().get("data", [])
-            parsed: dict[str, dict[str, float]] = {}
-            for item in data:
-                sn = item.get("n", "")
-                bid = float(item.get("b") or 0.0)
-                ask = float(item.get("a") or 0.0)
-                last_p = float(item.get("p") or 0.0)
-                
-                if bid == 0.0 and last_p > 0.0:
-                    bid = last_p
-                if ask == 0.0 and last_p > 0.0:
-                    ask = last_p
-                if bid > ask:
-                    bid, ask = ask, bid
-                
-                parsed[sn] = {
-                    "bid": round(bid, 4),
-                    "ask": round(ask, 4),
-                    "last": round(last_p, 4),
-                }
-            if parsed:
+        for chunk in chunks:
+            resp = cffi_requests.post(
+                url,
+                headers=QUANTFURY_HEADERS,
+                json={"shortNames": chunk},
+                impersonate="chrome120",
+                timeout=8,
+            )
+            if resp.status_code == 200:
+                data = resp.json().get("data", [])
+                for item in data:
+                    sn = item.get("n", "")
+                    bid = float(item.get("b") or 0.0)
+                    ask = float(item.get("a") or 0.0)
+                    last_p = float(item.get("p") or 0.0)
+                    
+                    if bid == 0.0 and last_p > 0.0:
+                        bid = last_p
+                    if ask == 0.0 and last_p > 0.0:
+                        ask = last_p
+                    if bid > ask:
+                        bid, ask = ask, bid
+                    
+                    parsed[sn] = {
+                        "bid": round(bid, 4),
+                        "ask": round(ask, 4),
+                        "last": round(last_p, 4),
+                    }
+            elif resp.status_code == 429:
+                logger.warning("Quantfury /price rate limit (429) hit.")
+                break
+
+        if parsed:
+            if _QF_CACHE:
+                _QF_CACHE.update(parsed)
+            else:
                 _QF_CACHE = parsed
-                _QF_CACHE_TIMESTAMP = now
-                _QF_LAST_SOURCE = "Feed Directo QF (Live)"
-                return _QF_CACHE, _QF_LAST_SOURCE
-        elif resp.status_code == 429:
-            logger.warning("Quantfury /price rate limit (429) hit. Using spot fallback.")
+            _QF_CACHE_TIMESTAMP = now
+            _QF_LAST_SOURCE = "Feed Directo QF (Live)"
+            return _QF_CACHE, _QF_LAST_SOURCE
     except Exception as err:
         logger.warning("Error contacting Quantfury /price: %s", err)
 
