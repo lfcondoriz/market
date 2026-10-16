@@ -10,6 +10,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.connection import engine
+from app.quant.arbitrage_calc import calculate_delta_neutral_arbitrage
+from app.quant.carry_metrics import detect_funding_trend
 from app.schemas.arbitrage import ArbitrageItem, ArbitrageResponse
 from app.services.arbitrage_catalog import load_catalog
 from app.services.dividends.quantfury import QUANTFURY_BASE_URL, QUANTFURY_HEADERS
@@ -297,65 +299,19 @@ def calculate_arbitrage_item(
     funding_rate_pct = funding_rate_raw * 100.0
     countdown = _format_countdown(next_funding_time_ms)
     
-    # Determine Strategy Direction based on funding rate sign:
-    # If funding >= 0: Longs pay Shorts -> We go SHORT on Perp (collect funding) and LONG on QF.
-    # If funding < 0:  Shorts pay Longs -> We go LONG on Perp (collect funding) and SHORT on QF.
-    if funding_rate_raw >= 0:
-        strategy_direction = "SHORT_PERP_LONG_QF"
-        direction_label = "Short Perp / Long QF"
-        ref_price = perp_bid
-        # Entry: Sell Perp at Bid, Buy QF at Ask
-        spread_in_usd = perp_bid - qf_ask
-        # Exit: Buy Perp at Ask, Sell QF at Bid
-        spread_out_usd = qf_bid - perp_ask
-    else:
-        strategy_direction = "LONG_PERP_SHORT_QF"
-        direction_label = "Long Perp / Short QF"
-        ref_price = perp_ask
-        # Entry: Buy Perp at Ask, Sell (Short) QF at Bid
-        spread_in_usd = qf_bid - perp_ask
-        # Exit: Sell Perp at Bid, Buy (Cover) QF at Ask
-        spread_out_usd = perp_bid - qf_ask
-    
-    spread_total_usd = spread_in_usd + spread_out_usd
-    spread_total_pct = (spread_total_usd / ref_price * 100.0) if ref_price > 0 else 0.0
-    
-    # 2. Commissions
-    # Effective fee per side after referral discount
-    effective_fee_per_side = base_taker_fee * (1.0 - (referral_discount_pct / 100.0))
-    round_trip_fee_pct = 2.0 * effective_fee_per_side * 100.0
-    fee_total_usd = -2.0 * effective_fee_per_side * ref_price
-    
-    # 3. Funding Income (Always positive income because we positioned in the earning direction)
-    funding_1c_usd = ref_price * abs(funding_rate_raw)
-    funding_3c_usd = 3.0 * funding_1c_usd
-    
-    # 4. Net Returns per Unit
-    # 1 Cycle (Sniping 8h)
-    net_1c_usd = funding_1c_usd + spread_total_usd + fee_total_usd
-    net_1c_pct = (net_1c_usd / ref_price * 100.0) if ref_price > 0 else 0.0
-    
-    # 3 Cycles (Carry 24h)
-    net_3c_usd = funding_3c_usd + spread_total_usd + fee_total_usd
-    net_3c_pct = (net_3c_usd / ref_price * 100.0) if ref_price > 0 else 0.0
-    
-    # 5. Breakeven cycles
-    if funding_1c_usd > 0:
-        cost_to_cover = -(spread_total_usd + fee_total_usd)
-        if cost_to_cover > 0:
-            breakeven_cycles = round(cost_to_cover / funding_1c_usd, 1)
-        else:
-            breakeven_cycles = 1.0  # Already in profit even without funding
-    else:
-        breakeven_cycles = 999.0
-    
-    # 6. Capital Scaling
-    units = (capital_usd / ref_price) if ref_price > 0 else 0.0
-    total_funding_1c_usd = units * funding_1c_usd
-    total_net_1c_usd = units * net_1c_usd
-    total_net_3c_usd = units * net_3c_usd
+    # 1. Delta-Neutral Quantitative Calculation
+    calc = calculate_delta_neutral_arbitrage(
+        perp_bid=perp_bid,
+        perp_ask=perp_ask,
+        qf_bid=qf_bid,
+        qf_ask=qf_ask,
+        funding_rate_raw=funding_rate_raw,
+        base_taker_fee=base_taker_fee,
+        referral_discount_pct=referral_discount_pct,
+        capital_usd=capital_usd,
+    )
 
-    # 7. Predictive & Carry Health Classification
+    # 2. Predictive & Carry Health Classification
     funding_trend = None
     trend_label = None
     projected_net_3c_usd = None
@@ -365,32 +321,34 @@ def calculate_arbitrage_item(
         m_7d = median_7d_pct if median_7d_pct is not None else funding_rate_pct
         d_ratio = decay_ratio if decay_ratio is not None else 1.0
 
-        if p_ratio < 75.0 or (funding_rate_pct > 0 and m_7d < 0) or (funding_rate_pct < 0 and m_7d > 0):
-            funding_trend = "REVERSAL_RISK"
-            trend_label = "🔴 Riesgo Reversión"
-        elif d_ratio < 0.65:
-            funding_trend = "DECAYING"
-            trend_label = "🟠 Desinflándose"
-        elif d_ratio > 1.30:
-            funding_trend = "ACCELERATING"
-            trend_label = "🟢 Acelerando"
-        else:
-            funding_trend = "STEADY"
-            trend_label = "🔵 Estable"
+        funding_trend = detect_funding_trend(
+            live_rate_pct=funding_rate_pct,
+            settled_rate_pct=funding_rate_pct,
+            median_7d_pct=m_7d,
+            pos_ratio_pct=p_ratio,
+            decay_ratio=d_ratio,
+        )
+        labels = {
+            "REVERSAL_RISK": "🔴 Riesgo Reversión",
+            "DECAYING": "🟠 Desinflándose",
+            "ACCELERATING": "🟢 Acelerando",
+            "STEADY": "🔵 Estable",
+        }
+        trend_label = labels.get(funding_trend, "🔵 Estable")
 
         # Projected 24h Net Gain (3 Cycles) accounting for mean-reversion
         if funding_trend == "REVERSAL_RISK":
-            projected_net_3c_usd = round(total_net_1c_usd, 2)
+            projected_net_3c_usd = round(calc.total_net_1c_usd, 2)
         elif median_7d_pct is not None and abs(median_7d_pct) > 0:
             proj_rate_3c = abs(funding_rate_raw) + 2.0 * abs(median_7d_pct / 100.0)
-            proj_funding_3c_usd = ref_price * proj_rate_3c
-            proj_net_per_unit = proj_funding_3c_usd + spread_total_usd + fee_total_usd
-            projected_net_3c_usd = round(units * proj_net_per_unit, 2)
+            proj_funding_3c_usd = calc.ref_price * proj_rate_3c
+            proj_net_per_unit = proj_funding_3c_usd + calc.spread_total_usd + calc.fee_total_usd
+            projected_net_3c_usd = round(calc.units * proj_net_per_unit, 2)
         else:
-            projected_net_3c_usd = round(total_net_3c_usd, 2)
+            projected_net_3c_usd = round(calc.total_net_3c_usd, 2)
     else:
-        projected_net_3c_usd = round(total_net_3c_usd, 2)
-    
+        projected_net_3c_usd = round(calc.total_net_3c_usd, 2)
+
     return ArbitrageItem(
         symbol=symbol,
         asset_name=asset_name,
@@ -407,30 +365,30 @@ def calculate_arbitrage_item(
         next_funding_time_ms=next_funding_time_ms,
         funding_countdown=countdown,
         funding_interval_hours=funding_interval_hours,
-        spread_in_usd=round(spread_in_usd, 4),
-        spread_out_usd=round(spread_out_usd, 4),
-        spread_total_usd=round(spread_total_usd, 4),
-        spread_total_pct=round(spread_total_pct, 4),
-        fee_exchange_pct=round(round_trip_fee_pct, 4),
-        fee_total_usd=round(fee_total_usd, 4),
-        funding_1c_usd=round(funding_1c_usd, 4),
-        net_1c_usd=round(net_1c_usd, 4),
-        net_1c_pct=round(net_1c_pct, 4),
-        funding_3c_usd=round(funding_3c_usd, 4),
-        net_3c_usd=round(net_3c_usd, 4),
-        net_3c_pct=round(net_3c_pct, 4),
-        breakeven_cycles=breakeven_cycles,
-        is_profitable_1c=(net_1c_usd > 0),
-        is_profitable_3c=(net_3c_usd > 0),
+        spread_in_usd=calc.spread_in_usd,
+        spread_out_usd=calc.spread_out_usd,
+        spread_total_usd=calc.spread_total_usd,
+        spread_total_pct=calc.spread_total_pct,
+        fee_exchange_pct=calc.round_trip_fee_pct,
+        fee_total_usd=calc.fee_total_usd,
+        funding_1c_usd=calc.funding_1c_usd,
+        net_1c_usd=calc.net_1c_usd,
+        net_1c_pct=calc.net_1c_pct,
+        funding_3c_usd=calc.funding_3c_usd,
+        net_3c_usd=calc.net_3c_usd,
+        net_3c_pct=calc.net_3c_pct,
+        breakeven_cycles=calc.breakeven_cycles,
+        is_profitable_1c=calc.is_profitable_1c,
+        is_profitable_3c=calc.is_profitable_3c,
         category=category,
-        strategy_direction=strategy_direction,
-        direction_label=direction_label,
-        capital_usd=round(capital_usd, 2),
-        units=round(units, 4),
-        total_funding_1c_usd=round(total_funding_1c_usd, 2),
-        total_net_1c_usd=round(total_net_1c_usd, 2),
-        total_net_3c_usd=round(total_net_3c_usd, 2),
-        median_7d_pct=round(median_7d_pct, 4) if median_7d_pct is not None else None,
+        strategy_direction=calc.strategy_direction,
+        direction_label=calc.direction_label,
+        capital_usd=capital_usd,
+        units=calc.units,
+        total_funding_1c_usd=calc.total_funding_1c_usd,
+        total_net_1c_usd=calc.total_net_1c_usd,
+        total_net_3c_usd=calc.total_net_3c_usd,
+        median_7d_pct=median_7d_pct,
         funding_trend=funding_trend,
         trend_label=trend_label,
         projected_net_3c_usd=projected_net_3c_usd,

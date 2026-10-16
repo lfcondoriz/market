@@ -13,6 +13,13 @@ from app.db.connection import engine
 from app.models.funding_metric_summary import FundingMetricSummary
 from app.models.funding_rate import FundingRate
 from app.models.instrument import Instrument
+from app.quant.carry_metrics import (
+    calculate_annualized_apr,
+    calculate_breakeven_days,
+    calculate_breakeven_hours,
+    calculate_intervals_per_day,
+    detect_funding_trend,
+)
 from app.schemas.funding_rate import (
     ArbitrageLeg,
     ArbitrageSpreadPoint,
@@ -540,11 +547,11 @@ def get_market_summary(
             sym = r.symbol
             row_exchange = r.exchange
             interval_mins = r.funding_interval or 480
-            intervals_per_day = round(1440.0 / interval_mins, 2) if interval_mins > 0 else 3.0
+            intervals_per_day = calculate_intervals_per_day(interval_mins)
 
             settled_val = float(r.settled_funding_rate or 0.0)
             settled_pct = settled_val * 100
-            settled_apr = settled_pct * intervals_per_day * 365
+            settled_apr = calculate_annualized_apr(settled_pct, interval_mins)
 
             # Select appropriate live ticker source
             if row_exchange == "bybit":
@@ -614,33 +621,25 @@ def get_market_summary(
                 live_val = settled_val
                 live_pct = settled_pct
 
-            live_apr = live_pct * intervals_per_day * 365
+            live_apr = calculate_annualized_apr(live_pct, interval_mins)
             total_live_pct += live_pct
 
             # Calculate break-even days & hours for 0.10% total fee
-            break_even_days = None
-            breakeven_hours = None
-            if live_pct > 0:
-                daily_yield = live_pct * intervals_per_day
-                if daily_yield > 0:
-                    break_even_days = round(0.10 / daily_yield, 1)
-            if live_pct != 0:
-                intervals_needed = 0.10 / abs(live_pct)
-                breakeven_hours = round(intervals_needed * (interval_mins / 60.0), 1)
+            break_even_days = calculate_breakeven_days(live_pct, total_roundtrip_fee_pct=0.10, interval_minutes=interval_mins)
+            breakeven_hours = calculate_breakeven_hours(live_pct, total_roundtrip_fee_pct=0.10, interval_minutes=interval_mins)
 
             # Determine microstructural funding trend
             pos_ratio = r.pos_ratio_pct or 0.0
             med_7d = r.median_7d_pct or 0.0
             decay = r.decay_ratio_24h_7d if r.decay_ratio_24h_7d is not None else 1.0
 
-            if pos_ratio < 75.0 or (settled_pct < 0 and med_7d > 0) or (med_7d < 0 and live_pct > 0):
-                funding_trend = "REVERSAL_RISK"
-            elif decay < 0.65:
-                funding_trend = "DECAYING"
-            elif decay > 1.30:
-                funding_trend = "ACCELERATING"
-            else:
-                funding_trend = "STEADY"
+            funding_trend = detect_funding_trend(
+                live_rate_pct=live_pct,
+                settled_rate_pct=settled_pct,
+                median_7d_pct=med_7d,
+                pos_ratio_pct=pos_ratio,
+                decay_ratio=decay,
+            )
 
             next_funding_time = None
             if live_ticker and live_ticker.get("nextFundingTime"):
