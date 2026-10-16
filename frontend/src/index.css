@@ -2021,6 +2021,14 @@ button {
   color: var(--text-primary);
 }
 
+.screener-th.text-left {
+  justify-content: flex-start;
+}
+
+.screener-th.text-center {
+  justify-content: center;
+}
+
 .screener-th.text-right {
   justify-content: flex-end;
 }

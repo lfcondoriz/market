@@ -52,6 +52,14 @@ class FundingMetricSummary(Base):
     total_pos_ratio_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     history_days: Mapped[float | None] = mapped_column(Float, nullable=True)
 
+    # Advanced Microstructure & Predictive Metrics
+    median_7d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    median_30d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    decay_ratio_24h_7d: Mapped[float | None] = mapped_column(Float, nullable=True)
+    recent_24h_sum_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    recent_3d_sum_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    carry_quality_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

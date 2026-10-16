@@ -376,6 +376,34 @@ export const FundingScanner: React.FC = () => {
             valB = b.break_even_days ?? 9999;
             break;
 
+          case 'carry_score':
+            valA = a.carry_quality_score ?? 0;
+            valB = b.carry_quality_score ?? 0;
+            break;
+
+          case 'funding_trend': {
+            const trendRank = (t?: string) => {
+              if (t === 'ACCELERATING') return 4;
+              if (t === 'STEADY') return 3;
+              if (t === 'DECAYING') return 2;
+              if (t === 'REVERSAL_RISK') return 1;
+              return 0;
+            };
+            valA = trendRank(a.funding_trend);
+            valB = trendRank(b.funding_trend);
+            break;
+          }
+
+          case 'median_7d':
+            valA = a.median_7d_pct ?? 0;
+            valB = b.median_7d_pct ?? 0;
+            break;
+
+          case 'breakeven_hours':
+            valA = a.breakeven_hours ?? 9999;
+            valB = b.breakeven_hours ?? 9999;
+            break;
+
           default:
             valA = a.live_funding_rate_pct ?? 0;
             valB = b.live_funding_rate_pct ?? 0;
@@ -456,7 +484,7 @@ export const FundingScanner: React.FC = () => {
       } catch (e) {}
     } else {
       setSortColumnState(col);
-      const defaultDir = col === 'symbol' || col === 'break_even_days' ? 'asc' : 'desc';
+      const defaultDir = col === 'symbol' || col === 'break_even_days' || col === 'breakeven_hours' ? 'asc' : 'desc';
       setSortDirectionState(defaultDir);
       try {
         localStorage.setItem('market_scanner_sort_col', col);
@@ -822,7 +850,7 @@ export const FundingScanner: React.FC = () => {
                         <span
                           key={col.id}
                           className={`screener-th sticky-actions ${
-                            col.align === 'right' ? 'text-right' : ''
+                            col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'
                           }`}
                           style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}
                           title={col.tooltip}
@@ -849,7 +877,7 @@ export const FundingScanner: React.FC = () => {
                       <span
                         key={col.id}
                         className={`screener-th ${
-                          col.align === 'right' ? 'text-right' : ''
+                          col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'
                         } ${isPinnedSym ? 'sticky-sym' : ''}`}
                         onClick={() => handleSort(col.id)}
                         title={col.tooltip}
@@ -1433,6 +1461,126 @@ export const FundingScanner: React.FC = () => {
                                         }
                                       >
                                         {days.toFixed(1)}d
+                                      </span>
+                                    ) : (
+                                      <span className="text-muted">-</span>
+                                    )}
+                                  </div>
+                                );
+                              }
+
+                              case 'carry_score': {
+                                const score = item.carry_quality_score ?? 0;
+                                return (
+                                  <div key={col.id} className="screener-td text-right font-mono">
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      <span
+                                        className={`font-mono font-bold text-xs ${
+                                          score >= 70
+                                            ? 'text-emerald-400'
+                                            : score >= 45
+                                            ? 'text-sky-400'
+                                            : score >= 20
+                                            ? 'text-amber-400'
+                                            : 'text-rose-400'
+                                        }`}
+                                      >
+                                        {score.toFixed(1)}
+                                      </span>
+                                      <div className="w-8 h-1.5 bg-slate-700/60 rounded-full overflow-hidden flex" title={`Score Calidad Carry: ${score.toFixed(1)}/100`}>
+                                        <div
+                                          className={`h-full ${
+                                            score >= 70
+                                              ? 'bg-emerald-500'
+                                              : score >= 45
+                                              ? 'bg-sky-500'
+                                              : score >= 20
+                                              ? 'bg-amber-500'
+                                              : 'bg-rose-500'
+                                          }`}
+                                          style={{ width: `${Math.min(100, Math.max(0, score))}%` }}
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              }
+
+                              case 'funding_trend': {
+                                const trend = item.funding_trend;
+                                let badgeClass = 'bg-slate-800 text-slate-400 border-slate-700';
+                                let label = 'Estable';
+                                let dot = '🔵';
+
+                                if (trend === 'ACCELERATING') {
+                                  badgeClass = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+                                  label = 'Acelerando';
+                                  dot = '🟢';
+                                } else if (trend === 'STEADY') {
+                                  badgeClass = 'bg-sky-500/15 text-sky-400 border-sky-500/30';
+                                  label = 'Estable';
+                                  dot = '🔵';
+                                } else if (trend === 'DECAYING') {
+                                  badgeClass = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+                                  label = 'Desinflándose';
+                                  dot = '🟠';
+                                } else if (trend === 'REVERSAL_RISK') {
+                                  badgeClass = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+                                  label = 'Riesgo Reversión';
+                                  dot = '🔴';
+                                }
+
+                                return (
+                                  <div key={col.id} className="screener-td text-center">
+                                    <span
+                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${badgeClass}`}
+                                      title={
+                                        item.decay_ratio !== undefined && item.decay_ratio !== null
+                                          ? `Ratio TWAP 24h / 7d: ${item.decay_ratio.toFixed(2)}x`
+                                          : undefined
+                                      }
+                                    >
+                                      <span>{dot}</span>
+                                      <span>{label}</span>
+                                    </span>
+                                  </div>
+                                );
+                              }
+
+                              case 'median_7d': {
+                                const med = item.median_7d_pct;
+                                return (
+                                  <div key={col.id} className="screener-td text-right font-mono font-medium">
+                                    {med !== undefined && med !== null ? (
+                                      <span
+                                        className={
+                                          med > 0 ? 'price-up' : med < 0 ? 'price-down' : 'text-slate-400'
+                                        }
+                                      >
+                                        {formatFundingPct(med, 4)}
+                                      </span>
+                                    ) : (
+                                      <span className="text-muted">-</span>
+                                    )}
+                                  </div>
+                                );
+                              }
+
+                              case 'breakeven_hours': {
+                                const hrs = item.breakeven_hours;
+                                return (
+                                  <div key={col.id} className="screener-td text-right font-mono font-medium">
+                                    {hrs !== undefined && hrs !== null ? (
+                                      <span
+                                        className={
+                                          hrs <= 24
+                                            ? 'price-up font-semibold'
+                                            : hrs <= 72
+                                            ? 'text-sky-300'
+                                            : 'text-slate-400'
+                                        }
+                                      >
+                                        {hrs.toFixed(1)}h
                                       </span>
                                     ) : (
                                       <span className="text-muted">-</span>

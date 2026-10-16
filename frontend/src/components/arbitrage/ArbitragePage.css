@@ -875,3 +875,45 @@
   color: #f87171;
   font-size: 0.85rem;
 }
+
+/* Trend and Carry Health Indicators */
+.trend-badge-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.trend-badge-compact.accelerating {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.trend-badge-compact.steady {
+  background-color: rgba(56, 139, 253, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(56, 139, 253, 0.3);
+}
+
+.trend-badge-compact.decaying {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.trend-badge-compact.reversal_risk {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.rate-carry-median {
+  font-size: 0.65rem;
+  color: #8b949e;
+  font-family: monospace;
+}

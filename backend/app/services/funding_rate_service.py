@@ -236,6 +236,13 @@ def refresh_funding_metrics_summary(
                 f.symbol,
                 f.category,
                 f.exchange,
+                PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY (f.funding_rate * 100)) FILTER (WHERE f.funding_rate_timestamp >= (m.latest_t - interval '7 days')) as med_7d,
+                PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY (f.funding_rate * 100)) FILTER (WHERE f.funding_rate_timestamp >= (m.latest_t - interval '30 days')) as med_30d,
+                SUM(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '24 hours') THEN f.funding_rate * 100 ELSE 0 END) as sum_24h,
+                SUM(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '3 days') THEN f.funding_rate * 100 ELSE 0 END) as sum_3d,
+                SUM(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '7 days') THEN f.funding_rate * 100 ELSE 0 END) as sum_7d,
+                COUNT(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '24 hours') THEN 1 END) as count_24h,
+                COUNT(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '7 days') THEN 1 END) as count_7d,
                 SUM(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '30 days') THEN f.funding_rate * 100 ELSE 0 END) as sum_30d,
                 AVG(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '30 days') THEN f.funding_rate * 100 ELSE NULL END) as avg_30d,
                 SUM(CASE WHEN f.funding_rate_timestamp >= (m.latest_t - interval '180 days') THEN f.funding_rate * 100 ELSE 0 END) as sum_180d,
@@ -262,7 +269,9 @@ def refresh_funding_metrics_summary(
             sum_1y_pct, avg_1y_pct, sum_total_pct, avg_total_pct,
             funding_stddev, stability_score, history_count,
             pos_count, neg_count, zero_count, pos_ratio_pct, total_pos_ratio_pct,
-            history_days, updated_at
+            history_days,
+            median_7d_pct, median_30d_pct, decay_ratio_24h_7d, recent_24h_sum_pct, recent_3d_sum_pct, carry_quality_score,
+            updated_at
         )
         SELECT 
             a.exchange,
@@ -302,6 +311,41 @@ def refresh_funding_metrics_summary(
                 ELSE 0.0 
             END,
             a.days_span,
+            ROUND(CAST(a.med_7d as numeric), 4),
+            ROUND(CAST(a.med_30d as numeric), 4),
+            ROUND(CAST(
+                CASE 
+                    WHEN a.count_7d > 0 AND a.sum_7d != 0 AND a.count_24h > 0
+                    THEN ((a.sum_24h / a.count_24h) / NULLIF((a.sum_7d / a.count_7d), 0))
+                    ELSE 1.0 
+                END as numeric
+            ), 2),
+            ROUND(CAST(a.sum_24h as numeric), 4),
+            ROUND(CAST(a.sum_3d as numeric), 4),
+            ROUND(CAST(
+                GREATEST(0.0, LEAST(100.0, 
+                    (CASE 
+                        WHEN a.count_total > 0 AND (a.pos_count::float / a.count_total) >= 0.90 THEN 35.0
+                        WHEN a.count_total > 0 AND (a.pos_count::float / a.count_total) >= 0.80 THEN 25.0
+                        WHEN a.count_total > 0 AND (a.pos_count::float / a.count_total) >= 0.70 THEN 15.0
+                        ELSE 0.0
+                    END)
+                    + (CASE 
+                        WHEN a.std_dev IS NOT NULL AND a.std_dev > 0 
+                        THEN LEAST(25.0, GREATEST(0.0, (a.avg_total / a.std_dev) * 15.0))
+                        ELSE 10.0
+                    END)
+                    + (CASE 
+                        WHEN a.med_7d IS NOT NULL AND a.med_7d > 0
+                        THEN LEAST(25.0, (a.med_7d / 0.06) * 20.0)
+                        ELSE 0.0
+                    END)
+                    + (CASE 
+                        WHEN (a.med_7d IS NOT NULL AND a.med_7d <= 0) OR a.sum_24h < 0 THEN -30.0
+                        ELSE 15.0
+                    END)
+                )) as numeric
+            ), 1),
             NOW()
         FROM aggregations a
         LEFT JOIN latest_rates lr ON a.exchange = lr.exchange AND a.category = lr.category AND a.symbol = lr.symbol
@@ -326,6 +370,12 @@ def refresh_funding_metrics_summary(
             pos_ratio_pct = EXCLUDED.pos_ratio_pct,
             total_pos_ratio_pct = EXCLUDED.total_pos_ratio_pct,
             history_days = EXCLUDED.history_days,
+            median_7d_pct = EXCLUDED.median_7d_pct,
+            median_30d_pct = EXCLUDED.median_30d_pct,
+            decay_ratio_24h_7d = EXCLUDED.decay_ratio_24h_7d,
+            recent_24h_sum_pct = EXCLUDED.recent_24h_sum_pct,
+            recent_3d_sum_pct = EXCLUDED.recent_3d_sum_pct,
+            carry_quality_score = EXCLUDED.carry_quality_score,
             updated_at = NOW();
     """)
 
@@ -467,6 +517,12 @@ def get_market_summary(
                 m.pos_ratio_pct,
                 m.total_pos_ratio_pct,
                 m.history_days,
+                m.median_7d_pct,
+                m.median_30d_pct,
+                m.decay_ratio_24h_7d,
+                m.recent_24h_sum_pct,
+                m.recent_3d_sum_pct,
+                m.carry_quality_score,
                 i.symbol_type,
                 i.display_name,
                 i.api_symbol,
@@ -561,12 +617,30 @@ def get_market_summary(
             live_apr = live_pct * intervals_per_day * 365
             total_live_pct += live_pct
 
-            # Calculate break-even days for 0.10% total fee
+            # Calculate break-even days & hours for 0.10% total fee
             break_even_days = None
+            breakeven_hours = None
             if live_pct > 0:
                 daily_yield = live_pct * intervals_per_day
                 if daily_yield > 0:
                     break_even_days = round(0.10 / daily_yield, 1)
+            if live_pct != 0:
+                intervals_needed = 0.10 / abs(live_pct)
+                breakeven_hours = round(intervals_needed * (interval_mins / 60.0), 1)
+
+            # Determine microstructural funding trend
+            pos_ratio = r.pos_ratio_pct or 0.0
+            med_7d = r.median_7d_pct or 0.0
+            decay = r.decay_ratio_24h_7d if r.decay_ratio_24h_7d is not None else 1.0
+
+            if pos_ratio < 75.0 or (settled_pct < 0 and med_7d > 0) or (med_7d < 0 and live_pct > 0):
+                funding_trend = "REVERSAL_RISK"
+            elif decay < 0.65:
+                funding_trend = "DECAYING"
+            elif decay > 1.30:
+                funding_trend = "ACCELERATING"
+            else:
+                funding_trend = "STEADY"
 
             next_funding_time = None
             if live_ticker and live_ticker.get("nextFundingTime"):
@@ -617,6 +691,14 @@ def get_market_summary(
                     funding_stddev=r.funding_stddev,
                     stability_score=r.stability_score,
                     break_even_days=break_even_days,
+                    breakeven_hours=breakeven_hours,
+                    median_7d_pct=r.median_7d_pct,
+                    median_30d_pct=r.median_30d_pct,
+                    decay_ratio=r.decay_ratio_24h_7d,
+                    funding_trend=funding_trend,
+                    recent_24h_sum_pct=r.recent_24h_sum_pct,
+                    recent_3d_sum_pct=r.recent_3d_sum_pct,
+                    carry_quality_score=r.carry_quality_score,
                     latest_funding_rate=live_val,
                     latest_funding_rate_pct=round(live_pct, 6),
                     annualized_apr_pct=round(live_apr, 2),

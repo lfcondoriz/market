@@ -6,9 +6,14 @@ from typing import Any
 import requests
 from curl_cffi import requests as cffi_requests
 
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.db.connection import engine
 from app.schemas.arbitrage import ArbitrageItem, ArbitrageResponse
 from app.services.arbitrage_catalog import load_catalog
 from app.services.dividends.quantfury import QUANTFURY_BASE_URL, QUANTFURY_HEADERS
+from app.transformations.bingx.bingx_instruments_transformer import to_canonical_bingx_symbol
 
 logger = logging.getLogger(__name__)
 
@@ -236,6 +241,33 @@ def fetch_bybit_linear_tickers() -> dict[str, dict[str, Any]]:
     return tickers_map
 
 
+def fetch_funding_metrics_map() -> dict[tuple[str, str], dict[str, Any]]:
+    """
+    Fetch median_7d_pct, decay_ratio_24h_7d, pos_ratio_pct for quick lookup.
+    Key: (exchange.lower(), canonical_symbol.upper())
+    """
+    mapping = {}
+    try:
+        with Session(engine) as session:
+            rows = session.execute(
+                text("""
+                    SELECT exchange, symbol, median_7d_pct, decay_ratio_24h_7d, pos_ratio_pct
+                    FROM funding_metrics_summary
+                """)
+            ).fetchall()
+            for r in rows:
+                ex = str(r[0]).lower()
+                sym = str(r[1]).upper().replace("-", "")
+                mapping[(ex, sym)] = {
+                    "median_7d_pct": float(r[2]) if r[2] is not None else None,
+                    "decay_ratio_24h_7d": float(r[3]) if r[3] is not None else None,
+                    "pos_ratio_pct": float(r[4]) if r[4] is not None else None,
+                }
+    except Exception as exc:
+        logger.warning("Failed to fetch funding metrics summary: %s", exc)
+    return mapping
+
+
 def calculate_arbitrage_item(
     symbol: str,
     asset_name: str,
@@ -255,6 +287,9 @@ def calculate_arbitrage_item(
     referral_discount_pct: float,
     capital_usd: float,
     category: str = "crypto",
+    median_7d_pct: float | None = None,
+    decay_ratio: float | None = None,
+    pos_ratio_pct: float | None = None,
 ) -> ArbitrageItem:
     """
     Perform the exact arbitrage calculations per unit and scaled by capital.
@@ -319,6 +354,42 @@ def calculate_arbitrage_item(
     total_funding_1c_usd = units * funding_1c_usd
     total_net_1c_usd = units * net_1c_usd
     total_net_3c_usd = units * net_3c_usd
+
+    # 7. Predictive & Carry Health Classification
+    funding_trend = None
+    trend_label = None
+    projected_net_3c_usd = None
+
+    if median_7d_pct is not None or decay_ratio is not None or pos_ratio_pct is not None:
+        p_ratio = pos_ratio_pct if pos_ratio_pct is not None else 100.0
+        m_7d = median_7d_pct if median_7d_pct is not None else funding_rate_pct
+        d_ratio = decay_ratio if decay_ratio is not None else 1.0
+
+        if p_ratio < 75.0 or (funding_rate_pct > 0 and m_7d < 0) or (funding_rate_pct < 0 and m_7d > 0):
+            funding_trend = "REVERSAL_RISK"
+            trend_label = "🔴 Riesgo Reversión"
+        elif d_ratio < 0.65:
+            funding_trend = "DECAYING"
+            trend_label = "🟠 Desinflándose"
+        elif d_ratio > 1.30:
+            funding_trend = "ACCELERATING"
+            trend_label = "🟢 Acelerando"
+        else:
+            funding_trend = "STEADY"
+            trend_label = "🔵 Estable"
+
+        # Projected 24h Net Gain (3 Cycles) accounting for mean-reversion
+        if funding_trend == "REVERSAL_RISK":
+            projected_net_3c_usd = round(total_net_1c_usd, 2)
+        elif median_7d_pct is not None and abs(median_7d_pct) > 0:
+            proj_rate_3c = abs(funding_rate_raw) + 2.0 * abs(median_7d_pct / 100.0)
+            proj_funding_3c_usd = ref_price * proj_rate_3c
+            proj_net_per_unit = proj_funding_3c_usd + spread_total_usd + fee_total_usd
+            projected_net_3c_usd = round(units * proj_net_per_unit, 2)
+        else:
+            projected_net_3c_usd = round(total_net_3c_usd, 2)
+    else:
+        projected_net_3c_usd = round(total_net_3c_usd, 2)
     
     return ArbitrageItem(
         symbol=symbol,
@@ -359,6 +430,10 @@ def calculate_arbitrage_item(
         total_funding_1c_usd=round(total_funding_1c_usd, 2),
         total_net_1c_usd=round(total_net_1c_usd, 2),
         total_net_3c_usd=round(total_net_3c_usd, 2),
+        median_7d_pct=round(median_7d_pct, 4) if median_7d_pct is not None else None,
+        funding_trend=funding_trend,
+        trend_label=trend_label,
+        projected_net_3c_usd=projected_net_3c_usd,
     )
 
 
@@ -398,6 +473,9 @@ def get_poc_arbitrage_data(
     # 3. Fetch Bybit data
     bybit_tickers = fetch_bybit_linear_tickers()
     
+    # 4. Fetch persistent funding metrics (7d median, decay, pos_ratio)
+    metrics_map = fetch_funding_metrics_map()
+    
     items: list[ArbitrageItem] = []
     
     for t in targets:
@@ -413,6 +491,8 @@ def get_poc_arbitrage_data(
             bng_tick = bingx_tickers.get(bng_sym, {})
             bng_fund = bingx_fundings.get(bng_sym, {})
             if bng_tick.get("bid") and qf_data.get("ask"):
+                bng_clean = bng_sym.upper().replace("-", "")
+                m_bng = metrics_map.get(("bingx", bng_clean), {})
                 item_bng = calculate_arbitrage_item(
                     symbol=sym,
                     asset_name=name,
@@ -432,6 +512,9 @@ def get_poc_arbitrage_data(
                     base_taker_fee=0.0005,  # 0.05% taker BingX
                     referral_discount_pct=referral_discount_pct,
                     capital_usd=capital_usd,
+                    median_7d_pct=m_bng.get("median_7d_pct"),
+                    decay_ratio=m_bng.get("decay_ratio_24h_7d"),
+                    pos_ratio_pct=m_bng.get("pos_ratio_pct"),
                 )
                 items.append(item_bng)
             
@@ -440,6 +523,8 @@ def get_poc_arbitrage_data(
         if byb_sym:
             byb_tick = bybit_tickers.get(byb_sym, {})
             if byb_tick.get("bid") and qf_data.get("ask"):
+                byb_clean = byb_sym.upper().replace("-", "")
+                m_byb = metrics_map.get(("bybit", byb_clean), {})
                 item_byb = calculate_arbitrage_item(
                     symbol=sym,
                     asset_name=name,
@@ -459,6 +544,9 @@ def get_poc_arbitrage_data(
                     base_taker_fee=0.00055,  # 0.055% taker Bybit
                     referral_discount_pct=referral_discount_pct,
                     capital_usd=capital_usd,
+                    median_7d_pct=m_byb.get("median_7d_pct"),
+                    decay_ratio=m_byb.get("decay_ratio_24h_7d"),
+                    pos_ratio_pct=m_byb.get("pos_ratio_pct"),
                 )
                 items.append(item_byb)
 

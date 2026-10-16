@@ -71,6 +71,16 @@ class FundingRateSummaryItem(BaseModel):
     funding_stddev: float | None = None  # Volatility of funding rate
     stability_score: float | None = None  # Funding Sharpe ratio (Mean / StdDev)
     break_even_days: float | None = None  # Days to recover 0.10% trading fee
+    breakeven_hours: float | None = None  # Hours to recover trading fee
+
+    # Advanced Microstructure & Predictive Metrics
+    median_7d_pct: float | None = None  # Median funding rate over last 7 days
+    median_30d_pct: float | None = None  # Median funding rate over last 30 days
+    decay_ratio: float | None = None  # Ratio between last 24h avg and 7d avg
+    funding_trend: str | None = None  # ACCELERATING, STEADY, DECAYING, REVERSAL_RISK
+    recent_24h_sum_pct: float | None = None  # Sum of funding over last 24h
+    recent_3d_sum_pct: float | None = None  # Sum of funding over last 3 days
+    carry_quality_score: float | None = None  # Synthetic score (0-100) combining yield, stability & low friction
 
     # Compatibility fields
     latest_funding_rate: float

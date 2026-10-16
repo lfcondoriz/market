@@ -57,6 +57,12 @@ class ArbitrageItem(BaseModel):
     total_net_1c_usd: float = Field(..., description="Total net profit in USD on allocated capital for 1 cycle")
     total_net_3c_usd: float = Field(..., description="Total net profit in USD on allocated capital for 3 cycles")
 
+    # Predictive & Carry Health Fields
+    median_7d_pct: float | None = Field(None, description="Median funding rate over last 7 days")
+    funding_trend: str | None = Field(None, description="Microstructure trend: ACCELERATING, STEADY, DECAYING, REVERSAL_RISK")
+    trend_label: str | None = Field(None, description="Human friendly trend label with emoji")
+    projected_net_3c_usd: float | None = Field(None, description="Trend-adjusted realistic 24h net gain on allocated capital")
+
 
 class ArbitrageResponse(BaseModel):
     items: list[ArbitrageItem]

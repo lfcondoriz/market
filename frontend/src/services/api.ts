@@ -91,7 +91,7 @@ export async function fetchFundingRateHistory(
     exchange: effectiveExchange,
   });
 
-  const res = await fetch(`${API_BASE_URL}/funding-rates/${cleanSym}?${params.toString()}`);
+  const res = await fetch(`${API_BASE_URL}/funding-rates/${encodeURIComponent(cleanSym)}?${params.toString()}`);
   if (!res.ok) {
     throw new Error(`Error fetching funding rates: ${res.statusText}`);
   }

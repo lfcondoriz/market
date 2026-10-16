@@ -45,6 +45,7 @@ export const ArbitragePage: React.FC = () => {
   const [sortField, setSortField] = useState<SortField | null>('net_1c');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [showDetailedSpreads, setShowDetailedSpreads] = useState<boolean>(false);
+  const [showCarryHealth, setShowCarryHealth] = useState<boolean>(true);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
   const [selectedItem, setSelectedItem] = useState<ArbitrageItem | null>(null);
 
@@ -183,7 +184,7 @@ export const ArbitragePage: React.FC = () => {
     };
   }, [data]);
 
-  const totalColSpan = showDetailedSpreads ? 14 : 12;
+  const totalColSpan = showDetailedSpreads ? 15 : 13;
 
   return (
     <div className="arbitrage-container">
@@ -372,6 +373,14 @@ export const ArbitragePage: React.FC = () => {
           </button>
 
           <button
+            className={`toggle-spreads-btn ${showCarryHealth ? 'active' : ''}`}
+            onClick={() => setShowCarryHealth(!showCarryHealth)}
+            title="Mostrar u ocultar métricas de Salud de Carry (Mediana 7D y Ganancia Proyectada a 24h)"
+          >
+            {showCarryHealth ? 'Ocultar Salud Carry' : 'Ver Salud Carry'}
+          </button>
+
+          <button
             className={`auto-refresh-btn ${autoRefresh ? 'active' : ''}`}
             onClick={() => setAutoRefresh(!autoRefresh)}
             title="Activar/Desactivar actualización automática cada 15 segundos"
@@ -535,14 +544,32 @@ export const ArbitragePage: React.FC = () => {
                         {/* 3. Funding Rate & Countdown */}
                         <td className="text-right">
                           <div className="rate-cell">
-                            <span className={`rate-val ${item.funding_rate_pct >= 0 ? 'pos' : 'neg'}`}>
-                              {item.funding_rate_pct >= 0 ? '+' : ''}
-                              {item.funding_rate_pct.toFixed(4)}%
-                            </span>
+                            <div className="flex items-center justify-end gap-1.5">
+                              {item.trend_label && (
+                                <span
+                                  className={`trend-badge-compact ${(item.funding_trend || '').toLowerCase()}`}
+                                  title={`Microestructura: ${item.trend_label}`}
+                                >
+                                  {item.trend_label}
+                                </span>
+                              )}
+                              <span className={`rate-val ${item.funding_rate_pct >= 0 ? 'pos' : 'neg'}`}>
+                                {item.funding_rate_pct >= 0 ? '+' : ''}
+                                {item.funding_rate_pct.toFixed(4)}%
+                              </span>
+                            </div>
                             <span className="rate-sub">
                               <Clock size={11} />
                               {item.funding_countdown} ({item.funding_interval_hours}h)
                             </span>
+                            {showCarryHealth && item.median_7d_pct !== undefined && item.median_7d_pct !== null && (
+                              <span className="rate-carry-median">
+                                Med 7D:{' '}
+                                <strong className={item.median_7d_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                                  {item.median_7d_pct.toFixed(4)}%
+                                </strong>
+                              </span>
+                            )}
                           </div>
                         </td>
 
@@ -676,6 +703,15 @@ export const ArbitragePage: React.FC = () => {
                                 ${item.total_net_3c_usd.toFixed(2)}
                               </span>
                             </div>
+                            {showCarryHealth && item.projected_net_3c_usd !== undefined && item.projected_net_3c_usd !== null && (
+                              <div className="return-row" title="Retorno total proyectado a 24h ajustado por decaimiento/reversión">
+                                <span className="ret-label" style={{ color: '#94a3b8' }}>Proy:</span>
+                                <span className={`ret-val ${item.projected_net_3c_usd >= 0 ? 'win' : 'loss'}`} style={{ fontWeight: 700 }}>
+                                  {item.projected_net_3c_usd >= 0 ? '+' : ''}
+                                  ${item.projected_net_3c_usd.toFixed(2)}
+                                </span>
+                              </div>
+                            )}
                           </div>
                         </td>
 
@@ -756,6 +792,16 @@ export const ArbitragePage: React.FC = () => {
                                   </span>
                                   <span className="step-res win">
                                     = +${item.funding_1c_usd.toFixed(2)} USD / corte
+                                  </span>
+                                </div>
+
+                                <div className="breakdown-step">
+                                  <span className="step-num">5. Salud de Carry & Tendencia</span>
+                                  <span className="step-formula">
+                                    {item.trend_label || 'Estable'} • Med 7D: {item.median_7d_pct != null ? `${item.median_7d_pct.toFixed(4)}%` : 'N/A'}
+                                  </span>
+                                  <span className={`step-res ${(item.projected_net_3c_usd ?? 0) >= 0 ? 'win' : 'loss'}`}>
+                                    = Proy 24h: ${(item.projected_net_3c_usd ?? item.total_net_3c_usd).toFixed(2)} USD
                                   </span>
                                 </div>
                               </div>

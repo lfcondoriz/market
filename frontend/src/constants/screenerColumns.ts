@@ -89,6 +89,36 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
 
   // 3. Quality, Consistency & Track Record
   {
+    id: 'carry_score',
+    label: 'SCORE CALIDAD CARRY (0-100)',
+    shortLabel: 'CQS SCORE',
+    tooltip: 'Carry Quality Score cuantitativo (0-100): Evalúa consistencia de signo (>80%), estabilidad 7D vs 30D y penaliza desinflamiento o reversiones.',
+    group: 'quality',
+    defaultVisible: true,
+    align: 'right',
+    minWidth: 105,
+  },
+  {
+    id: 'funding_trend',
+    label: 'TENDENCIA FONDEO',
+    shortLabel: 'TENDENCIA',
+    tooltip: 'Microestructura 24h vs 7d: 🟢 Acelerando, 🔵 Estable, 🟠 Desinflándose, 🔴 Riesgo Reversión.',
+    group: 'quality',
+    defaultVisible: true,
+    align: 'center',
+    minWidth: 125,
+  },
+  {
+    id: 'median_7d',
+    label: 'MEDIANA 7D (%)',
+    shortLabel: 'MED 7D',
+    tooltip: 'Mediana móvil de la tasa de fondeo en los últimos 7 días. Inmune a picos y outliers de un solo intervalo.',
+    group: 'quality',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 95,
+  },
+  {
     id: 'pos_ratio',
     label: '% COBROS POSITIVOS',
     shortLabel: '% POSITIVOS',
@@ -127,6 +157,16 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
     defaultVisible: false,
     align: 'right',
     minWidth: 80,
+  },
+  {
+    id: 'breakeven_hours',
+    label: 'HORAS BREAK-EVEN',
+    shortLabel: 'RECUP. HORAS',
+    tooltip: 'Horas exactas necesarias para cubrir el 0.10% de fee de trading según el intervalo real de liquidación.',
+    group: 'quality',
+    defaultVisible: false,
+    align: 'right',
+    minWidth: 90,
   },
 
   // 4. Liquidity & Open Interest

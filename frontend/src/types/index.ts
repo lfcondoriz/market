@@ -107,6 +107,16 @@ export interface FundingRateSummaryItem {
   stability_score?: number;
   break_even_days?: number;
 
+  // Predictive Microstructure & Carry Metrics
+  median_7d_pct?: number;
+  median_30d_pct?: number;
+  decay_ratio?: number;
+  funding_trend?: 'ACCELERATING' | 'STEADY' | 'DECAYING' | 'REVERSAL_RISK' | string;
+  carry_quality_score?: number;
+  breakeven_hours?: number;
+  recent_24h_sum_pct?: number;
+  recent_3d_sum_pct?: number;
+
   // Compatibility fields
   latest_funding_rate: number;
   latest_funding_rate_pct: number;
@@ -272,6 +282,10 @@ export type ScreenerColumnId =
   | 'history_days'
   | 'stability_score'
   | 'break_even_days'
+  | 'carry_score'
+  | 'funding_trend'
+  | 'median_7d'
+  | 'breakeven_hours'
   | 'status'
   | 'actions';
 
@@ -325,6 +339,12 @@ export interface ArbitrageItem {
   total_funding_1c_usd?: number;
   total_net_1c_usd: number;
   total_net_3c_usd: number;
+
+  // Predictive & Carry Health Fields
+  median_7d_pct?: number | null;
+  funding_trend?: string | null;
+  trend_label?: string | null;
+  projected_net_3c_usd?: number | null;
 }
 
 export interface ArbitrageResponse {
