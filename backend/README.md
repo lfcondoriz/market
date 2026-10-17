@@ -28,9 +28,11 @@ El backend sigue un diseño modular por capas desacopladas, lo que permite exten
 ```text
 backend/app/
 ├── api/                  # Capa HTTP (FastAPI, routers, endpoints v1, telemetría sync)
+├── data/                 # Catálogos estáticos y metadatos de exchanges (arbitrage_catalog.json)
 ├── db/                   # Conexión SQLAlchemy, configuración y creación de tablas
 ├── ingestion/            # Módulos de ingesta pura (Bybit, BingX, Dividends)
 ├── models/               # Modelos SQLAlchemy (Instrument, FundingRate, PipelineRun, etc.)
+├── quant/                # Motor cuantitativo puro (arbitraje delta-neutral, carry metrics, grid backtest)
 ├── repositories/         # Operaciones bulk upsert y consultas de auditoría
 ├── scheduler/            # Programador automático en background (APScheduler UTC)
 ├── schemas/              # Esquemas de validación y serialización (Pydantic)

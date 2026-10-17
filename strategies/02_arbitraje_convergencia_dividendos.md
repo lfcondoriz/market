@@ -1,4 +1,4 @@
-# 📘 Estrategia Dual Cuantitativa: Arbitraje de Dividendos & Equity Perps
+# 📘 Estrategia 02: Arbitraje de Dislocación de Dividendos y Convergencia de Base
 
 Este documento formaliza la arquitectura matemática y operativa para arbitrar dividendos de acciones entre exchanges tradicionales (Quantfury, Thinkorswim) y exchanges de derivados perpetuos cripto (BingX, Bybit). Incluye la matriz de decisión direccional, el análisis forense de microestructura, la evaluación cuantitativa de **DELL** y el análisis de paridad de opciones en **Thinkorswim (TOS)**.
 

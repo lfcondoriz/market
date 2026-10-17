@@ -9,8 +9,11 @@ Plataforma integral de análisis cuantitativo, screener institucional de tasas d
 - [**Catálogo Central de Estrategias Cuantitativas**](/home/lu/proyectos/trabajo/market/strategies/README.md): Directorio de playbooks operativos de arbitraje delta-neutral, dislocaciones de base y carry trading.
   - [Estrategia 01: Arbitraje Delta-Neutral de Funding Fee (Quantfury vs BingX/Bybit)](/home/lu/proyectos/trabajo/market/strategies/01_delta_neutral_funding_qf_vs_perps.md)
   - [Estrategia 02: Arbitraje de Dislocación de Dividendos y Convergencia de Base](/home/lu/proyectos/trabajo/market/strategies/02_arbitraje_convergencia_dividendos.md)
-- [Arquitectura de Pipelines de Datos y Scheduler](/home/lu/proyectos/trabajo/market/docs/data_pipeline_architecture.md): Documentación del motor de ingesta automática (APScheduler), sincronización incremental, observabilidad (`pipeline_runs`), endpoints REST y badge de telemetría.
-- [Comparador de Fondeo y Gráficos](/home/lu/proyectos/trabajo/market/docs/funding_comparator_and_charts.md): Guía de visualización, línea de horizonte cero (`#64748b`), estados de contratos BingX (`Trading` vs `Paused`), y atajos para traders.
+- [**Documentación Técnica del Sistema**](/home/lu/proyectos/trabajo/market/docs/README.md): Índice central de ingeniería, especificaciones financieras y UI.
+  - [Guía de Métricas Cuantitativas y Fórmulas Matemáticas](/home/lu/proyectos/trabajo/market/docs/guia_columnas_y_calculos_matematicos.md): Especificación formal del Carry Quality Score, APR anualizado, intervalos de confianza, decay ratio y horas de breakeven de comisiones.
+  - [Arquitectura de Pipelines de Datos y Scheduler](/home/lu/proyectos/trabajo/market/docs/data_pipeline_architecture.md): Documentación del motor de ingesta automática (APScheduler), sincronización incremental, observabilidad (`pipeline_runs`), endpoints REST y badge de telemetría.
+  - [Comparador de Fondeo y Gráficos](/home/lu/proyectos/trabajo/market/docs/funding_comparator_and_charts.md): Guía de visualización, línea de horizonte cero (`#64748b`), estados de contratos BingX (`Trading` vs `Paused`), y atajos para traders.
+- [**Entorno de Investigación Cuantitativa y Notebooks**](/home/lu/proyectos/trabajo/market/notebook/README.md): Cuadernos Jupyter reproducibles de análisis econométrico sobre PostgreSQL, Machine Learning (LightGBM) y guías de referencia de Bybit v5, BingX Swap y Quantfury.
 
 ---
 
