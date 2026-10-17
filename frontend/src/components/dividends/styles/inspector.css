@@ -212,9 +212,9 @@
 
 .badge-bybit-live {
   display: inline-block;
-  background-color: rgba(16, 185, 129, 0.15);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background-color: rgba(246, 166, 0, 0.15);
+  color: #f6a600;
+  border: 1px solid rgba(246, 166, 0, 0.35);
   border-radius: 3px;
   padding: 1px 5px;
   font-family: var(--font-mono);
@@ -224,9 +224,9 @@
 
 .badge-bingx-live {
   display: inline-block;
-  background-color: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  background-color: rgba(0, 71, 255, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(0, 71, 255, 0.35);
   border-radius: 3px;
   padding: 1px 5px;
   font-family: var(--font-mono);
@@ -236,9 +236,9 @@
 
 .badge-quantfury-live {
   display: inline-block;
-  background-color: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background-color: rgba(97, 203, 193, 0.15);
+  color: #61cbc1;
+  border: 1px solid rgba(97, 203, 193, 0.35);
   border-radius: 3px;
   padding: 1px 5px;
   font-family: var(--font-mono);
@@ -254,16 +254,16 @@
 }
 
 .event-badge.is-bingx {
-  border-left: 2px solid #3b82f6;
+  border-left: 2px solid #0047ff;
 }
 
 .event-badge.is-quantfury {
-  border-left: 2px solid #f59e0b;
+  border-left: 2px solid #61cbc1;
 }
 
 .event-badge.is-both {
-  border-left: 2px solid #10b981;
-  border-right: 2px solid #3b82f6;
+  border-left: 2px solid #f6a600;
+  border-right: 2px solid #0047ff;
 }
 
 .badge-tiny-tag {
@@ -280,15 +280,15 @@
 }
 
 .badge-tiny-tag.bybit {
-  background-color: rgba(16, 185, 129, 0.25);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.4);
+  background-color: rgba(246, 166, 0, 0.25);
+  color: #f6a600;
+  border: 1px solid rgba(246, 166, 0, 0.45);
 }
 
 .badge-tiny-tag.bingx {
-  background-color: rgba(59, 130, 246, 0.25);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.4);
+  background-color: rgba(0, 71, 255, 0.25);
+  color: #38bdf8;
+  border: 1px solid rgba(0, 71, 255, 0.45);
 }
 
 .badge-tiny-tag.bingx.paused {
@@ -298,9 +298,9 @@
 }
 
 .badge-tiny-tag.quantfury {
-  background-color: rgba(245, 158, 11, 0.25);
-  color: #fbbf24;
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  background-color: rgba(97, 203, 193, 0.25);
+  color: #61cbc1;
+  border: 1px solid rgba(97, 203, 193, 0.45);
 }
 
 .badge-contract-status {
@@ -440,21 +440,21 @@
 }
 
 .live-exchange-pill.bybit {
-  background-color: rgba(16, 185, 129, 0.15);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.35);
+  background-color: rgba(246, 166, 0, 0.15);
+  color: #f6a600;
+  border: 1px solid rgba(246, 166, 0, 0.35);
 }
 
 .live-exchange-pill.bingx {
-  background-color: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.35);
+  background-color: rgba(0, 71, 255, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(0, 71, 255, 0.35);
 }
 
 .live-exchange-pill.quantfury {
-  background-color: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background-color: rgba(97, 203, 193, 0.15);
+  color: #61cbc1;
+  border: 1px solid rgba(97, 203, 193, 0.35);
 }
 
 .live-exchange-pill.bingx.paused {

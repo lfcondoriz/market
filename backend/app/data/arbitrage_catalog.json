@@ -1110,15 +1110,6 @@
       "priority": 2
     },
     {
-      "symbol": "DTE",
-      "asset_name": "Deutsche Telekom AG",
-      "category": "stock",
-      "qf_symbol": "DTEd.CHI",
-      "bingx_symbol": "NCSKDTE2USD-USDT",
-      "bybit_symbol": null,
-      "priority": 2
-    },
-    {
       "symbol": "EBAY",
       "asset_name": "eBay Inc.",
       "category": "stock",
@@ -1686,6 +1677,15 @@
       "priority": 2
     },
     {
+      "symbol": "NU",
+      "asset_name": "Nu Holdings Ltd.",
+      "category": "stock",
+      "qf_symbol": "NU.N",
+      "bingx_symbol": "NCSKNU2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "NVO",
       "asset_name": "Novo Nordisk A/S",
       "category": "stock",
@@ -1791,6 +1791,15 @@
       "qf_symbol": "PATH",
       "bingx_symbol": "NCSKPATH2USD-USDT",
       "bybit_symbol": "PATHUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "PBR",
+      "asset_name": "Petróleo Brasileiro S.A.",
+      "category": "stock",
+      "qf_symbol": "PBR",
+      "bingx_symbol": "NCSKPBR2USD-USDT",
+      "bybit_symbol": "PBRUSDT",
       "priority": 2
     },
     {
@@ -2226,6 +2235,15 @@
       "priority": 2
     },
     {
+      "symbol": "UMC",
+      "asset_name": "United Microelectronics Corp.",
+      "category": "stock",
+      "qf_symbol": "UMC",
+      "bingx_symbol": "NCSKUMC2USD-USDT",
+      "bybit_symbol": "UMCUSDT",
+      "priority": 2
+    },
+    {
       "symbol": "UNH",
       "asset_name": "UnitedHealth Group Inc.",
       "category": "stock",
@@ -2258,6 +2276,15 @@
       "category": "stock",
       "qf_symbol": "VEEV",
       "bingx_symbol": "NCSKVEEV2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "VICR",
+      "asset_name": "Vicor Corp.",
+      "category": "stock",
+      "qf_symbol": "VICR",
+      "bingx_symbol": "NCSKVICR2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -2358,6 +2385,15 @@
       "qf_symbol": "XP",
       "bingx_symbol": "NCSKXP2USD-USDT",
       "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "YPF",
+      "asset_name": "YPF SA",
+      "category": "stock",
+      "qf_symbol": "YPF",
+      "bingx_symbol": "NCSKYPF2USD-USDT",
+      "bybit_symbol": "YPFUSDT",
       "priority": 2
     },
     {
@@ -3670,15 +3706,6 @@
       "priority": 2
     },
     {
-      "symbol": "DTE",
-      "asset_name": "Deutsche Telekom AG",
-      "category": "stock",
-      "qf_symbol": "DTEd.CHI",
-      "bingx_symbol": "NCSKDTE2USD-USDT",
-      "bybit_symbol": null,
-      "priority": 2
-    },
-    {
       "symbol": "EBAY",
       "asset_name": "eBay Inc.",
       "category": "stock",
@@ -4246,6 +4273,15 @@
       "priority": 2
     },
     {
+      "symbol": "NU",
+      "asset_name": "Nu Holdings Ltd.",
+      "category": "stock",
+      "qf_symbol": "NU.N",
+      "bingx_symbol": "NCSKNU2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "NVO",
       "asset_name": "Novo Nordisk A/S",
       "category": "stock",
@@ -4351,6 +4387,15 @@
       "qf_symbol": "PATH",
       "bingx_symbol": "NCSKPATH2USD-USDT",
       "bybit_symbol": "PATHUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "PBR",
+      "asset_name": "Petróleo Brasileiro S.A.",
+      "category": "stock",
+      "qf_symbol": "PBR",
+      "bingx_symbol": "NCSKPBR2USD-USDT",
+      "bybit_symbol": "PBRUSDT",
       "priority": 2
     },
     {
@@ -4786,6 +4831,15 @@
       "priority": 2
     },
     {
+      "symbol": "UMC",
+      "asset_name": "United Microelectronics Corp.",
+      "category": "stock",
+      "qf_symbol": "UMC",
+      "bingx_symbol": "NCSKUMC2USD-USDT",
+      "bybit_symbol": "UMCUSDT",
+      "priority": 2
+    },
+    {
       "symbol": "UNH",
       "asset_name": "UnitedHealth Group Inc.",
       "category": "stock",
@@ -4818,6 +4872,15 @@
       "category": "stock",
       "qf_symbol": "VEEV",
       "bingx_symbol": "NCSKVEEV2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "VICR",
+      "asset_name": "Vicor Corp.",
+      "category": "stock",
+      "qf_symbol": "VICR",
+      "bingx_symbol": "NCSKVICR2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -4918,6 +4981,15 @@
       "qf_symbol": "XP",
       "bingx_symbol": "NCSKXP2USD-USDT",
       "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "YPF",
+      "asset_name": "YPF SA",
+      "category": "stock",
+      "qf_symbol": "YPF",
+      "bingx_symbol": "NCSKYPF2USD-USDT",
+      "bybit_symbol": "YPFUSDT",
       "priority": 2
     },
     {

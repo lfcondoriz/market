@@ -371,8 +371,8 @@ export const FundingScanner: React.FC = () => {
                                         <span
                                           className={`inline-flex items-center px-1 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider shrink-0 ${
                                             isBingX
-                                              ? 'bg-sky-500/15 text-sky-400 border border-sky-500/25'
-                                              : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/25'
+                                              ? 'bg-sky-500/15 text-[#38bdf8] border border-sky-500/30'
+                                              : 'bg-amber-500/15 text-[#f6a600] border border-amber-500/30'
                                           }`}
                                         >
                                           {isBingX ? 'BingX' : 'Bybit'}
