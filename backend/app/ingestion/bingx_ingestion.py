@@ -26,6 +26,18 @@ def ingest_bingx_instruments(category: str = "linear") -> int:
         logger.warning("No contracts received from BingX API")
         return 0
 
+    # Fetch live premium index to capture accurate dynamic funding intervals (1h, 4h, 8h)
+    raw_premium = client.fetch_premium_index()
+    interval_map: dict[str, int] = {}
+    for item in raw_premium:
+        sym = item.get("symbol")
+        hours = item.get("fundingIntervalHours")
+        if sym and hours is not None:
+            try:
+                interval_map[sym] = int(hours) * 60
+            except (ValueError, TypeError):
+                pass
+
     from sqlalchemy import text
     from sqlalchemy.orm import Session
     from app.db.connection import engine
@@ -34,7 +46,11 @@ def ingest_bingx_instruments(category: str = "linear") -> int:
         session.execute(text("DELETE FROM instruments WHERE exchange = 'bingx';"))
         session.commit()
 
-    instruments = transform_bingx_instrument_list(raw_contracts, category=category)
+    instruments = transform_bingx_instrument_list(
+        raw_contracts,
+        category=category,
+        interval_map=interval_map,
+    )
     count = upsert_instruments(instruments)
     logger.info("BingX instruments ingestion complete: %d instruments upserted", count)
     return count

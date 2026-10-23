@@ -63,11 +63,12 @@ interface MarketContextType {
   isFavorite: (symbol: string) => boolean;
   refreshWatchlists: () => Promise<void>;
 
-  // UI Panels
+  // UI Panels & Preferences
   showSubChart: boolean;
   subChartHeight: number;
   showWatchlist: boolean;
   isSearchOpen: boolean;
+  chartTimezone: 'UTC' | 'ARG';
 
   // Actions
   setActiveSymbol: (symbol: string, exchange?: string) => void;
@@ -81,6 +82,8 @@ interface MarketContextType {
   toggleWatchlist: () => void;
   openSearch: () => void;
   closeSearch: () => void;
+  setChartTimezone: (tz: 'UTC' | 'ARG') => void;
+  toggleChartTimezone: () => void;
 
   // Filter Catalog Helper
   filterInstruments: (query: string, filterType: AssetCategoryFilter) => InstrumentItem[];
@@ -315,6 +318,32 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   });
 
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
+
+  // Timezone Preference (UTC vs ARG UTC-3)
+  const [chartTimezone, setChartTimezoneState] = useState<'UTC' | 'ARG'>(() => {
+    try {
+      const saved = localStorage.getItem('market_chart_timezone');
+      if (saved === 'ARG' || saved === 'UTC') return saved;
+    } catch (e) {}
+    return 'UTC';
+  });
+
+  const setChartTimezone = useCallback((tz: 'UTC' | 'ARG') => {
+    setChartTimezoneState(tz);
+    try {
+      localStorage.setItem('market_chart_timezone', tz);
+    } catch (e) {}
+  }, []);
+
+  const toggleChartTimezone = useCallback(() => {
+    setChartTimezoneState((prev) => {
+      const next = prev === 'UTC' ? 'ARG' : 'UTC';
+      try {
+        localStorage.setItem('market_chart_timezone', next);
+      } catch (e) {}
+      return next;
+    });
+  }, []);
 
   // Sync state to URL and localStorage
   const syncToStorageAndUrl = useCallback(
@@ -866,6 +895,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       subChartHeight,
       showWatchlist,
       isSearchOpen,
+      chartTimezone,
 
       setActiveSymbol,
       setActiveExchange,
@@ -878,6 +908,8 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       toggleWatchlist,
       openSearch,
       closeSearch,
+      setChartTimezone,
+      toggleChartTimezone,
 
       filterInstruments,
 
@@ -924,6 +956,7 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       subChartHeight,
       showWatchlist,
       isSearchOpen,
+      chartTimezone,
       setActiveSymbol,
       setActiveExchange,
       setTimeframe,
@@ -935,6 +968,8 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       toggleWatchlist,
       openSearch,
       closeSearch,
+      setChartTimezone,
+      toggleChartTimezone,
       filterInstruments,
       compareItems,
       previousComparison,

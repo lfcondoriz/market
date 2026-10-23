@@ -181,6 +181,15 @@
       "priority": 2
     },
     {
+      "symbol": "HYPE",
+      "asset_name": "Hyperliquid/Tether",
+      "category": "crypto",
+      "qf_symbol": "HYPE/USDT",
+      "bingx_symbol": "HYPE-USDT",
+      "bybit_symbol": "HYPEUSDT",
+      "priority": 2
+    },
+    {
       "symbol": "INJ",
       "asset_name": "Injective/Tether",
       "category": "crypto",
@@ -858,6 +867,15 @@
       "priority": 2
     },
     {
+      "symbol": "BP",
+      "asset_name": "BP PLC",
+      "category": "stock",
+      "qf_symbol": "BP",
+      "bingx_symbol": "NCSKBP2USD-USDT",
+      "bybit_symbol": "BPUSDT",
+      "priority": 2
+    },
+    {
       "symbol": "BSP",
       "asset_name": "Bending Spoons S.p.A.",
       "category": "stock",
@@ -891,6 +909,15 @@
       "qf_symbol": "CBRS",
       "bingx_symbol": "NCSKCBRS2USD-USDT",
       "bybit_symbol": "CBRSUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "CCI",
+      "asset_name": "Crown Castle Inc",
+      "category": "stock",
+      "qf_symbol": "CCI",
+      "bingx_symbol": "NCSKCCI2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1281,15 +1308,6 @@
       "priority": 2
     },
     {
-      "symbol": "HONA",
-      "asset_name": "Honeywell Aerospace Inc",
-      "category": "stock",
-      "qf_symbol": "HONA",
-      "bingx_symbol": "NCSKHONA2USD-USDT",
-      "bybit_symbol": null,
-      "priority": 2
-    },
-    {
       "symbol": "HOOD",
       "asset_name": "Robinhood Markets Inc.",
       "category": "stock",
@@ -1305,6 +1323,15 @@
       "qf_symbol": "HPE",
       "bingx_symbol": "NCSKHPE2USD-USDT",
       "bybit_symbol": "HPEUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "HTZ",
+      "asset_name": "Hertz Global Holdings Inc",
+      "category": "stock",
+      "qf_symbol": "HTZ",
+      "bingx_symbol": "NCSKHTZ2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1430,7 +1457,7 @@
       "category": "stock",
       "qf_symbol": "LMT",
       "bingx_symbol": "NCSKLMT2USD-USDT",
-      "bybit_symbol": null,
+      "bybit_symbol": "LMTUSDT",
       "priority": 2
     },
     {
@@ -1647,6 +1674,15 @@
       "qf_symbol": "NKE",
       "bingx_symbol": "NCSKNKE2USD-USDT",
       "bybit_symbol": "NKEUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "NOC",
+      "asset_name": "Northrop Grumman Corp.",
+      "category": "stock",
+      "qf_symbol": "NOC",
+      "bingx_symbol": "NCSKNOC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2253,6 +2289,24 @@
       "priority": 2
     },
     {
+      "symbol": "UNP",
+      "asset_name": "Union Pacific Corp.",
+      "category": "stock",
+      "qf_symbol": "UNP",
+      "bingx_symbol": "NCSKUNP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "URI",
+      "asset_name": "United Rentals Inc.",
+      "category": "stock",
+      "qf_symbol": "URI",
+      "bingx_symbol": "NCSKURI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "USAR",
       "asset_name": "USA Rare Earth Inc",
       "category": "stock",
@@ -2357,6 +2411,15 @@
       "category": "stock",
       "qf_symbol": "WEN",
       "bingx_symbol": "NCSKWEN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "WMB",
+      "asset_name": "Williams Companies Inc",
+      "category": "stock",
+      "qf_symbol": "WMB",
+      "bingx_symbol": "NCSKWMB2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -2776,6 +2839,15 @@
       "qf_symbol": "HBAR/USDT",
       "bingx_symbol": "HBAR-USDT",
       "bybit_symbol": "HBARUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "HYPE",
+      "asset_name": "Hyperliquid/Tether",
+      "category": "crypto",
+      "qf_symbol": "HYPE/USDT",
+      "bingx_symbol": "HYPE-USDT",
+      "bybit_symbol": "HYPEUSDT",
       "priority": 2
     },
     {
@@ -3454,6 +3526,15 @@
       "priority": 2
     },
     {
+      "symbol": "BP",
+      "asset_name": "BP PLC",
+      "category": "stock",
+      "qf_symbol": "BP",
+      "bingx_symbol": "NCSKBP2USD-USDT",
+      "bybit_symbol": "BPUSDT",
+      "priority": 2
+    },
+    {
       "symbol": "BSP",
       "asset_name": "Bending Spoons S.p.A.",
       "category": "stock",
@@ -3487,6 +3568,15 @@
       "qf_symbol": "CBRS",
       "bingx_symbol": "NCSKCBRS2USD-USDT",
       "bybit_symbol": "CBRSUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "CCI",
+      "asset_name": "Crown Castle Inc",
+      "category": "stock",
+      "qf_symbol": "CCI",
+      "bingx_symbol": "NCSKCCI2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -3877,15 +3967,6 @@
       "priority": 2
     },
     {
-      "symbol": "HONA",
-      "asset_name": "Honeywell Aerospace Inc",
-      "category": "stock",
-      "qf_symbol": "HONA",
-      "bingx_symbol": "NCSKHONA2USD-USDT",
-      "bybit_symbol": null,
-      "priority": 2
-    },
-    {
       "symbol": "HOOD",
       "asset_name": "Robinhood Markets Inc.",
       "category": "stock",
@@ -3901,6 +3982,15 @@
       "qf_symbol": "HPE",
       "bingx_symbol": "NCSKHPE2USD-USDT",
       "bybit_symbol": "HPEUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "HTZ",
+      "asset_name": "Hertz Global Holdings Inc",
+      "category": "stock",
+      "qf_symbol": "HTZ",
+      "bingx_symbol": "NCSKHTZ2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4026,7 +4116,7 @@
       "category": "stock",
       "qf_symbol": "LMT",
       "bingx_symbol": "NCSKLMT2USD-USDT",
-      "bybit_symbol": null,
+      "bybit_symbol": "LMTUSDT",
       "priority": 2
     },
     {
@@ -4243,6 +4333,15 @@
       "qf_symbol": "NKE",
       "bingx_symbol": "NCSKNKE2USD-USDT",
       "bybit_symbol": "NKEUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "NOC",
+      "asset_name": "Northrop Grumman Corp.",
+      "category": "stock",
+      "qf_symbol": "NOC",
+      "bingx_symbol": "NCSKNOC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4849,6 +4948,24 @@
       "priority": 2
     },
     {
+      "symbol": "UNP",
+      "asset_name": "Union Pacific Corp.",
+      "category": "stock",
+      "qf_symbol": "UNP",
+      "bingx_symbol": "NCSKUNP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "URI",
+      "asset_name": "United Rentals Inc.",
+      "category": "stock",
+      "qf_symbol": "URI",
+      "bingx_symbol": "NCSKURI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "USAR",
       "asset_name": "USA Rare Earth Inc",
       "category": "stock",
@@ -4953,6 +5070,15 @@
       "category": "stock",
       "qf_symbol": "WEN",
       "bingx_symbol": "NCSKWEN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "WMB",
+      "asset_name": "Williams Companies Inc",
+      "category": "stock",
+      "qf_symbol": "WMB",
+      "bingx_symbol": "NCSKWMB2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },

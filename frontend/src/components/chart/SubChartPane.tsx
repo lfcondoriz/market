@@ -8,10 +8,10 @@ import {
   type IChartApi,
   type ISeriesApi,
 } from 'lightweight-charts';
-import { X, TrendingUp, Maximize2, Minimize2, Calendar } from 'lucide-react';
+import { X, TrendingUp, Maximize2, Minimize2, Calendar, Clock } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { useBybitWebSocket } from '../../hooks/useBybitWebSocket';
-import { isWeekendTimestamp, formatFundingPct } from '../../utils/formatters';
+import { isWeekendTimestamp, formatFundingPct, formatDateTime } from '../../utils/formatters';
 import { TradingViewControls } from './TradingViewControls';
 import type { FundingRatePoint } from '../../types';
 
@@ -24,7 +24,16 @@ const DEFAULT_HEIGHT = 190;
 const MIN_HEIGHT = 90;
 
 export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => {
-  const { activeSymbol, toggleSubChart, subChartHeight, setSubChartHeight, activeExchange, activeInstrument } = useMarket();
+  const {
+    activeSymbol,
+    toggleSubChart,
+    subChartHeight,
+    setSubChartHeight,
+    activeExchange,
+    activeInstrument,
+    chartTimezone,
+    toggleChartTimezone,
+  } = useMarket();
   const isBingX = (activeExchange || activeInstrument?.exchange || '').toLowerCase() === 'bingx' || activeSymbol.includes('-');
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -113,6 +122,35 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
     }
   };
 
+  const getTimeScaleOptions = useCallback((tz: 'UTC' | 'ARG') => ({
+    borderColor: '#2a2e39',
+    timeVisible: true,
+    secondsVisible: false,
+    tickMarkFormatter: (time: any, tickMarkType: any) => {
+      const ts = typeof time === 'number' ? time : (time?.timestamp ?? 0);
+      if (!ts) return null;
+      if (tz === 'ARG') {
+        const argDate = new Date((ts - 3 * 3600) * 1000);
+        const hh = argDate.getUTCHours().toString().padStart(2, '0');
+        const mm = argDate.getUTCMinutes().toString().padStart(2, '0');
+        const dd = argDate.getUTCDate().toString().padStart(2, '0');
+        const mon = (argDate.getUTCMonth() + 1).toString().padStart(2, '0');
+        if (tickMarkType >= 3) return `${hh}:${mm}`;
+        return `${dd}/${mon}`;
+      }
+      return null;
+    },
+  }), []);
+
+  const getLocalizationOptions = useCallback((tz: 'UTC' | 'ARG') => ({
+    locale: tz === 'ARG' ? 'es-AR' : 'en-US',
+    dateFormat: "dd MMM 'yy",
+    timeFormatter: (time: any) => {
+      const ts = typeof time === 'number' ? time : (time?.timestamp ?? 0);
+      return ts ? formatDateTime(ts, tz) : '';
+    },
+  }), []);
+
   // Initialize Chart
   useEffect(() => {
     if (!containerRef.current) return;
@@ -132,11 +170,8 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
         borderColor: '#2a2e39',
         scaleMargins: { top: 0.15, bottom: 0.15 },
       },
-      timeScale: {
-        borderColor: '#2a2e39',
-        timeVisible: true,
-        secondsVisible: false,
-      },
+      localization: getLocalizationOptions(chartTimezone),
+      timeScale: getTimeScaleOptions(chartTimezone),
     });
 
     const areaSeries = chart.addSeries(AreaSeries, {
@@ -177,7 +212,16 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
       chartRef.current = null;
       markersRef.current = null;
     };
-  }, []);
+  }, [getLocalizationOptions, getTimeScaleOptions]);
+
+  // Update chart timezone when user switches between UTC and ARG
+  useEffect(() => {
+    if (!chartRef.current) return;
+    chartRef.current.applyOptions({
+      localization: getLocalizationOptions(chartTimezone),
+      timeScale: getTimeScaleOptions(chartTimezone),
+    });
+  }, [chartTimezone, getLocalizationOptions, getTimeScaleOptions]);
 
   // Update Data & Weekend Markers matching curve color (#2962ff)
   useEffect(() => {
@@ -241,7 +285,10 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
 
   const latestRate = data && data.length > 0 ? data[data.length - 1] : null;
   const displayPct = liveTicker?.fundingRatePct ?? latestRate?.funding_rate_percentage ?? 0;
-  const aprEstimate = displayPct * 3 * 365;
+  const intervalMins = activeInstrument?.funding_interval || 480;
+  const intervalsPerDay = 1440 / intervalMins;
+  const aprEstimate = displayPct * intervalsPerDay * 365;
+  const intervalLabel = intervalMins === 60 ? '1h' : intervalMins === 240 ? '4h' : '8h';
 
   return (
     <div
@@ -270,6 +317,14 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
             {formatFundingPct(displayPct)} (Est. APR: {aprEstimate.toFixed(2)}%)
           </span>
 
+          <span
+            className="subpane-rate-badge"
+            style={{ background: 'rgba(255, 255, 255, 0.06)', color: 'var(--text-secondary)' }}
+            title={`Frecuencia de liquidación: cada ${intervalLabel} (${intervalsPerDay} cortes por día)`}
+          >
+            Ciclo: {intervalLabel}
+          </span>
+
           {isConnected && (
             <span className="live-status-pill" style={{ fontSize: '9px', padding: '1px 6px' }}>
               <span className="live-dot" />
@@ -279,6 +334,16 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
         </div>
 
         <div className="subpane-actions">
+          {/* Toggle Timezone Button (ARG vs UTC) */}
+          <button
+            className={`subpane-pill-btn ${chartTimezone === 'ARG' ? 'active' : ''}`}
+            onClick={toggleChartTimezone}
+            title="Alternar zona horaria de los gráficos entre Hora Argentina (UTC-3) y UTC"
+          >
+            <Clock size={12} />
+            <span>{chartTimezone === 'ARG' ? '🇦🇷 Hora ARG (UTC-3)' : '🌐 Hora UTC'}</span>
+          </button>
+
           {/* Toggle Weekend Dot Markers */}
           <button
             className={`subpane-pill-btn ${highlightWeekends ? 'active' : ''}`}

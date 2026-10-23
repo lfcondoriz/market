@@ -35,7 +35,7 @@ import { useBingXMultiTickers } from '../../hooks/useBingXMultiTickers';
 import {
   formatFundingPct,
   formatAprPct,
-  formatDateTimeUTC,
+  formatDateTime,
   isWeekendTimestamp,
 } from '../../utils/formatters';
 import { TradingViewControls } from '../chart/TradingViewControls';
@@ -73,6 +73,8 @@ export const FundingComparator: React.FC = () => {
     filterInstruments,
     instruments,
     loadWatchlistToCompare,
+    chartTimezone,
+    toggleChartTimezone,
   } = useMarket();
 
   const instrumentMap = useMemo(() => {
@@ -87,17 +89,24 @@ export const FundingComparator: React.FC = () => {
     return map;
   }, [instruments]);
 
-interface FloatingTooltipState {
-  x: number;
-  y: number;
-  symbol: string;
-  exchange: string;
-  displayName: string;
-  color: string;
-  ratePct: number;
-  aprPct: number;
-  time: number;
-}
+  const getIntervalsPerDay = useCallback((symbol: string, exchange?: string): number => {
+    const ex = (exchange || 'bybit').toLowerCase();
+    const inst = instrumentMap.get(`${ex}_${symbol.toUpperCase()}`) || instrumentMap.get(symbol.toUpperCase());
+    const intervalMins = inst?.funding_interval || 480;
+    return 1440 / intervalMins;
+  }, [instrumentMap]);
+
+  interface FloatingTooltipState {
+    x: number;
+    y: number;
+    symbol: string;
+    exchange: string;
+    displayName: string;
+    color: string;
+    ratePct: number;
+    aprPct: number;
+    time: number;
+  }
 
   // Display & UI state
   const [scaleMode, setScaleMode] = useState<ScaleMode>('nominal');
@@ -189,8 +198,10 @@ interface FloatingTooltipState {
           const bybitItem = isBingX1 ? s2 : s1;
           const bingxItem = isBingX1 ? s1 : s2;
 
-          const bybitApr = (bybitTickerMap.get(bybitItem.symbol)?.fundingRatePct ?? bybitItem.latestPct ?? 0) * 3 * 365;
-          const bingxApr = (bingxItem.latestPct ?? 0) * 3 * 365;
+          const bybitIntervals = getIntervalsPerDay(bybitItem.symbol, 'bybit');
+          const bingxIntervals = getIntervalsPerDay(bingxItem.symbol, 'bingx');
+          const bybitApr = (bybitTickerMap.get(bybitItem.symbol)?.fundingRatePct ?? bybitItem.latestPct ?? 0) * bybitIntervals * 365;
+          const bingxApr = (bingxItem.latestPct ?? 0) * bingxIntervals * 365;
 
           const spreadApr = Math.abs(bybitApr - bingxApr);
           const higherExchange = bybitApr > bingxApr ? 'Bybit' : 'BingX';
@@ -210,7 +221,7 @@ interface FloatingTooltipState {
       }
     }
     return null;
-  }, [seriesList, bybitTickerMap, bingxTickerMap]);
+  }, [seriesList, bybitTickerMap, bingxTickerMap, getIntervalsPerDay]);
 
   // Synthetic Combined / Basket Curve calculation (Average across all visible series)
   const combinedSeriesData = useMemo(() => {
@@ -220,11 +231,12 @@ interface FloatingTooltipState {
 
     const timeMap = new Map<number, number[]>();
     visibleSeries.forEach((s) => {
+      const intervals = getIntervalsPerDay(s.symbol, s.exchange);
       s.data.forEach((d) => {
         const arr = timeMap.get(d.time) || [];
         const val =
           scaleMode === 'apr'
-            ? d.funding_rate_percentage * 3 * 365
+            ? d.funding_rate_percentage * intervals * 365
             : d.funding_rate_percentage;
         arr.push(val);
         timeMap.set(d.time, arr);
@@ -286,11 +298,33 @@ interface FloatingTooltipState {
         scaleMargins: { top: 0.1, bottom: 0.1 },
         autoScale: true,
       },
+      localization: {
+        locale: chartTimezone === 'ARG' ? 'es-AR' : 'en-US',
+        dateFormat: "dd MMM 'yy",
+        timeFormatter: (time: any) => {
+          const ts = typeof time === 'number' ? time : (time?.timestamp ?? 0);
+          return ts ? formatDateTime(ts, chartTimezone) : '';
+        },
+      },
       timeScale: {
         borderColor: '#2a2e39',
         timeVisible: true,
         secondsVisible: false,
         minBarSpacing: 0.02,
+        tickMarkFormatter: (time: any, tickMarkType: any) => {
+          const ts = typeof time === 'number' ? time : (time?.timestamp ?? 0);
+          if (!ts) return null;
+          if (chartTimezone === 'ARG') {
+            const argDate = new Date((ts - 3 * 3600) * 1000);
+            const hh = argDate.getUTCHours().toString().padStart(2, '0');
+            const mm = argDate.getUTCMinutes().toString().padStart(2, '0');
+            const dd = argDate.getUTCDate().toString().padStart(2, '0');
+            const mon = (argDate.getUTCMonth() + 1).toString().padStart(2, '0');
+            if (tickMarkType >= 3) return `${hh}:${mm}`;
+            return `${dd}/${mon}`;
+          }
+          return null;
+        },
       },
     });
 
@@ -340,12 +374,14 @@ interface FloatingTooltipState {
         if (seriesItem) {
           const currentScale = scaleModeRef.current;
           const rawVal = newHoverMap.get(closestKey) ?? 0;
-          const ratePct = currentScale === 'apr' ? rawVal / (3 * 365) : rawVal;
-          const aprPct = currentScale === 'apr' ? rawVal : rawVal * 3 * 365;
-
           const inst =
             instrumentMapRef.current.get(closestKey) ||
             instrumentMapRef.current.get(seriesItem.symbol.toUpperCase());
+          const intervalMins = inst?.funding_interval || 480;
+          const intervals = 1440 / intervalMins;
+          const ratePct = currentScale === 'apr' ? rawVal / (intervals * 365) : rawVal;
+          const aprPct = currentScale === 'apr' ? rawVal : rawVal * intervals * 365;
+
           const hasCleanDisplayName = Boolean(
             inst?.display_name &&
               (seriesItem.symbol.startsWith('NCSK') ||
@@ -443,6 +479,37 @@ interface FloatingTooltipState {
     };
   }, []);
 
+  // Update chart timezone when user switches between UTC and ARG
+  useEffect(() => {
+    if (!chartRef.current) return;
+    chartRef.current.applyOptions({
+      localization: {
+        locale: chartTimezone === 'ARG' ? 'es-AR' : 'en-US',
+        dateFormat: "dd MMM 'yy",
+        timeFormatter: (time: any) => {
+          const ts = typeof time === 'number' ? time : (time?.timestamp ?? 0);
+          return ts ? formatDateTime(ts, chartTimezone) : '';
+        },
+      },
+      timeScale: {
+        tickMarkFormatter: (time: any, tickMarkType: any) => {
+          const ts = typeof time === 'number' ? time : (time?.timestamp ?? 0);
+          if (!ts) return null;
+          if (chartTimezone === 'ARG') {
+            const argDate = new Date((ts - 3 * 3600) * 1000);
+            const hh = argDate.getUTCHours().toString().padStart(2, '0');
+            const mm = argDate.getUTCMinutes().toString().padStart(2, '0');
+            const dd = argDate.getUTCDate().toString().padStart(2, '0');
+            const mon = (argDate.getUTCMonth() + 1).toString().padStart(2, '0');
+            if (tickMarkType >= 3) return `${hh}:${mm}`;
+            return `${dd}/${mon}`;
+          }
+          return null;
+        },
+      },
+    });
+  }, [chartTimezone]);
+
   // Update Series when data, scaleMode, or weekend dots change
   useEffect(() => {
     const chart = chartRef.current;
@@ -493,11 +560,12 @@ interface FloatingTooltipState {
       }
 
       // Convert values based on scaleMode (% nominal vs % APR)
+      const intervals = getIntervalsPerDay(item.symbol, item.exchange);
       const formattedData = item.data.map((d) => ({
         time: d.time as any,
         value:
           scaleMode === 'apr'
-            ? d.funding_rate_percentage * 3 * 365
+            ? d.funding_rate_percentage * intervals * 365
             : d.funding_rate_percentage,
       }));
 
@@ -635,9 +703,10 @@ interface FloatingTooltipState {
         if (liveTime < lastTs) liveTime = lastTs;
       }
 
+      const intervals = getIntervalsPerDay(sym, 'bybit');
       const val =
         scaleMode === 'apr'
-          ? ticker.aprEstimate ?? ticker.fundingRatePct * 3 * 365
+          ? ticker.aprEstimate ?? ticker.fundingRatePct * intervals * 365
           : ticker.fundingRatePct;
 
       try {
@@ -649,7 +718,7 @@ interface FloatingTooltipState {
         // Safe catch
       }
     }
-  }, [bybitTickerMap, seriesList, scaleMode]);
+  }, [bybitTickerMap, seriesList, scaleMode, getIntervalsPerDay]);
 
   // Apply Time Range Preset (#4)
   const applyTimeRange = useCallback(
@@ -857,7 +926,7 @@ interface FloatingTooltipState {
             ) : hoverTimestamp ? (
               <span className="hover-time-badge">
                 <Clock size={11} />
-                <span>{formatDateTimeUTC(hoverTimestamp)}</span>
+                <span>{formatDateTime(hoverTimestamp, chartTimezone)}</span>
               </span>
             ) : (
               compareItems.length > 1 &&
@@ -892,9 +961,9 @@ interface FloatingTooltipState {
               <button
                 className={`scale-toggle-btn ${scaleMode === 'nominal' ? 'active' : ''}`}
                 onClick={() => setScaleMode('nominal')}
-                title="Mostrar tasa nominal por intervalo de 8 horas (ej. +0.0100%)"
+                title="Mostrar tasa nominal por intervalo de liquidación (ej. +0.0100%)"
               >
-                % 8h Nominal
+                % Nominal
               </button>
               <button
                 className={`scale-toggle-btn ${scaleMode === 'apr' ? 'active' : ''}`}
@@ -904,6 +973,16 @@ interface FloatingTooltipState {
                 % APR Anual
               </button>
             </div>
+
+            {/* Timezone Switcher: UTC vs ARG (UTC-3) */}
+            <button
+              className={`scale-toggle-btn ${chartTimezone === 'ARG' ? 'active' : ''}`}
+              onClick={toggleChartTimezone}
+              title={chartTimezone === 'ARG' ? 'Hora Argentina (UTC-3). Clic para cambiar a UTC' : 'Hora UTC. Clic para cambiar a Argentina (UTC-3)'}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px' }}
+            >
+              <span>{chartTimezone === 'ARG' ? '🇦🇷 ART' : '🌐 UTC'}</span>
+            </button>
 
             <div className="topbar-divider" />
 
@@ -1063,14 +1142,15 @@ interface FloatingTooltipState {
               ? liveApr
               : liveRatePct;
 
+            const intervals = getIntervalsPerDay(item.symbol, item.exchange);
             const displayPct =
               scaleMode === 'apr'
-                ? displayRawValue / (3 * 365)
+                ? displayRawValue / (intervals * 365)
                 : displayRawValue;
             const displayApr =
               scaleMode === 'apr'
                 ? displayRawValue
-                : displayRawValue * 3 * 365;
+                : displayRawValue * intervals * 365;
 
             return (
               <div
@@ -1279,7 +1359,7 @@ interface FloatingTooltipState {
               <span className="floating-sub-apr">APR: {formatAprPct(floatingTooltip.aprPct)}</span>
               <span className="floating-sub-dot">•</span>
               <Clock size={9} style={{ opacity: 0.6 }} />
-              <span className="floating-sub-time">{formatDateTimeUTC(floatingTooltip.time)}</span>
+              <span className="floating-sub-time">{formatDateTime(floatingTooltip.time, chartTimezone)}</span>
             </div>
           </div>
         )}

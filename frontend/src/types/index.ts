@@ -266,6 +266,7 @@ export type ScreenerColumnId =
   | 'price_24h_pct'
   | 'live_rate'
   | 'settled_rate'
+  | 'funding_interval'
   | 'turnover_24h'
   | 'volume_24h'
   | 'open_interest_value'

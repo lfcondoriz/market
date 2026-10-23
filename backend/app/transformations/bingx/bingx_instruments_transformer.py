@@ -219,6 +219,7 @@ def to_canonical_bingx_symbol(raw_symbol: str, display_name: str | None = None) 
 def transform_bingx_instrument_record(
     data: dict[str, Any],
     category: str = "linear",
+    interval_map: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     raw_symbol = data.get("symbol", "")
     precision = data.get("pricePrecision")
@@ -239,6 +240,10 @@ def transform_bingx_instrument_record(
     base_coin = (clean_base or data.get("asset") or raw_symbol.split("-")[0]).upper().replace("-", "").strip()
     quote_coin = (data.get("currency") or "USDT").upper().strip()
     canonical_symbol = f"{base_coin}{quote_coin}"
+
+    interval_mins = 480
+    if interval_map and raw_symbol in interval_map:
+        interval_mins = interval_map[raw_symbol]
 
     return {
         "exchange": "bingx",
@@ -266,7 +271,7 @@ def transform_bingx_instrument_record(
         "max_mkt_order_qty": None,
         "min_notional_value": to_decimal(data.get("tradeMinUSDT")),
         "unified_margin_trade": True,
-        "funding_interval": 480,
+        "funding_interval": interval_mins,
         "settle_coin": quote_coin,
         "copy_trading": "1",
         "upper_funding_rate": to_decimal("0.0030"),
@@ -285,9 +290,10 @@ def transform_bingx_instrument_record(
 def transform_bingx_instrument_list(
     records: list[dict[str, Any]],
     category: str = "linear",
+    interval_map: dict[str, int] | None = None,
 ) -> list[dict[str, Any]]:
     return [
-        transform_bingx_instrument_record(record, category)
+        transform_bingx_instrument_record(record, category, interval_map=interval_map)
         for record in records
         if record.get("symbol")
     ]

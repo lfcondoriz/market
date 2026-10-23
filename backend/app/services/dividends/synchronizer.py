@@ -1,10 +1,11 @@
 import calendar
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import logging
+import re
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -22,6 +23,7 @@ from app.services.dividends.mapper import (
     extract_bingx_stock_ticker,
     get_bingx_stock_map,
     get_bybit_stock_map,
+    get_quantfury_stock_map,
     normalize_bybit_stock_ticker,
 )
 
@@ -33,7 +35,8 @@ _SYNCED_RANGES_CACHE: dict[str, datetime] = {}
 def clean_invalid_dividend_mappings() -> int:
     """
     Cleans up any invalid bybit_symbol and bingx_symbol mappings in the dividends table that do NOT
-    belong to active, currently trading Bybit or BingX stock/ETF instruments.
+    belong to active, currently trading Bybit or BingX stock/ETF instruments, removes non-positive amounts,
+    and resets inverted payment dates.
     """
     with Session(engine) as session:
         # 1. Clean invalid Bybit symbols
@@ -75,15 +78,62 @@ def clean_invalid_dividend_mappings() -> int:
         res_bingx = session.execute(stmt_bingx)
         cleaned_bingx = res_bingx.rowcount
 
+        # 3. Clean records with zero or negative amounts
+        del_zero = delete(Dividend).where(Dividend.amount <= 0)
+        res_zero = session.execute(del_zero)
+        cleaned_zero = res_zero.rowcount
+
+        # 4. Clean inverted payment dates (payment_date < ex_dividend_date)
+        stmt_dates = (
+            update(Dividend)
+            .where(
+                Dividend.payment_date.is_not(None),
+                Dividend.payment_date < Dividend.ex_dividend_date,
+            )
+            .values(payment_date=None, updated_at=datetime.utcnow())
+        )
+        res_dates = session.execute(stmt_dates)
+        cleaned_dates = res_dates.rowcount
+
         session.commit()
-        total_cleaned = cleaned_bybit + cleaned_bingx
+        total_cleaned = cleaned_bybit + cleaned_bingx + cleaned_zero
         logger.info(
-            "Cleaned invalid dividend associations: %d Bybit, %d BingX (total %d)",
+            "Cleaned invalid dividend associations: %d Bybit, %d BingX, %d zero-amount, %d inverted dates",
             cleaned_bybit,
             cleaned_bingx,
-            total_cleaned,
+            cleaned_zero,
+            cleaned_dates,
         )
         return total_cleaned
+
+
+def link_existing_dividends_to_bybit() -> int:
+    """
+    Links existing rows in the dividends table to their corresponding Bybit contract symbols.
+    """
+    updated_count = 0
+    with Session(engine) as session:
+        bybit_map = get_bybit_stock_map(session)
+        if not bybit_map:
+            return 0
+        for ticker, (bybit_sym, sym_type) in bybit_map.items():
+            stmt = (
+                update(Dividend)
+                .where(
+                    Dividend.symbol == ticker,
+                    or_(Dividend.bybit_symbol.is_(None), Dividend.bybit_symbol != bybit_sym),
+                )
+                .values(
+                    bybit_symbol=bybit_sym,
+                    asset_type=func.coalesce(Dividend.asset_type, sym_type),
+                    updated_at=datetime.utcnow(),
+                )
+            )
+            res = session.execute(stmt)
+            updated_count += res.rowcount
+        session.commit()
+    logger.info("Linked %d dividend records to Bybit symbols", updated_count)
+    return updated_count
 
 
 def link_existing_dividends_to_bingx() -> int:
@@ -116,7 +166,6 @@ def link_existing_dividends_to_quantfury() -> int:
     """
     Links existing rows in the dividends table to their corresponding Quantfury contract symbols.
     """
-    from app.services.dividends.mapper import get_quantfury_stock_map
     qf_map = get_quantfury_stock_map()
     if not qf_map:
         return 0
@@ -139,17 +188,37 @@ def link_existing_dividends_to_quantfury() -> int:
     return updated_count
 
 
+def link_all_dividend_exchanges() -> dict[str, int]:
+    """
+    Harmonizes cross-exchange symbol linkages (Bybit, BingX, Quantfury)
+    and removes any stale mappings.
+    """
+    cleaned = clean_invalid_dividend_mappings()
+    bybit_linked = link_existing_dividends_to_bybit()
+    bingx_linked = link_existing_dividends_to_bingx()
+    quantfury_linked = link_existing_dividends_to_quantfury()
+    return {
+        "cleaned_invalid": cleaned,
+        "bybit_linked": bybit_linked,
+        "bingx_linked": bingx_linked,
+        "quantfury_linked": quantfury_linked,
+    }
+
+
 def save_nasdaq_rows(
     session: Session,
     rows: list[dict],
     bybit_map: dict[str, tuple[str, str]],
     bingx_map: dict[str, str] | None = None,
+    quantfury_map: dict[str, str] | None = None,
 ) -> int:
     """
     Upsert raw rows from Nasdaq calendar or quote endpoints into PostgreSQL dividends table.
     """
     if bingx_map is None:
         bingx_map = get_bingx_stock_map()
+    if quantfury_map is None:
+        quantfury_map = get_quantfury_stock_map()
 
     saved_count = 0
     now = datetime.utcnow()
@@ -172,6 +241,7 @@ def save_nasdaq_rows(
         bybit_symbol = bybit_info[0] if bybit_info else None
         inferred_asset_type = bybit_info[1] if bybit_info else ("etf" if "ETF" in (r.get("companyName") or "") else "stock")
         bingx_symbol = bingx_map.get(sym) if bingx_map else None
+        quantfury_symbol = quantfury_map.get(sym) if quantfury_map else None
 
         record_date = parse_date(r.get("record_Date") or r.get("recordDate"))
         payment_date = parse_date(r.get("payment_Date") or r.get("paymentDate"))
@@ -186,6 +256,7 @@ def save_nasdaq_rows(
             company_name=company_name,
             bybit_symbol=bybit_symbol,
             bingx_symbol=bingx_symbol,
+            quantfury_symbol=quantfury_symbol,
             asset_type=inferred_asset_type,
             dividend_type=div_type,
             amount=Decimal(str(round(amount_val, 6))),
@@ -209,6 +280,7 @@ def save_nasdaq_rows(
                 "amount": stmt.excluded.amount,
                 "bybit_symbol": func.coalesce(stmt.excluded.bybit_symbol, Dividend.bybit_symbol),
                 "bingx_symbol": func.coalesce(stmt.excluded.bingx_symbol, Dividend.bingx_symbol),
+                "quantfury_symbol": func.coalesce(stmt.excluded.quantfury_symbol, Dividend.quantfury_symbol),
                 "asset_type": stmt.excluded.asset_type,
                 "record_date": stmt.excluded.record_date,
                 "payment_date": stmt.excluded.payment_date,
@@ -256,7 +328,8 @@ def sync_date_range(start_date: date, end_date: date) -> tuple[int, int]:
         with Session(engine) as session:
             bybit_map = get_bybit_stock_map(session)
             bingx_map = get_bingx_stock_map()
-            total_saved = save_nasdaq_rows(session, all_rows, bybit_map, bingx_map)
+            quantfury_map = get_quantfury_stock_map()
+            total_saved = save_nasdaq_rows(session, all_rows, bybit_map, bingx_map, quantfury_map)
 
     return len(weekdays), total_saved
 
@@ -370,7 +443,8 @@ def sync_all_bybit_history(max_workers: int = 8) -> dict:
 
 def sync_upcoming_announcements(months_ahead: int = 3) -> dict:
     """
-    Sync dividend announcements from Nasdaq calendar for current and upcoming months.
+    Sync dividend announcements from both Quantfury and Nasdaq calendar for current and upcoming months,
+    and harmonize all cross-exchange mappings (Bybit, BingX, Quantfury).
     """
     clean_invalid_dividend_mappings()
     today = datetime.utcnow().date()
@@ -386,12 +460,29 @@ def sync_upcoming_announcements(months_ahead: int = 3) -> dict:
     end_d = date(end_year, end_month, last_day)
 
     logger.info("Syncing upcoming dividend announcements from %s to %s...", start_d, end_d)
+
+    # 1. Sync Quantfury corporate actions
+    qf_events = 0
+    with Session(engine) as session:
+        try:
+            from app.services.dividends.quantfury import sync_quantfury_dividends_for_range
+            qf_events = sync_quantfury_dividends_for_range(session, start_d, end_d)
+        except Exception as qf_err:
+            logger.warning("Error syncing Quantfury upcoming dividends: %s", qf_err)
+
+    # 2. Sync Nasdaq calendar
     synced_days, total_events = sync_date_range(start_d, end_d)
+
+    # 3. Harmonize cross-exchange mappings
+    link_stats = link_all_dividend_exchanges()
+
     return {
         "start_date": str(start_d),
         "end_date": str(end_d),
         "synced_days": synced_days,
-        "events_saved": total_events,
+        "nasdaq_events": total_events,
+        "quantfury_events": qf_events,
+        "link_stats": link_stats,
     }
 
 

@@ -1,10 +1,11 @@
 import logging
+import re
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any
 
 from curl_cffi import requests
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -195,6 +196,10 @@ def sync_quantfury_dividends_for_range(
 
         # Clean RIC suffix (.OQ, .K, .N, etc.) to get base US ticker (e.g. AAPL.OQ -> AAPL)
         sym = raw_short.split(".")[0].upper().strip()
+        # Normalize known TradFi RIC aliases
+        RIC_ALIASES = {"FB": "META", "GOOG": "GOOGL"}
+        sym = RIC_ALIASES.get(sym, sym)
+
         date_ms = item.get("date")
         if not date_ms:
             continue
@@ -212,6 +217,22 @@ def sync_quantfury_dividends_for_range(
         bybit_symbol = bybit_info[0] if bybit_info else None
         inferred_asset_type = bybit_info[1] if bybit_info else "stock"
         bingx_symbol = bingx_map.get(sym) if bingx_map else None
+
+        # Filter out non-US instruments unless they trade on Bybit or BingX
+        if not bybit_symbol and not bingx_symbol:
+            if any(raw_short.endswith(f) for f in [".BS", ".MC", ".SA", ".L", ".PA", ".TO", ".DE", ".AX", ".CHI", ".MI"]):
+                continue
+            if re.search(r"\d+$", sym):
+                continue
+
+        # If there is an existing older placeholder date for this symbol within 25 days, clean it up
+        del_stmt = delete(Dividend).where(
+            Dividend.symbol == sym,
+            Dividend.ex_dividend_date != ex_date,
+            func.abs(Dividend.ex_dividend_date - ex_date) <= 25,
+            Dividend.source == "quantfury",
+        )
+        session.execute(del_stmt)
 
         company_name = existing_names.get(sym) or KNOWN_ETF_NAMES.get(sym)
 

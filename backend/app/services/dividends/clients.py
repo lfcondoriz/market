@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import urllib.request
 from datetime import date, datetime
 
@@ -22,7 +23,7 @@ def parse_date(d_str: str | None) -> date | None:
     if not d_str or str(d_str).strip() in ("", "N/A", "--", "null"):
         return None
     s = str(d_str).strip()
-    for fmt in ("%m/%d/%Y", "%Y-%m-%d", "%m/%d/%y"):
+    for fmt in ("%m/%d/%Y", "%Y-%m-%d", "%Y/%m/%d", "%m/%d/%y", "%d/%m/%Y"):
         try:
             return datetime.strptime(s, fmt).date()
         except ValueError:
@@ -31,12 +32,17 @@ def parse_date(d_str: str | None) -> date | None:
 
 
 def parse_float(val: object) -> float | None:
-    """Safely parse a string or numeric value into a float, stripping $, %, and commas."""
+    """Safely parse a string or numeric value into a float, stripping $, %, commas, and currency labels."""
     if val is None:
         return None
     if isinstance(val, (int, float)):
         return float(val)
-    cleaned = str(val).replace("$", "").replace(",", "").replace("%", "").strip()
+    s = str(val).strip()
+    # Extract numeric part (e.g. '$1.63', '0.63 USD', '1,234.56')
+    m = re.search(r"[-+]?\d[\d,]*(?:\.\d+)?", s)
+    if not m:
+        return None
+    cleaned = m.group(0).replace(",", "")
     try:
         return float(cleaned)
     except ValueError:

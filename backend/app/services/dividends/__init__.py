@@ -38,7 +38,10 @@ from app.services.dividends.quantfury import (
 from app.services.dividends.synchronizer import (
     clean_invalid_dividend_mappings,
     fetch_and_save_symbol_history,
+    link_all_dividend_exchanges,
     link_existing_dividends_to_bingx,
+    link_existing_dividends_to_bybit,
+    link_existing_dividends_to_quantfury,
     save_nasdaq_rows,
     sync_all_bingx_history,
     sync_all_bybit_history,
@@ -72,7 +75,10 @@ __all__ = [
     "generate_projected_events",
     # Synchronizer
     "clean_invalid_dividend_mappings",
+    "link_existing_dividends_to_bybit",
     "link_existing_dividends_to_bingx",
+    "link_existing_dividends_to_quantfury",
+    "link_all_dividend_exchanges",
     "save_nasdaq_rows",
     "sync_date_range",
     "sync_month_dividends",

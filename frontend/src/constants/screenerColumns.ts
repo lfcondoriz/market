@@ -78,13 +78,23 @@ export const SCREENER_COLUMNS: ColumnDefinition[] = [
   },
   {
     id: 'settled_rate',
-    label: 'ÚLTIMA EJECUTADA (8H)',
-    shortLabel: 'ÚLT. 8H',
-    tooltip: 'Tasa cerrada y liquidada en el último intervalo de 8 horas registrado',
+    label: 'ÚLTIMA EJECUTADA',
+    shortLabel: 'ÚLT. TASA',
+    tooltip: 'Tasa cerrada y liquidada en el último intervalo registrado',
     group: 'funding',
     defaultVisible: true,
     align: 'right',
     minWidth: 110,
+  },
+  {
+    id: 'funding_interval',
+    label: 'FRECUENCIA',
+    shortLabel: 'FREC',
+    tooltip: 'Frecuencia de liquidación y cobro de fondeo (ej. 1h = 24/día, 4h = 6/día, 8h = 3/día)',
+    group: 'funding',
+    defaultVisible: true,
+    align: 'center',
+    minWidth: 82,
   },
 
   // 3. Quality, Consistency & Track Record

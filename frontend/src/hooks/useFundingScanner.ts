@@ -23,7 +23,17 @@ export function useFundingScanner() {
       const saved = localStorage.getItem('market_screener_cols_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          if (!parsed.includes('funding_interval')) {
+            const idx = parsed.indexOf('settled_rate');
+            if (idx !== -1) {
+              parsed.splice(idx + 1, 0, 'funding_interval');
+            } else {
+              parsed.push('funding_interval');
+            }
+          }
+          return parsed;
+        }
       }
     } catch (e) {
       console.warn('Failed to parse saved columns:', e);
@@ -257,6 +267,11 @@ export function useFundingScanner() {
             valB = b.settled_funding_rate_pct ?? b.latest_funding_rate_pct ?? 0;
             break;
 
+          case 'funding_interval':
+            valA = a.funding_interval ?? 480;
+            valB = b.funding_interval ?? 480;
+            break;
+
           case 'turnover_24h':
             valA = a.turnover_24h ?? 0;
             valB = b.turnover_24h ?? 0;
@@ -445,7 +460,7 @@ export function useFundingScanner() {
       } catch (e) {}
     } else {
       setSortColumnState(col);
-      const defaultDir = col === 'symbol' || col === 'break_even_days' || col === 'breakeven_hours' ? 'asc' : 'desc';
+      const defaultDir = col === 'symbol' || col === 'break_even_days' || col === 'breakeven_hours' || col === 'funding_interval' ? 'asc' : 'desc';
       setSortDirectionState(defaultDir);
       try {
         localStorage.setItem('market_scanner_sort_col', col);

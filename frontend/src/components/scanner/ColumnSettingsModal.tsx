@@ -87,11 +87,11 @@ export const ColumnSettingsModal: React.FC<ColumnSettingsModalProps> = ({
           </button>
           <button
             className="chip-btn"
-            onClick={() => onSetVisibleColumns(['symbol', 'exchange', 'last_price', 'live_rate', 'settled_rate', 'actions'])}
-            title="Vista rápida compacta de precios y tasas"
+            onClick={() => onSetVisibleColumns(['symbol', 'exchange', 'last_price', 'live_rate', 'settled_rate', 'funding_interval', 'actions'])}
+            title="Vista rápida compacta de precios, tasas y frecuencias"
           >
             <Radio size={12} />
-            <span>Solo Fondeo (5)</span>
+            <span>Solo Fondeo (6)</span>
           </button>
           <button className="chip-btn" onClick={handleSelectAll} title="Activar todas las columnas">
             <CheckSquare size={12} />

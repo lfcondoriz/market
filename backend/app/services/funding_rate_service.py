@@ -107,6 +107,7 @@ def _get_bingx_live_tickers() -> dict[str, dict]:
                         "fundingRate": item.get("lastFundingRate"),
                         "nextFundingTime": item.get("nextFundingTime"),
                         "markPrice": item.get("markPrice"),
+                        "fundingIntervalHours": item.get("fundingIntervalHours"),
                     }
                     if sym not in merged:
                         merged[sym] = {}
@@ -546,12 +547,6 @@ def get_market_summary(
         for r in rows:
             sym = r.symbol
             row_exchange = r.exchange
-            interval_mins = r.funding_interval or 480
-            intervals_per_day = calculate_intervals_per_day(interval_mins)
-
-            settled_val = float(r.settled_funding_rate or 0.0)
-            settled_pct = settled_val * 100
-            settled_apr = calculate_annualized_apr(settled_pct, interval_mins)
 
             # Select appropriate live ticker source
             if row_exchange == "bybit":
@@ -560,6 +555,18 @@ def get_market_summary(
                 live_ticker = bingx_tickers.get(sym)
                 if not live_ticker and r.api_symbol:
                     live_ticker = bingx_tickers.get(r.api_symbol)
+
+            interval_mins = r.funding_interval or 480
+            if live_ticker and live_ticker.get("fundingIntervalHours") is not None:
+                try:
+                    interval_mins = int(live_ticker["fundingIntervalHours"]) * 60
+                except (ValueError, TypeError):
+                    pass
+
+            intervals_per_day = calculate_intervals_per_day(interval_mins)
+            settled_val = float(r.settled_funding_rate or 0.0)
+            settled_pct = settled_val * 100
+            settled_apr = calculate_annualized_apr(settled_pct, interval_mins)
 
             is_market_closed = False
             last_price = None
@@ -657,7 +664,7 @@ def get_market_summary(
                     symbol_type=r.symbol_type or "crypto",
                     display_name=r.display_name,
                     api_symbol=r.api_symbol,
-                    funding_interval=r.funding_interval,
+                    funding_interval=interval_mins,
                     last_price=last_price,
                     price_24h_pct=price_24h_pct,
                     turnover_24h=turnover_24h,

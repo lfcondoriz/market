@@ -503,6 +503,33 @@ export const FundingScanner: React.FC = () => {
                                   </div>
                                 );
 
+                              case 'funding_interval': {
+                                const mins = item.funding_interval || 480;
+                                const hours = mins < 60 ? mins : Math.round(mins / 60);
+                                const isMinutes = mins < 60;
+                                const unitLabel = isMinutes ? `${mins}m` : `${hours}h`;
+                                const timesPerDay = Math.round(1440 / mins);
+
+                                const badgeClass =
+                                  mins <= 60
+                                    ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                                    : mins <= 240
+                                    ? 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30'
+                                    : 'bg-slate-700/40 text-slate-300 border border-slate-600/40';
+
+                                return (
+                                  <div key={col.id} className="screener-td text-center">
+                                    <span
+                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold tracking-wide ${badgeClass}`}
+                                      title={`Liquidación de fondeo: cada ${isMinutes ? `${mins} minutos` : `${hours} hora${hours > 1 ? 's' : ''}`} (${timesPerDay} cortes al día)`}
+                                    >
+                                      <span>{unitLabel}</span>
+                                      <span className="text-[9px] opacity-70">({timesPerDay}x/d)</span>
+                                    </span>
+                                  </div>
+                                );
+                              }
+
                               case 'turnover_24h':
                                 return (
                                   <div

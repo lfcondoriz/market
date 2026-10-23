@@ -14,6 +14,7 @@ import {
   formatPrice,
   formatCompactVolume,
   formatFundingPct,
+  formatDateTime,
 } from '../../utils/formatters';
 import type { KlinePoint } from '../../types';
 
@@ -34,7 +35,16 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   onLogicalRangeChange,
   onLoadMore,
 }) => {
-  const { activeSymbol, category, timeframe, setActiveSymbol, activeExchange, activeInstrument, loadWatchlistToCompare } = useMarket();
+  const {
+    activeSymbol,
+    category,
+    timeframe,
+    setActiveSymbol,
+    activeExchange,
+    activeInstrument,
+    loadWatchlistToCompare,
+    chartTimezone,
+  } = useMarket();
   const isBingX = (activeExchange || activeInstrument?.exchange || '').toLowerCase() === 'bingx' || activeSymbol.includes('-');
   const exchangeLabel = isBingX ? 'BingX' : 'Bybit';
   const [isDragOver, setIsDragOver] = useState(false);
@@ -204,6 +214,37 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       volumeSeriesRef.current = null;
     };
   }, [isReady]);
+
+  // Update chart timezone when user switches between UTC and ARG
+  useEffect(() => {
+    if (!chartRef.current) return;
+    chartRef.current.applyOptions({
+      localization: {
+        locale: chartTimezone === 'ARG' ? 'es-AR' : 'en-US',
+        dateFormat: "dd MMM 'yy",
+        timeFormatter: (time: any) => {
+          const ts = typeof time === 'number' ? time : (time?.timestamp ?? 0);
+          return ts ? formatDateTime(ts, chartTimezone) : '';
+        },
+      },
+      timeScale: {
+        tickMarkFormatter: (time: any, tickMarkType: any) => {
+          const ts = typeof time === 'number' ? time : (time?.timestamp ?? 0);
+          if (!ts) return null;
+          if (chartTimezone === 'ARG') {
+            const argDate = new Date((ts - 3 * 3600) * 1000);
+            const hh = argDate.getUTCHours().toString().padStart(2, '0');
+            const mm = argDate.getUTCMinutes().toString().padStart(2, '0');
+            const dd = argDate.getUTCDate().toString().padStart(2, '0');
+            const mon = (argDate.getUTCMonth() + 1).toString().padStart(2, '0');
+            if (tickMarkType >= 3) return `${hh}:${mm}`;
+            return `${dd}/${mon}`;
+          }
+          return null;
+        },
+      },
+    });
+  }, [chartTimezone]);
 
   // Update Data
   useEffect(() => {

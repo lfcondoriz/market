@@ -77,12 +77,34 @@ export function getWeekdayName(timestampSec: number): string {
  * Formats a Unix timestamp into a readable date-time string (e.g. "21 Ago 2026, 16:00 UTC").
  */
 export function formatDateTimeUTC(timestampSec: number): string {
-  const date = new Date(timestampSec * 1000);
+  return formatDateTime(timestampSec, 'UTC');
+}
+
+/**
+ * Formats a Unix timestamp into a readable date-time string in UTC or Argentina Time (UTC-3).
+ * Example UTC: "21 Ago 2026, 16:00 UTC"
+ * Example ARG: "21 Ago 2026, 13:00 ART (UTC-3)"
+ */
+export function formatDateTime(timestampSec: number, timeZone: 'UTC' | 'ARG' = 'UTC'): string {
   const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  const offsetMs = timeZone === 'ARG' ? -3 * 3600 * 1000 : 0;
+  const date = new Date(timestampSec * 1000 + offsetMs);
   const day = date.getUTCDate().toString().padStart(2, '0');
   const month = months[date.getUTCMonth()];
   const year = date.getUTCFullYear();
   const hours = date.getUTCHours().toString().padStart(2, '0');
   const minutes = date.getUTCMinutes().toString().padStart(2, '0');
-  return `${day} ${month} ${year}, ${hours}:${minutes} UTC`;
+  const tzSuffix = timeZone === 'ARG' ? 'ART (UTC-3)' : 'UTC';
+  return `${day} ${month} ${year}, ${hours}:${minutes} ${tzSuffix}`;
+}
+
+/**
+ * Formats just the time (HH:mm) in UTC or Argentina Time.
+ */
+export function formatTimeOnly(timestampSec: number, timeZone: 'UTC' | 'ARG' = 'UTC'): string {
+  const offsetMs = timeZone === 'ARG' ? -3 * 3600 * 1000 : 0;
+  const date = new Date(timestampSec * 1000 + offsetMs);
+  const hours = date.getUTCHours().toString().padStart(2, '0');
+  const minutes = date.getUTCMinutes().toString().padStart(2, '0');
+  return `${hours}:${minutes}`;
 }
