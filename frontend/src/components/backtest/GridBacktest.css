@@ -174,6 +174,11 @@
   transition: border-color 0.15s ease;
 }
 
+.grid-input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.8);
+  cursor: pointer;
+}
+
 .grid-input:focus,
 .grid-select:focus {
   border-color: var(--accent-blue, #2962ff);
@@ -376,13 +381,166 @@
   min-height: 0;
 }
 
-/* Trade Audit History Table */
+/* Trade Audit History Table & Interactive Pagination (DataViewer Style) */
 .grid-trades-container {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 0%;
-  overflow-y: auto;
-  padding: 12px;
+  height: 100%;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  background-color: var(--bg-root, #0c0d14);
+}
+
+.grid-trades-toolbar,
+.grid-trades-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background-color: #11141c;
+  border-bottom: 1px solid var(--border-subtle, #2a2e39);
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.grid-trades-footer {
+  border-top: 1px solid var(--border-subtle, #2a2e39);
+  border-bottom: none;
+}
+
+.grid-trades-filter-group,
+.grid-trades-pagesize-group,
+.grid-trades-nav-group,
+.grid-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.grid-trades-filter-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted, #787b86);
+  font-size: 11px;
+  font-weight: 500;
+  margin-right: 2px;
+}
+
+.grid-trades-filter-btn,
+.grid-trades-pagesize-btn {
+  background-color: rgba(42, 46, 57, 0.4);
+  border: 1px solid var(--border-subtle, #2a2e39);
+  color: var(--text-muted, #787b86);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: var(--font-sans, sans-serif);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.grid-trades-filter-btn:hover,
+.grid-trades-pagesize-btn:hover {
+  color: var(--text-bright, #ffffff);
+  background-color: var(--bg-surface-hover, #2a2e39);
+  border-color: #4b5563;
+}
+
+.grid-trades-filter-btn.active,
+.grid-trades-pagesize-btn.active {
+  background-color: #2962ff;
+  border-color: #3b82f6;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.grid-trades-nav-info {
+  color: var(--text-muted, #787b86);
+  font-size: 11px;
+  font-family: var(--font-sans, sans-serif);
+}
+
+.grid-trades-nav-info strong {
+  color: #ffffff;
+  font-family: var(--font-mono, monospace);
+}
+
+.grid-pagination-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background-color: rgba(42, 46, 57, 0.4);
+  border: 1px solid var(--border-subtle, #2a2e39);
+  border-radius: 4px;
+  color: var(--text-muted, #787b86);
+  cursor: pointer;
+  transition: all 0.12s ease;
+  padding: 0;
+}
+
+.grid-pagination-btn:hover:not(:disabled) {
+  color: #ffffff;
+  background-color: var(--bg-surface-hover, #2a2e39);
+  border-color: #38bdf8;
+}
+
+.grid-pagination-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.grid-pagination-page-indicator {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted, #787b86);
+  font-size: 11px;
+}
+
+.grid-pagination-input {
+  width: 44px;
+  height: 24px;
+  background-color: #11141c;
+  border: 1px solid var(--border-subtle, #2a2e39);
+  border-radius: 4px;
+  color: #ffffff;
+  text-align: center;
+  font-size: 11px;
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+  outline: none;
+}
+
+.grid-pagination-input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 1px #38bdf8;
+}
+
+/* Hide number arrows */
+.grid-pagination-input::-webkit-outer-spin-button,
+.grid-pagination-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.grid-pagination-input[type=number] {
+  -moz-appearance: textfield;
+}
+
+.grid-trades-table-wrap {
+  flex: 1 1 0%;
+  overflow-y: auto;
+  overflow-x: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 12px;
 }
 
 .grid-trades-table {
@@ -421,6 +579,17 @@
   background-color: rgba(16, 185, 129, 0.15);
   color: #10b981;
   border: 1px solid rgba(16, 185, 129, 0.3);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-weight: 700;
+  font-size: 10.5px;
+  display: inline-block;
+}
+
+.grid-badge-init {
+  background-color: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.35);
   padding: 2px 6px;
   border-radius: 3px;
   font-weight: 700;

@@ -267,20 +267,69 @@ def get_kline_history(
                 limit=limit,
                 ascending=ascending,
             )
-            return KlineHistoryResponse(
-                category=category,
-                symbol=symbol,
-                interval=interval,
-                count=len(rolled_points),
-                data=rolled_points,
-            )
+            if rolled_points:
+                return KlineHistoryResponse(
+                    category=category,
+                    symbol=symbol,
+                    interval=interval,
+                    count=len(rolled_points),
+                    data=rolled_points,
+                )
 
-        # Fallback to direct exchange API fetch if no klines in DB yet
+        # Fallback to direct exchange API fetch if no klines in DB for requested range
+        if exchange == "bybit":
+            try:
+                from app.sources.bybit.client import BybitMarketClient
+                bybit_client = BybitMarketClient()
+                start_ms = int(start_time.timestamp() * 1000) if start_time else None
+                end_ms = int(end_time.timestamp() * 1000) if end_time else None
+                raw_bars = bybit_client.fetch_klines(
+                    symbol=symbol,
+                    category=category,
+                    interval=interval,
+                    start_time=start_ms,
+                    end_time=end_ms,
+                    limit=limit or 50000,
+                )
+                if raw_bars:
+                    if ascending:
+                        raw_bars.reverse()
+                    direct_points = [
+                        KlinePoint(
+                            time=int(b[0]) // 1000,
+                            timestamp_iso=datetime.fromtimestamp(int(b[0]) / 1000, tz=timezone.utc),
+                            open=float(b[1]),
+                            high=float(b[2]),
+                            low=float(b[3]),
+                            close=float(b[4]),
+                            volume=float(b[5]),
+                            turnover=float(b[6]) if len(b) > 6 and b[6] else None,
+                        )
+                        for b in raw_bars
+                    ]
+                    return KlineHistoryResponse(
+                        category=category,
+                        symbol=symbol,
+                        interval=interval,
+                        count=len(direct_points),
+                        data=direct_points,
+                    )
+            except Exception as e:
+                logger.warning("Could not fetch live Bybit klines fallback for %s: %s", symbol, e)
+
         if exchange == "binance":
             try:
                 from app.sources.binance.client import BinanceClient
                 b_client = BinanceClient()
-                raw_bars = b_client.fetch_klines(symbol=symbol, interval=interval, limit=limit)
+                start_ms = int(start_time.timestamp() * 1000) if start_time else None
+                end_ms = int(end_time.timestamp() * 1000) if end_time else None
+                raw_bars = b_client.fetch_klines(
+                    symbol=symbol,
+                    interval=interval,
+                    limit=min(limit or 1500, 1500),
+                    start_time=start_ms,
+                    end_time=end_ms,
+                )
                 if raw_bars:
                     direct_points = []
                     for b in raw_bars:
@@ -294,9 +343,11 @@ def get_kline_history(
                                 low=float(b[3]),
                                 close=float(b[4]),
                                 volume=float(b[5]),
-                                turnover=float(b[7]),
+                                turnover=float(b[7]) if len(b) > 7 and b[7] is not None else None,
                             )
                         )
+                    if not ascending:
+                        direct_points.reverse()
                     return KlineHistoryResponse(
                         category=category,
                         symbol=symbol,
@@ -306,6 +357,52 @@ def get_kline_history(
                     )
             except Exception as e:
                 logger.warning("Could not fetch live Binance klines fallback for %s: %s", symbol, e)
+
+        if exchange == "bingx":
+            try:
+                from app.sources.bingx.client import BingXClient
+                bx_client = BingXClient()
+                start_ms = int(start_time.timestamp() * 1000) if start_time else None
+                end_ms = int(end_time.timestamp() * 1000) if end_time else None
+                bx_interval = (
+                    f"{interval}m"
+                    if interval.isdigit() and int(interval) < 60
+                    else ("1h" if interval == "60" else interval)
+                )
+                raw_bars = bx_client.fetch_klines(
+                    symbol=symbol.replace("USDT", "-USDT") if "-" not in symbol else symbol,
+                    interval=bx_interval,
+                    start_time=start_ms,
+                    end_time=end_ms,
+                    limit=min(limit or 1000, 1000),
+                )
+                if raw_bars:
+                    direct_points = []
+                    for b in raw_bars:
+                        open_sec = int(b["time"]) // 1000
+                        direct_points.append(
+                            KlinePoint(
+                                time=open_sec,
+                                timestamp_iso=datetime.fromtimestamp(open_sec, tz=timezone.utc),
+                                open=float(b["open"]),
+                                high=float(b["high"]),
+                                low=float(b["low"]),
+                                close=float(b["close"]),
+                                volume=float(b["volume"]),
+                                turnover=None,
+                            )
+                        )
+                    if not ascending:
+                        direct_points.reverse()
+                    return KlineHistoryResponse(
+                        category=category,
+                        symbol=symbol,
+                        interval=interval,
+                        count=len(direct_points),
+                        data=direct_points,
+                    )
+            except Exception as e:
+                logger.warning("Could not fetch live BingX klines fallback for %s: %s", symbol, e)
 
         return KlineHistoryResponse(
             category=category,
