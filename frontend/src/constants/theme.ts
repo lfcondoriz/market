@@ -42,6 +42,7 @@ export const OVERLAY_LINE_COLORS = [
 export const EXCHANGE_COLORS = {
   bybit: '#F59E0B', // Bybit Amber
   bingx: '#38BDF8', // BingX Sky Blue
+  binance: '#F0B90B', // Binance Gold / Yellow
 };
 
 // High-contrast distinct palette for secondary / multi-curve overlays

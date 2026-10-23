@@ -1,6 +1,6 @@
 export type BybitCategory = 'linear' | 'spot' | 'inverse';
 
-export type ExchangeId = 'all' | 'bybit' | 'bingx';
+export type ExchangeId = 'all' | 'bybit' | 'bingx' | 'binance';
 
 export type Timeframe = '1' | '3' | '5' | '15' | '30' | '60' | '120' | '240' | 'D' | 'W' | 'M';
 
@@ -11,7 +11,7 @@ export interface InstrumentItem {
   status: string;
   base_coin: string;
   quote_coin: string;
-  exchange?: 'bybit' | 'bingx' | string;
+  exchange?: 'bybit' | 'bingx' | 'binance' | string;
   symbol_type?: string;
   display_name?: string;
   api_symbol?: string;

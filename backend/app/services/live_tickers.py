@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 
 _BYBIT_TICKERS_CACHE: dict[str, Any] = {"timestamp": 0.0, "data": {}}
 _BINGX_TICKERS_CACHE: dict[str, Any] = {"timestamp": 0.0, "data": {}}
+_BINANCE_TICKERS_CACHE: dict[str, Any] = {"timestamp": 0.0, "data": {}}
 
 
 def get_bybit_live_tickers(category: str = "linear") -> dict[str, dict]:
@@ -98,3 +99,56 @@ def get_bingx_live_tickers() -> dict[str, dict]:
         logger.warning("Notice: Using cached/fallback BingX live tickers (%s)", e)
 
     return _BINGX_TICKERS_CACHE.get("data", {})
+
+
+def get_binance_live_tickers() -> dict[str, dict]:
+    """
+    Fetch live tickers and premium index for all USDⓈ-M perpetual contracts from Binance Futures API.
+    Cached in memory for 10 seconds.
+    """
+    global _BINANCE_TICKERS_CACHE
+    now = time.time()
+    if now - _BINANCE_TICKERS_CACHE["timestamp"] < 10.0 and _BINANCE_TICKERS_CACHE["data"]:
+        return _BINANCE_TICKERS_CACHE["data"]
+
+    try:
+        merged: dict[str, dict] = {}
+
+        # 1. Fetch 24h ticker data
+        url_tickers = "https://fapi.binance.com/fapi/v1/ticker/24hr"
+        req_tickers = urllib.request.Request(url_tickers, headers={"User-Agent": "MarketApp/1.0"})
+        with urllib.request.urlopen(req_tickers, timeout=4.0) as res:
+            items = json.loads(res.read().decode("utf-8"))
+            for item in items:
+                sym = item.get("symbol")
+                if sym:
+                    merged[sym] = {
+                        "lastPrice": item.get("lastPrice"),
+                        "price24hPcnt": item.get("priceChangePercent"),
+                        "turnover24h": item.get("quoteVolume"),
+                        "volume24h": item.get("volume"),
+                    }
+
+        # 2. Fetch live premium index & funding rates
+        url_pi = "https://fapi.binance.com/fapi/v1/premiumIndex"
+        req_pi = urllib.request.Request(url_pi, headers={"User-Agent": "MarketApp/1.0"})
+        with urllib.request.urlopen(req_pi, timeout=4.0) as res:
+            items = json.loads(res.read().decode("utf-8"))
+            for item in items:
+                sym = item.get("symbol")
+                if sym:
+                    pi_data = {
+                        "fundingRate": item.get("lastFundingRate"),
+                        "nextFundingTime": item.get("nextFundingTime"),
+                        "markPrice": item.get("markPrice"),
+                    }
+                    if sym not in merged:
+                        merged[sym] = {}
+                    merged[sym].update(pi_data)
+
+        _BINANCE_TICKERS_CACHE = {"timestamp": now, "data": merged}
+        return merged
+    except Exception as e:
+        logger.warning("Notice: Using cached/fallback Binance live tickers (%s)", e)
+
+    return _BINANCE_TICKERS_CACHE.get("data", {})

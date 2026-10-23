@@ -88,12 +88,14 @@ export const ScannerTableCell: React.FC<ScannerTableCellProps> = ({
             <div className="flex items-center gap-1.5 min-w-0 mt-0.5 leading-none">
               <span
                 className={`inline-flex items-center px-1 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider shrink-0 ${
-                  isBingX
+                  (item.exchange || '').toLowerCase() === 'binance'
+                    ? 'bg-[#F0B90B]/15 text-[#F0B90B] border border-[#F0B90B]/30'
+                    : isBingX
                     ? 'bg-sky-500/15 text-[#38bdf8] border border-sky-500/30'
                     : 'bg-amber-500/15 text-[#f6a600] border border-amber-500/30'
                 }`}
               >
-                {isBingX ? 'BingX' : 'Bybit'}
+                {(item.exchange || '').toLowerCase() === 'binance' ? 'Binance' : isBingX ? 'BingX' : 'Bybit'}
               </span>
               {item.symbol_type && (
                 <span
@@ -118,20 +120,25 @@ export const ScannerTableCell: React.FC<ScannerTableCellProps> = ({
         </div>
       );
 
-    case 'exchange':
+    case 'exchange': {
+      const ex = (item.exchange || '').toLowerCase();
+      const isBinance = ex === 'binance';
       return (
         <div key={column.id} className="screener-td text-center">
           <span
             className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-              isBingX
+              isBinance
+                ? 'bg-[#F0B90B]/15 text-[#F0B90B] border border-[#F0B90B]/30'
+                : isBingX
                 ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
                 : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
             }`}
           >
-            {isBingX ? 'BingX' : 'Bybit'}
+            {isBinance ? 'Binance' : isBingX ? 'BingX' : 'Bybit'}
           </span>
         </div>
       );
+    }
 
     case 'last_price':
       return (

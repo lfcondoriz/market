@@ -31,6 +31,7 @@ from app.schemas.funding_rate import (
 )
 
 from app.services.live_tickers import (
+    get_binance_live_tickers,
     get_bingx_live_tickers,
     get_bybit_live_tickers,
 )
@@ -39,6 +40,7 @@ logger = logging.getLogger(__name__)
 
 _get_bybit_live_tickers = get_bybit_live_tickers
 _get_bingx_live_tickers = get_bingx_live_tickers
+_get_binance_live_tickers = get_binance_live_tickers
 _MARKET_SUMMARY_CACHE: dict[str, Any] = {}  # key: f"{category}_{exchange}"
 
 
@@ -98,6 +100,23 @@ def get_funding_rate_history(
             except Exception as ex:
                 logger.warning("Dynamic BingX sync failed for %s: %s", clean_sym, ex)
 
+        # If Binance and no records found in DB yet, dynamically sync on demand
+        if not records and active_exchange == "binance":
+            try:
+                from app.ingestion.binance_ingestion import ingest_binance_funding_history_for_symbol
+                from app.sources.binance.client import BinanceClient
+
+                logger.info("On-demand funding sync for Binance symbol %s...", clean_sym)
+                ingest_binance_funding_history_for_symbol(
+                    client=BinanceClient(),
+                    symbol=clean_sym,
+                    category=category,
+                    limit=limit,
+                )
+                records = list(db.execute(query).scalars().all())
+            except Exception as ex:
+                logger.warning("Dynamic Binance sync failed for %s: %s", clean_sym, ex)
+
         records.reverse()
 
         points: list[FundingRatePoint] = []
@@ -129,13 +148,18 @@ def get_funding_rate_history(
 
 def refresh_funding_metrics_summary(
     category: str = "linear",
-    exchange: str = "bybit",
+    exchange: str | None = "bybit",
     session: Session | None = None,
 ) -> int:
     """
     Precompute and store historical funding aggregations and risk metrics into funding_metrics_summary in PostgreSQL.
-    Supports both exchange='bybit' and exchange='bingx'.
+    Supports exchange='bybit', 'bingx', 'binance', or 'all'/None to recompute all three.
     """
+    if exchange in ("all", None):
+        total = 0
+        for ex in ("bybit", "bingx", "binance"):
+            total += refresh_funding_metrics_summary(category=category, exchange=ex, session=session)
+        return total
     upsert_sql = text("""
         WITH max_t AS (
             SELECT MAX(funding_rate_timestamp) as latest_t 
@@ -400,12 +424,16 @@ def get_market_summary(
         # 1. Fetch live market tickers
         bybit_tickers = {}
         bingx_tickers = {}
+        binance_tickers = {}
         if target_exchange in ("all", "bybit"):
             bybit_tickers = _get_bybit_live_tickers(category)
             _persist_live_prices_to_db(db, "bybit", category, bybit_tickers)
         if target_exchange in ("all", "bingx"):
             bingx_tickers = _get_bingx_live_tickers()
             _persist_live_prices_to_db(db, "bingx", category, bingx_tickers)
+        if target_exchange in ("all", "binance"):
+            binance_tickers = _get_binance_live_tickers()
+            _persist_live_prices_to_db(db, "binance", category, binance_tickers)
 
         # 2. Fast query from precalculated metrics table
         where_clause = "WHERE m.category = :cat"
@@ -467,6 +495,8 @@ def get_market_summary(
             # Select appropriate live ticker source
             if row_exchange == "bybit":
                 live_ticker = bybit_tickers.get(sym)
+            elif row_exchange == "binance":
+                live_ticker = binance_tickers.get(sym)
             else:
                 live_ticker = bingx_tickers.get(sym)
                 if not live_ticker and r.api_symbol:

@@ -1127,10 +1127,14 @@ export const FundingComparator: React.FC = () => {
             const isHovered = hoveredLegendSymbol === itemKey || hoveredLegendSymbol === item.symbol;
             const isFocused = focusedSymbol === item.symbol;
             const isSolo = soloSymbol === itemKey || soloSymbol === item.symbol;
-            const isBingX = (item.exchange || '').toLowerCase() === 'bingx';
+            const ex = (item.exchange || '').toLowerCase();
+            const isBingX = ex === 'bingx';
+            const isBinance = ex === 'binance';
+            const exchangeClass = isBinance ? 'binance' : isBingX ? 'bingx' : 'bybit';
+            const exchangeLabel = isBinance ? 'Binance' : isBingX ? 'BingX' : 'Bybit';
 
             // Live WebSocket Ticker
-            const bybitT = isBingX ? undefined : bybitTickerMap.get(item.symbol);
+            const bybitT = (isBingX || isBinance) ? undefined : bybitTickerMap.get(item.symbol);
             const liveRatePct = bybitT?.fundingRatePct ?? item.latestPct ?? 0;
             const liveApr = bybitT?.aprEstimate ?? item.latestApr ?? 0;
 
@@ -1209,10 +1213,10 @@ export const FundingComparator: React.FC = () => {
                               {primarySym}
                             </span>
                             <span
-                              className={`legend-exchange-badge ${isBingX ? 'bingx' : 'bybit'}`}
-                              title={`Exchange: ${isBingX ? 'BingX' : 'Bybit'}`}
+                              className={`legend-exchange-badge ${exchangeClass}`}
+                              title={`Exchange: ${exchangeLabel}`}
                             >
-                              {isBingX ? 'BingX' : 'Bybit'}
+                              {exchangeLabel}
                             </span>
                             <span
                               className="legend-interval-badge"

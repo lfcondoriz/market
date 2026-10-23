@@ -71,7 +71,7 @@ export const ScannerToolbar: React.FC<ScannerToolbarProps> = ({
         </div>
       )}
 
-      {/* Exchange Filter Chips: Todos / Bybit / BingX */}
+      {/* Exchange Filter Chips: Todos / Bybit / BingX / Binance */}
       <div className="scanner-filter-group exchange-filter-group">
         <button
           className={`chip-btn ${exchangeFilter === 'all' ? 'active' : ''}`}
@@ -96,6 +96,14 @@ export const ScannerToolbar: React.FC<ScannerToolbarProps> = ({
         >
           <span className="inline-block w-2 h-2 rounded-full bg-sky-400 mr-1 shadow-[0_0_6px_rgba(56,189,248,0.5)]"></span>
           <span>BingX</span>
+        </button>
+        <button
+          className={`chip-btn ${exchangeFilter === 'binance' ? 'active' : ''}`}
+          onClick={() => onSelectExchangeFilter('binance')}
+          title="Filtrar solo contratos de Binance"
+        >
+          <span className="inline-block w-2 h-2 rounded-full bg-[#F0B90B] mr-1 shadow-[0_0_6px_rgba(240,185,11,0.6)]"></span>
+          <span>Binance</span>
         </button>
       </div>
 

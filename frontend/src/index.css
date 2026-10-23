@@ -1498,6 +1498,12 @@ button {
   border: 1px solid rgba(56, 189, 248, 0.45);
 }
 
+.legend-exchange-badge.binance {
+  background-color: rgba(240, 185, 11, 0.16);
+  color: #f0b90b;
+  border: 1px solid rgba(240, 185, 11, 0.45);
+}
+
 /* Floating Interactive Curve Tooltip Card - Compact Micro-Badge */
 .chart-floating-card {
   position: absolute;

@@ -381,7 +381,12 @@ export const MarketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
           if (prev.length > 1) {
             setPreviousComparison(prev);
           }
-          const primaryColor = exch === 'bingx' ? EXCHANGE_COLORS.bingx : EXCHANGE_COLORS.bybit;
+          const primaryColor =
+            exch === 'binance'
+              ? EXCHANGE_COLORS.binance
+              : exch === 'bingx'
+              ? EXCHANGE_COLORS.bingx
+              : EXCHANGE_COLORS.bybit;
           const singleItem: CompareItemState[] = [
             { symbol: sym, color: primaryColor, visible: true, exchange: exch },
           ];

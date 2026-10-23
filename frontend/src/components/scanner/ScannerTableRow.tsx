@@ -30,8 +30,10 @@ export const ScannerTableRow: React.FC<ScannerTableRowProps> = memo(({
   onOpenChart,
   onAddToCompare,
 }) => {
-  const isBingX = (item.exchange || '').toLowerCase() === 'bingx';
-  const bybitT = isBingX ? undefined : bybitTickerMap.get(item.symbol);
+  const ex = (item.exchange || '').toLowerCase();
+  const isBingX = ex === 'bingx';
+  const isBinance = ex === 'binance';
+  const bybitT = ex === 'bybit' ? bybitTickerMap.get(item.symbol) : undefined;
   const bingxT = isBingX
     ? (bingxTickerMap.get(item.symbol) || (item.api_symbol ? bingxTickerMap.get(item.api_symbol) : undefined))
     : undefined;
@@ -39,11 +41,11 @@ export const ScannerTableRow: React.FC<ScannerTableRowProps> = memo(({
 
   // Live Predicted Rate & APR
   const liveRatePct =
-    (isBingX ? undefined : bybitT?.fundingRatePct) ??
+    (isBingX || isBinance ? undefined : bybitT?.fundingRatePct) ??
     item.live_funding_rate_pct ??
     item.latest_funding_rate_pct;
   const liveApr =
-    (isBingX ? undefined : bybitT?.aprEstimate) ??
+    (isBingX || isBinance ? undefined : bybitT?.aprEstimate) ??
     item.live_annualized_apr_pct ??
     item.annualized_apr_pct;
 

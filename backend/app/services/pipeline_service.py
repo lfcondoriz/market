@@ -61,6 +61,12 @@ def run_instruments_pipeline(
             bingx_res = ingest_bingx_instruments(category=category)
             total_records += (bingx_res or 0)
 
+        if exchange in ("binance", "all"):
+            logger.info("Pipeline: Ingesting Binance instruments (category=%s)...", category)
+            from app.ingestion.binance_ingestion import ingest_binance_instruments
+            binance_res = ingest_binance_instruments(category=category)
+            total_records += (binance_res or 0)
+
         # Refresh Quantfury <-> Exchanges arbitrage catalog
         try:
             from app.services.arbitrage_catalog import build_and_save_catalog
@@ -151,7 +157,14 @@ def run_funding_pipeline(
             )
             total_records += (bingx_count or 0)
 
-        # 3. Post-ingestion metrics refresh
+        # 3. Binance funding ingestion
+        if exchange in ("binance", "all"):
+            logger.info("Pipeline: Ingesting Binance funding (category=%s)...", category)
+            from app.ingestion.binance_ingestion import ingest_binance_all_active_funding
+            binance_res = ingest_binance_all_active_funding(category=category, limit_per_symbol=100)
+            total_records += (binance_res.get("records_inserted", 0) if isinstance(binance_res, dict) else 0)
+
+        # 4. Post-ingestion metrics refresh
         logger.info("Pipeline: Refreshing precalculated funding metrics summary...")
         try:
             if exchange == "all":

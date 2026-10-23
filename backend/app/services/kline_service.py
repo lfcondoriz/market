@@ -1,4 +1,5 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+import logging
 from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -6,6 +7,8 @@ from sqlalchemy.orm import Session
 from app.db.connection import engine
 from app.models.kline import Kline
 from app.schemas.kline import KlineHistoryResponse, KlinePoint
+
+logger = logging.getLogger(__name__)
 
 INTERVAL_TO_SQL: dict[str, str] = {
     "1": "1 minute",
@@ -271,6 +274,38 @@ def get_kline_history(
                 count=len(rolled_points),
                 data=rolled_points,
             )
+
+        # Fallback to direct exchange API fetch if no klines in DB yet
+        if exchange == "binance":
+            try:
+                from app.sources.binance.client import BinanceClient
+                b_client = BinanceClient()
+                raw_bars = b_client.fetch_klines(symbol=symbol, interval=interval, limit=limit)
+                if raw_bars:
+                    direct_points = []
+                    for b in raw_bars:
+                        open_sec = int(b[0]) // 1000
+                        direct_points.append(
+                            KlinePoint(
+                                time=open_sec,
+                                timestamp_iso=datetime.fromtimestamp(open_sec, tz=timezone.utc),
+                                open=float(b[1]),
+                                high=float(b[2]),
+                                low=float(b[3]),
+                                close=float(b[4]),
+                                volume=float(b[5]),
+                                turnover=float(b[7]),
+                            )
+                        )
+                    return KlineHistoryResponse(
+                        category=category,
+                        symbol=symbol,
+                        interval=interval,
+                        count=len(direct_points),
+                        data=direct_points,
+                    )
+            except Exception as e:
+                logger.warning("Could not fetch live Binance klines fallback for %s: %s", symbol, e)
 
         return KlineHistoryResponse(
             category=category,
