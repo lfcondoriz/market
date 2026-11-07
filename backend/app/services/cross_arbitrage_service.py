@@ -34,19 +34,19 @@ from app.schemas.cross_arbitrage import (
     ExecutionMode,
 )
 from app.services.arbitrage_catalog import load_catalog
-from app.services.arbitrage_service import (
+from app.services.live_tickers import get_hyperliquid_live_tickers
+from app.services.market_feed_service import (
+    fetch_binance_tickers_and_funding,
     fetch_bingx_tickers_and_funding,
     fetch_bybit_linear_tickers,
     fetch_funding_metrics_map,
     fetch_quantfury_trades_batch,
+    fetch_upcoming_dividends_map,
+    format_countdown,
     get_us_stock_market_status,
 )
-from app.services.live_tickers import get_hyperliquid_live_tickers
 
 logger = logging.getLogger(__name__)
-
-# In-memory caches for Binance tickers
-_BINANCE_CACHE: dict[str, Any] = {"timestamp": 0.0, "data": {}}
 
 # Global unified market snapshot (Concurrent cache for Bybit, BingX, Hyperliquid, Binance, Quantfury)
 _SNAPSHOT_DATA: dict[str, Any] = {
@@ -66,89 +66,7 @@ _SNAPSHOT_DATA: dict[str, Any] = {
 _WARMER_THREAD: threading.Thread | None = None
 _STOP_WARMER: threading.Event = threading.Event()
 
-
-def _format_countdown(next_time_ms: int | None) -> str:
-    if not next_time_ms:
-        return "--:--:--"
-    now_ms = int(time.time() * 1000)
-    diff_sec = max(0, int((next_time_ms - now_ms) / 1000))
-    hours = diff_sec // 3600
-    minutes = (diff_sec % 3600) // 60
-    seconds = diff_sec % 60
-    return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-
-
-def fetch_binance_tickers_and_funding() -> dict[str, dict[str, Any]]:
-    """
-    Fetch Binance Futures bookTicker (bid/ask) and premiumIndex (funding rate & next time).
-    Cached in memory for 4 seconds.
-    """
-    global _BINANCE_CACHE
-    now = time.time()
-    if (now - _BINANCE_CACHE["timestamp"]) < 4.0 and _BINANCE_CACHE["data"]:
-        return _BINANCE_CACHE["data"]
-
-    tickers: dict[str, dict[str, Any]] = {}
-    try:
-        # 1. Fetch bookTicker for bids and asks
-        r_book = requests.get("https://fapi.binance.com/fapi/v1/ticker/bookTicker", timeout=5)
-        if r_book.status_code == 200:
-            for item in r_book.json():
-                sym = item.get("symbol", "")
-                bid = float(item.get("bidPrice") or 0.0)
-                ask = float(item.get("askPrice") or 0.0)
-                if sym:
-                    tickers[sym] = {"bid": bid, "ask": ask, "last": bid}
-
-        # 2. Fetch premiumIndex for funding rate & countdown
-        r_fund = requests.get("https://fapi.binance.com/fapi/v1/premiumIndex", timeout=5)
-        if r_fund.status_code == 200:
-            for item in r_fund.json():
-                sym = item.get("symbol", "")
-                rate = float(item.get("lastFundingRate") or 0.0)
-                next_t = int(item.get("nextFundingTime") or 0)
-                mark_p = float(item.get("markPrice") or 0.0)
-                if sym in tickers:
-                    tickers[sym]["rate"] = rate
-                    tickers[sym]["next_time_ms"] = next_t
-                    tickers[sym]["interval_hours"] = 8
-                    if tickers[sym]["last"] == 0.0 and mark_p > 0:
-                        tickers[sym]["last"] = mark_p
-
-        _BINANCE_CACHE = {"timestamp": now, "data": tickers}
-        return tickers
-    except Exception as exc:
-        logger.warning("Error fetching Binance tickers/funding: %s", exc)
-        return _BINANCE_CACHE.get("data", {})
-
-
-def fetch_upcoming_dividends_map() -> dict[str, dict[str, Any]]:
-    """
-    Fetch stocks with upcoming ex-dividend dates in the next 14 days.
-    Key: symbol (e.g. 'PFE', 'IBM', 'AAPL')
-    """
-    div_map = {}
-    try:
-        with Session(engine) as session:
-            rows = session.execute(
-                text("""
-                    SELECT symbol, ex_dividend_date, amount
-                    FROM dividends
-                    WHERE ex_dividend_date >= CURRENT_DATE
-                      AND ex_dividend_date <= CURRENT_DATE + INTERVAL '14 days'
-                    ORDER BY ex_dividend_date ASC
-                """)
-            ).fetchall()
-            for r in rows:
-                sym = str(r[0]).upper()
-                if sym not in div_map:
-                    div_map[sym] = {
-                        "ex_dividend_date": str(r[1]),
-                        "amount": float(r[2] or 0.0),
-                    }
-    except Exception as exc:
-        logger.warning("Notice: failed to load upcoming dividends map: %s", exc)
-    return div_map
+_format_countdown = format_countdown
 
 
 def get_unified_market_snapshot(force_refresh: bool = False) -> dict[str, Any]:
