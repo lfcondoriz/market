@@ -34,6 +34,7 @@ from app.services.live_tickers import (
     get_binance_live_tickers,
     get_bingx_live_tickers,
     get_bybit_live_tickers,
+    get_hyperliquid_live_tickers,
 )
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,7 @@ logger = logging.getLogger(__name__)
 _get_bybit_live_tickers = get_bybit_live_tickers
 _get_bingx_live_tickers = get_bingx_live_tickers
 _get_binance_live_tickers = get_binance_live_tickers
+_get_hyperliquid_live_tickers = get_hyperliquid_live_tickers
 _MARKET_SUMMARY_CACHE: dict[str, Any] = {}  # key: f"{category}_{exchange}"
 
 
@@ -55,12 +57,20 @@ def get_funding_rate_history(
 ) -> FundingRateHistoryResponse:
     clean_sym = symbol.strip().upper()
     active_exchange = exchange.lower()
-    if "-" in clean_sym and active_exchange != "bingx":
+    if "-" in clean_sym and active_exchange not in ("bingx", "hyperliquid"):
         active_exchange = "bingx"
 
     if active_exchange == "bingx":
         from app.transformations.bingx.bingx_instruments_transformer import to_canonical_bingx_symbol
         clean_sym = to_canonical_bingx_symbol(clean_sym)
+    elif active_exchange == "hyperliquid":
+        clean_coin = (
+            clean_sym.replace("-PERP", "")
+            .replace("USDC", "")
+            .replace("USDT", "")
+            .strip()
+        )
+        clean_sym = f"{clean_coin}-PERP"
 
     def _execute(db: Session) -> FundingRateHistoryResponse:
         query = select(FundingRate).where(
@@ -117,6 +127,21 @@ def get_funding_rate_history(
             except Exception as ex:
                 logger.warning("Dynamic Binance sync failed for %s: %s", clean_sym, ex)
 
+        # If Hyperliquid and no records found in DB yet, dynamically sync on demand
+        if not records and active_exchange == "hyperliquid":
+            try:
+                from app.ingestion.hyperliquid_ingestion import ingest_hyperliquid_funding_history_for_symbol
+
+                logger.info("On-demand funding sync for Hyperliquid symbol %s...", clean_sym)
+                ingest_hyperliquid_funding_history_for_symbol(
+                    symbol=clean_sym,
+                    category=category,
+                    limit=limit,
+                )
+                records = list(db.execute(query).scalars().all())
+            except Exception as ex:
+                logger.warning("Dynamic Hyperliquid sync failed for %s: %s", clean_sym, ex)
+
         records.reverse()
 
         points: list[FundingRatePoint] = []
@@ -157,7 +182,7 @@ def refresh_funding_metrics_summary(
     """
     if exchange in ("all", None):
         total = 0
-        for ex in ("bybit", "bingx", "binance"):
+        for ex in ("bybit", "bingx", "binance", "hyperliquid"):
             total += refresh_funding_metrics_summary(category=category, exchange=ex, session=session)
         return total
     upsert_sql = text("""
@@ -425,6 +450,7 @@ def get_market_summary(
         bybit_tickers = {}
         bingx_tickers = {}
         binance_tickers = {}
+        hyperliquid_tickers = {}
         if target_exchange in ("all", "bybit"):
             bybit_tickers = _get_bybit_live_tickers(category)
             _persist_live_prices_to_db(db, "bybit", category, bybit_tickers)
@@ -434,6 +460,9 @@ def get_market_summary(
         if target_exchange in ("all", "binance"):
             binance_tickers = _get_binance_live_tickers()
             _persist_live_prices_to_db(db, "binance", category, binance_tickers)
+        if target_exchange in ("all", "hyperliquid"):
+            hyperliquid_tickers = _get_hyperliquid_live_tickers()
+            _persist_live_prices_to_db(db, "hyperliquid", category, hyperliquid_tickers)
 
         # 2. Fast query from precalculated metrics table
         where_clause = "WHERE m.category = :cat"
@@ -497,6 +526,13 @@ def get_market_summary(
                 live_ticker = bybit_tickers.get(sym)
             elif row_exchange == "binance":
                 live_ticker = binance_tickers.get(sym)
+            elif row_exchange == "hyperliquid":
+                clean_c = sym.replace("-PERP", "")
+                live_ticker = (
+                    hyperliquid_tickers.get(sym)
+                    or hyperliquid_tickers.get(clean_c)
+                    or (hyperliquid_tickers.get(r.api_symbol) if r.api_symbol else None)
+                )
             else:
                 live_ticker = bingx_tickers.get(sym)
                 if not live_ticker and r.api_symbol:

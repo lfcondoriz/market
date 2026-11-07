@@ -1,6 +1,6 @@
 export type BybitCategory = 'linear' | 'spot' | 'inverse';
 
-export type ExchangeId = 'all' | 'bybit' | 'bingx' | 'binance';
+export type ExchangeId = 'all' | 'bybit' | 'bingx' | 'binance' | 'hyperliquid';
 
 export type Timeframe = '1' | '3' | '5' | '15' | '30' | '60' | '120' | '240' | 'D' | 'W' | 'M';
 
@@ -11,7 +11,7 @@ export interface InstrumentItem {
   status: string;
   base_coin: string;
   quote_coin: string;
-  exchange?: 'bybit' | 'bingx' | 'binance' | string;
+  exchange?: 'bybit' | 'bingx' | 'binance' | 'hyperliquid' | string;
   symbol_type?: string;
   display_name?: string;
   api_symbol?: string;
@@ -58,7 +58,7 @@ export interface FundingRateHistoryResponse {
 }
 
 export interface FundingRateSummaryItem {
-  exchange?: 'bybit' | 'bingx' | string;
+  exchange?: 'bybit' | 'bingx' | 'binance' | 'hyperliquid' | string;
   symbol: string;
   category: string;
   symbol_type?: string;
@@ -139,7 +139,7 @@ export interface CompareItemState {
   symbol: string;
   color: string;
   visible: boolean;
-  exchange?: 'bybit' | 'bingx' | string;
+  exchange?: 'bybit' | 'bingx' | 'binance' | 'hyperliquid' | string;
 }
 
 export interface CompareSeriesItem {
@@ -150,7 +150,7 @@ export interface CompareSeriesItem {
   loading: boolean;
   latestPct?: number;
   latestApr?: number;
-  exchange?: 'bybit' | 'bingx' | string;
+  exchange?: 'bybit' | 'bingx' | 'binance' | 'hyperliquid' | string;
 }
 
 export interface ArbitrageLeg {
@@ -304,7 +304,7 @@ export interface CustomWatchlist {
 export interface ArbitrageItem {
   symbol: string;
   asset_name: string;
-  exchange: 'bingx' | 'bybit';
+  exchange: 'bingx' | 'bybit' | 'hyperliquid';
   perp_symbol: string;
   qf_symbol: string;
   perp_bid: number;
@@ -359,3 +359,95 @@ export interface ArbitrageResponse {
   qf_source?: string;
   updated_at: string;
 }
+
+export type ExecutionMode = 'market' | 'limit';
+
+export interface CrossArbitrageLeg {
+  exchange: 'bybit' | 'bingx' | 'hyperliquid' | 'binance' | 'quantfury' | string;
+  action: 'LONG' | 'SHORT';
+  symbol: string;
+  price_in: number;
+  price_out: number;
+  bid: number;
+  ask: number;
+  last_price: number;
+  funding_rate_pct: number;
+  funding_interval_hours: number;
+  next_funding_time_ms?: number | null;
+  funding_countdown: string;
+  fee_rate_pct: number;
+  margin_usd: number;
+  notional_usd: number;
+  liq_price?: number | null;
+}
+
+export interface CrossArbitrageItem {
+  id: string;
+  canonical_symbol: string;
+  asset_name: string;
+  category: string;
+  execution_mode: ExecutionMode;
+
+  long_leg: CrossArbitrageLeg;
+  short_leg: CrossArbitrageLeg;
+  direction_label: string;
+
+  ref_price: number;
+  basis_in_pct: number;
+  spread_total_pct: number;
+  spread_total_usd: number;
+
+  funding_spread_8h_pct: number;
+  funding_spread_24h_pct: number;
+  funding_spread_apr_pct: number;
+
+  fee_total_usd: number;
+  fee_total_pct: number;
+
+  net_8h_usd: number;
+  net_8h_pct: number;
+  net_24h_usd: number;
+  net_24h_pct: number;
+  net_72h_usd: number;
+  net_72h_pct: number;
+
+  capital_usd: number;
+  leverage: number;
+  units: number;
+  total_net_8h_usd: number;
+  total_net_24h_usd: number;
+  total_net_72h_usd: number;
+
+  breakeven_hours: number;
+  breakeven_cycles_8h: number;
+  is_profitable_8h: boolean;
+  is_profitable_24h: boolean;
+
+  safety_buffer_pct: number;
+
+  median_7d_pct?: number | null;
+  funding_trend?: string | null;
+  trend_label?: string | null;
+
+  has_upcoming_dividend?: boolean;
+  dividend_amount?: number | null;
+  ex_dividend_date?: string | null;
+}
+
+export interface CrossArbitrageResponse {
+  items: CrossArbitrageItem[];
+  capital_usd: number;
+  leverage: number;
+  execution_mode: ExecutionMode;
+  exchange_pair: string;
+  excluded_exchanges: string[];
+  category: string;
+  referral_discount_pct: number;
+  total_opportunities: number;
+  best_apr?: number | null;
+  best_net_24h_usd?: number | null;
+  stock_market_status?: string;
+  is_stock_market_open?: boolean;
+  updated_at: string;
+}
+

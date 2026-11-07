@@ -67,6 +67,12 @@ def run_instruments_pipeline(
             binance_res = ingest_binance_instruments(category=category)
             total_records += (binance_res or 0)
 
+        if exchange in ("hyperliquid", "all"):
+            logger.info("Pipeline: Ingesting Hyperliquid instruments (category=%s)...", category)
+            from app.ingestion.hyperliquid_ingestion import ingest_hyperliquid_instruments
+            hl_res = ingest_hyperliquid_instruments(category=category)
+            total_records += (hl_res or 0)
+
         # Refresh Quantfury <-> Exchanges arbitrage catalog
         try:
             from app.services.arbitrage_catalog import build_and_save_catalog
@@ -164,7 +170,14 @@ def run_funding_pipeline(
             binance_res = ingest_binance_all_active_funding(category=category, limit_per_symbol=100)
             total_records += (binance_res.get("records_inserted", 0) if isinstance(binance_res, dict) else 0)
 
-        # 4. Post-ingestion metrics refresh
+        # 4. Hyperliquid funding ingestion
+        if exchange in ("hyperliquid", "all"):
+            logger.info("Pipeline: Ingesting Hyperliquid funding (category=%s)...", category)
+            from app.ingestion.hyperliquid_ingestion import ingest_hyperliquid_all_active_funding
+            hl_res = ingest_hyperliquid_all_active_funding(category=category, hours_history=72)
+            total_records += (hl_res.get("records_inserted", 0) if isinstance(hl_res, dict) else 0)
+
+        # 5. Post-ingestion metrics refresh
         logger.info("Pipeline: Refreshing precalculated funding metrics summary...")
         try:
             if exchange == "all":
@@ -232,7 +245,7 @@ def run_dividends_pipeline(
         from app.services.dividend_service import sync_upcoming_announcements
         logger.info("Pipeline: Syncing upcoming dividend declarations (months_ahead=%d)...", months_ahead)
         res = sync_upcoming_announcements(months_ahead=months_ahead)
-        events_saved = res.get("events_saved", 0) if isinstance(res, dict) else 0
+        events_saved = (res.get("nasdaq_events", 0) + res.get("quantfury_events", 0)) if isinstance(res, dict) else 0
 
         finish_pipeline_run(
             run_id=run.id,

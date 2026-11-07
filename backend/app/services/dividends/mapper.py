@@ -29,6 +29,25 @@ KNOWN_ETF_NAMES: dict[str, str] = {
     "INTC": "Intel Corporation",
 }
 
+BYBIT_STOCK_ALIASES: dict[str, str] = {
+    "NOKIA": "NOK",
+    "TENCENT": "TCEHY",
+    "XIAOMI": "XIACY",
+    "BYD": "BYDDY",
+    "LENOVO": "LNVGY",
+    "MEITUAN": "MPNGF",
+    "SMIC": "SIUIF",
+}
+
+BINGX_STOCK_ALIASES: dict[str, str] = {
+    "CISCO": "CSCO",
+    "NETFLIX": "NFLX",
+    "IBMR": "IBM",
+    "TSMU": "TSM",
+    "DISNEY": "DIS",
+    "DXC": "DXCM",
+}
+
 _BINGX_STOCK_MAP_CACHE: dict[str, str] = {}
 _BINGX_MAP_LAST_FETCH: datetime | None = None
 
@@ -36,9 +55,11 @@ _BINGX_MAP_LAST_FETCH: datetime | None = None
 def normalize_bybit_stock_ticker(base_coin: str) -> str:
     """
     Normalizes Bybit base coin to standard US ticker symbol.
-    e.g. 'AMDSTOCK' -> 'AMD', 'CATSTOCK' -> 'CAT', 'CVXSTOCK' -> 'CVX'
+    e.g. 'AMDSTOCK' -> 'AMD', 'CATSTOCK' -> 'CAT', 'CVXSTOCK' -> 'CVX', 'NOKIA' -> 'NOK'
     """
     cleaned = base_coin.upper().strip()
+    if cleaned in BYBIT_STOCK_ALIASES:
+        return BYBIT_STOCK_ALIASES[cleaned]
     if cleaned.endswith("STOCK") and len(cleaned) > 5:
         return cleaned[:-5]
     return cleaned
@@ -49,6 +70,7 @@ def get_bybit_stock_map(session: Session) -> dict[str, tuple[str, str]]:
     Returns a mapping of uppercase base_coin/normalized ticker -> (bybit_symbol, symbol_type)
     e.g. 'AAPL' -> ('AAPLUSDT', 'stock')
     e.g. 'CVX' -> ('CVXSTOCKUSDT', 'stock')
+    e.g. 'NOK' -> ('NOKIAUSDT', 'stock')
     Strictly filters for exchange == 'bybit', status == 'Trading', and symbol_type in ('stock', 'etf').
     """
     stmt = select(Instrument.base_coin, Instrument.symbol, Instrument.symbol_type).where(
@@ -68,24 +90,31 @@ def get_bybit_stock_map(session: Session) -> dict[str, tuple[str, str]]:
             # Normalized ticker mapping (e.g. CVXSTOCK -> CVX)
             norm_ticker = normalize_bybit_stock_ticker(clean_coin)
             mapping[norm_ticker] = (symbol, s_type)
+            # Alias mapping (e.g. NOKIA -> NOK)
+            if clean_coin in BYBIT_STOCK_ALIASES:
+                alias = BYBIT_STOCK_ALIASES[clean_coin]
+                mapping[alias] = (symbol, s_type)
     return mapping
 
 
 def extract_bingx_stock_ticker(symbol: str) -> str:
     """
     Extracts underlying US stock/ETF ticker from BingX contract symbol.
-    e.g. 'NCSKAAPL2USD-USDT' -> 'AAPL', 'NCSKTMFUSDT-USDT' -> 'TMF'
+    e.g. 'NCSKAAPL2USD-USDT' -> 'AAPL', 'NCSKTMFUSDT-USDT' -> 'TMF', 'NCSKCISCO2USD-USDT' -> 'CSCO'
     """
     m = re.match(r"^NCSK(.+?)2[A-Z]{3}-USDT$", symbol)
     if m:
-        return m.group(1).upper()
+        raw = m.group(1).upper()
+        return BINGX_STOCK_ALIASES.get(raw, raw)
     m2 = re.match(r"^NCSK(.+?)USDT-USDT$", symbol)
     if m2:
-        return m2.group(1).upper()
+        raw = m2.group(1).upper()
+        return BINGX_STOCK_ALIASES.get(raw, raw)
     clean = re.sub(r"^NCSK", "", symbol)
     clean = re.sub(r"2[A-Z]{3}-USDT$", "", clean)
     clean = re.sub(r"-?USDT$", "", clean)
-    return clean.upper()
+    raw = clean.upper()
+    return BINGX_STOCK_ALIASES.get(raw, raw)
 
 
 def get_bingx_stock_map(session: Session | None = None) -> dict[str, str]:
@@ -179,6 +208,7 @@ def get_quantfury_stock_map() -> dict[str, str]:
         updated = data.get("updated", [])
 
         mapping: dict[str, str] = {}
+        # First pass: US native shares and ETFs
         for it in updated:
             if it.get("s") == "share" and it.get("eci") == "US":
                 sn = it.get("sn", "")
@@ -186,6 +216,21 @@ def get_quantfury_stock_map() -> dict[str, str]:
                 ticker = snd.split(".")[0].upper().strip()
                 if ticker:
                     mapping[ticker] = sn
+
+        # Second pass: Foreign ADRs traded on US exchanges (NOK, TSM, BABA, NVO, AZN, SONY, etc.)
+        for it in updated:
+            if it.get("s") == "share" and it.get("eci") != "US":
+                sn = it.get("sn", "")
+                snd = it.get("snd") or sn
+                ticker = snd.split(".")[0].upper().strip()
+                # Include foreign ADR if ticker does not collide with a US native ticker
+                # Avoid non-US domestic exchanges (e.g. .CHI, .PA, .BR) if a direct symbol exists
+                if ticker and ticker not in mapping:
+                    mapping[ticker] = sn
+                # Sony alias: Quantfury shortName is SNE while NYSE ticker is SONY
+                if sn == "SNE" or ticker == "SONY":
+                    mapping["SONY"] = "SNE"
+                    mapping["SNE"] = "SNE"
 
         if mapping:
             _QUANTFURY_STOCK_MAP_CACHE = mapping

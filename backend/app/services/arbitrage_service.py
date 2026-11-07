@@ -91,23 +91,25 @@ def fetch_quantfury_trades_batch(short_names: list[str]) -> tuple[dict[str, dict
     Fetch real-time Bid, Ask, and Last prices directly from Quantfury's native /price endpoint.
     This is the exact endpoint used by trading.quantfury.com to render the Order Book,
     'Vender' (Bid) and 'Comprar' (Ask) buttons in real-time.
-    Uses short 3-second cache to allow real-time price movement on refresh while preventing spam.
+    Uses 30-second cache with persistent in-memory fallback to prevent 429 rate limits.
     Falls back gracefully to Binance Spot bookTicker if Quantfury encounters any connectivity issue.
     """
     global _QF_CACHE, _QF_CACHE_TIMESTAMP, _QF_LAST_SOURCE
     now = time.time()
     
-    # 1. Return fresh cache if within short TTL (3 seconds)
-    if _QF_CACHE and (now - _QF_CACHE_TIMESTAMP) < 3.0:
+    # 1. Return fresh cache if within TTL (30 seconds)
+    if _QF_CACHE and (now - _QF_CACHE_TIMESTAMP) < 30.0:
         return _QF_CACHE, _QF_LAST_SOURCE
 
     url = f"{QUANTFURY_BASE_URL}/price"
     parsed: dict[str, dict[str, float]] = {}
-    chunk_size = 60
+    chunk_size = 80
     chunks = [short_names[i:i + chunk_size] for i in range(0, len(short_names), chunk_size)] if short_names else []
 
     try:
-        for chunk in chunks:
+        for idx, chunk in enumerate(chunks):
+            if idx > 0:
+                time.sleep(0.08)  # Gentle spacing to avoid 429 rate limiter
             resp = cffi_requests.post(
                 url,
                 headers=QUANTFURY_HEADERS,
@@ -136,7 +138,11 @@ def fetch_quantfury_trades_batch(short_names: list[str]) -> tuple[dict[str, dict
                         "last": round(last_p, 4),
                     }
             elif resp.status_code == 429:
-                logger.warning("Quantfury /price rate limit (429) hit.")
+                logger.warning("Quantfury /price rate limit (429) hit. Reusing cached prices.")
+                if _QF_CACHE:
+                    if parsed:
+                        _QF_CACHE.update(parsed)
+                    return _QF_CACHE, "Feed Directo QF (Caché 429)"
                 break
 
         if parsed:
@@ -152,7 +158,7 @@ def fetch_quantfury_trades_batch(short_names: list[str]) -> tuple[dict[str, dict
 
     
     # 2. Fallback to cache if available
-    if _QF_CACHE and (now - _QF_CACHE_TIMESTAMP) < 300.0:
+    if _QF_CACHE and (now - _QF_CACHE_TIMESTAMP) < 600.0:
         return _QF_CACHE, "Feed Directo QF (Caché)"
 
     # 3. Fallback to underlying exchange order book (Binance Spot for crypto)
@@ -309,6 +315,7 @@ def calculate_arbitrage_item(
         base_taker_fee=base_taker_fee,
         referral_discount_pct=referral_discount_pct,
         capital_usd=capital_usd,
+        funding_interval_hours=funding_interval_hours,
     )
 
     # 2. Predictive & Carry Health Classification
@@ -430,8 +437,12 @@ def get_poc_arbitrage_data(
     
     # 3. Fetch Bybit data
     bybit_tickers = fetch_bybit_linear_tickers()
+
+    # 4. Fetch Hyperliquid data
+    from app.services.live_tickers import get_hyperliquid_live_tickers
+    hyperliquid_tickers = get_hyperliquid_live_tickers()
     
-    # 4. Fetch persistent funding metrics (7d median, decay, pos_ratio)
+    # 5. Fetch persistent funding metrics (7d median, decay, pos_ratio)
     metrics_map = fetch_funding_metrics_map()
     
     items: list[ArbitrageItem] = []
@@ -474,7 +485,9 @@ def get_poc_arbitrage_data(
                     decay_ratio=m_bng.get("decay_ratio_24h_7d"),
                     pos_ratio_pct=m_bng.get("pos_ratio_pct"),
                 )
-                items.append(item_bng)
+                min_p = min(item_bng.perp_bid, item_bng.qf_ask)
+                if min_p > 0 and (abs(item_bng.perp_bid - item_bng.qf_ask) / min_p) <= 0.15:
+                    items.append(item_bng)
             
         # B. Bybit Row (if listed)
         byb_sym = t.get("bybit_symbol")
@@ -506,7 +519,46 @@ def get_poc_arbitrage_data(
                     decay_ratio=m_byb.get("decay_ratio_24h_7d"),
                     pos_ratio_pct=m_byb.get("pos_ratio_pct"),
                 )
-                items.append(item_byb)
+                min_p = min(item_byb.perp_bid, item_byb.qf_ask)
+                if min_p > 0 and (abs(item_byb.perp_bid - item_byb.qf_ask) / min_p) <= 0.15:
+                    items.append(item_byb)
+
+        # C. Hyperliquid Row (for Crypto & HIP-3 Stock/ETF pairs)
+        if cat in ("stocks", "stock", "etfs", "etf"):
+            hl_tick = hyperliquid_tickers.get(f"xyz:{sym}") or hyperliquid_tickers.get(f"{sym}-USDC")
+            hl_sym = hl_tick.get("symbol", f"{sym}-USDC") if hl_tick else f"{sym}-USDC"
+        else:
+            hl_sym = f"{sym}-PERP"
+            hl_tick = hyperliquid_tickers.get(hl_sym)
+
+        if hl_tick and hl_tick.get("bid") and qf_data.get("ask"):
+            m_hl = metrics_map.get(("hyperliquid", hl_sym), {})
+            item_hl = calculate_arbitrage_item(
+                symbol=sym,
+                asset_name=name,
+                category=cat,
+                exchange="hyperliquid",
+                perp_symbol=hl_sym,
+                qf_symbol=qf_sym,
+                perp_bid=float(hl_tick.get("bid", 0.0)),
+                perp_ask=float(hl_tick.get("ask", 0.0)),
+                perp_last=float(hl_tick.get("last_price", 0.0)),
+                qf_bid=qf_data["bid"],
+                qf_ask=qf_data["ask"],
+                qf_last=qf_data["last"],
+                funding_rate_raw=float(hl_tick.get("funding_rate", 0.0)),
+                next_funding_time_ms=hl_tick.get("next_funding_time_ms"),
+                funding_interval_hours=1,
+                base_taker_fee=0.00025,  # 0.025% Hyperliquid Taker Fee
+                referral_discount_pct=referral_discount_pct,
+                capital_usd=capital_usd,
+                median_7d_pct=m_hl.get("median_7d_pct"),
+                decay_ratio=m_hl.get("decay_ratio_24h_7d"),
+                pos_ratio_pct=m_hl.get("pos_ratio_pct"),
+            )
+            min_p = min(item_hl.perp_bid, item_hl.qf_ask)
+            if min_p > 0 and (abs(item_hl.perp_bid - item_hl.qf_ask) / min_p) <= 0.15:
+                items.append(item_hl)
 
     is_open, market_status_text = get_us_stock_market_status()
 

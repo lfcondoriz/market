@@ -129,10 +129,10 @@ export const TopBar: React.FC = () => {
           <button
             className={`tab-btn ${activeTab === 'arbitrage' ? 'active' : ''}`}
             onClick={() => setActiveTab('arbitrage')}
-            title="Arbitraje delta-neutral de Funding Rate entre Bybit/BingX y Quantfury"
+            title="Arbitraje delta-neutral de Funding Rate entre múltiples exchanges (QF, Bybit, BingX, Hyperliquid, Binance)"
           >
             <Zap size={14} color={activeTab === 'arbitrage' ? '#f59e0b' : undefined} />
-            <span>Arbitraje QF</span>
+            <span>Arbitraje General</span>
           </button>
 
           <button

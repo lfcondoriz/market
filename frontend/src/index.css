@@ -1504,6 +1504,12 @@ button {
   border: 1px solid rgba(240, 185, 11, 0.45);
 }
 
+.legend-exchange-badge.hyperliquid {
+  background-color: rgba(0, 245, 155, 0.16);
+  color: #00f59b;
+  border: 1px solid rgba(0, 245, 155, 0.45);
+}
+
 /* Floating Interactive Curve Tooltip Card - Compact Micro-Badge */
 .chart-floating-card {
   position: absolute;

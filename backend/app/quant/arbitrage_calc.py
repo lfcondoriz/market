@@ -46,10 +46,12 @@ def calculate_delta_neutral_arbitrage(
     base_taker_fee: float = 0.00055,
     referral_discount_pct: float = 0.0,
     capital_usd: float = 10000.0,
+    funding_interval_hours: int = 8,
 ) -> ArbitrageMetrics:
     """
     Computes exact execution metrics for a Delta-Neutral carry position crossing
     Perpetual Futures on an exchange (taker fees) with Spot on Quantfury (zero commissions).
+    Handles dynamic funding intervals (e.g. 1h for Hyperliquid, 4h, 8h).
     """
     # 1. Strategy direction determined by funding rate sign:
     # If funding >= 0: Longs pay Shorts -> Short Perp + Long Spot QF
@@ -80,8 +82,10 @@ def calculate_delta_neutral_arbitrage(
     fee_total_usd = -2.0 * effective_fee_per_side * ref_price
 
     # 3. Funding Income (Always positive income because we trade in the earning direction)
+    # Scaled to 24-hour carry period according to settlement frequency (24 for 1h, 3 for 8h, 6 for 4h)
+    cycles_in_24h = max(1.0, 24.0 / max(1, funding_interval_hours))
     funding_1c_usd = ref_price * abs(funding_rate_raw)
-    funding_3c_usd = 3.0 * funding_1c_usd
+    funding_3c_usd = cycles_in_24h * funding_1c_usd
 
     # 4. Net Returns per Unit
     net_1c_usd = funding_1c_usd + spread_total_usd + fee_total_usd

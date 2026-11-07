@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 _BYBIT_TICKERS_CACHE: dict[str, Any] = {"timestamp": 0.0, "data": {}}
 _BINGX_TICKERS_CACHE: dict[str, Any] = {"timestamp": 0.0, "data": {}}
 _BINANCE_TICKERS_CACHE: dict[str, Any] = {"timestamp": 0.0, "data": {}}
+_HYPERLIQUID_TICKERS_CACHE: dict[str, Any] = {"timestamp": 0.0, "data": {}}
 
 
 def get_bybit_live_tickers(category: str = "linear") -> dict[str, dict]:
@@ -152,3 +153,25 @@ def get_binance_live_tickers() -> dict[str, dict]:
         logger.warning("Notice: Using cached/fallback Binance live tickers (%s)", e)
 
     return _BINANCE_TICKERS_CACHE.get("data", {})
+
+
+def get_hyperliquid_live_tickers() -> dict[str, dict]:
+    """
+    Fetch live tickers and 1-hour funding rates for all perpetual contracts from Hyperliquid Info API.
+    Cached in memory for 10 seconds.
+    """
+    global _HYPERLIQUID_TICKERS_CACHE
+    now = time.time()
+    if now - _HYPERLIQUID_TICKERS_CACHE["timestamp"] < 10.0 and _HYPERLIQUID_TICKERS_CACHE["data"]:
+        return _HYPERLIQUID_TICKERS_CACHE["data"]
+
+    try:
+        from app.services.hyperliquid_service import fetch_hyperliquid_live_tickers
+        tickers = fetch_hyperliquid_live_tickers()
+        if tickers:
+            _HYPERLIQUID_TICKERS_CACHE = {"timestamp": now, "data": tickers}
+            return tickers
+    except Exception as e:
+        logger.warning("Notice: Using cached/fallback Hyperliquid live tickers (%s)", e)
+
+    return _HYPERLIQUID_TICKERS_CACHE.get("data", {})

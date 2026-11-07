@@ -22,7 +22,20 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         logger.error("Failed to start scheduler: %s", exc)
 
+    # Start background market snapshot warmer for instant cross-arbitrage loading (< 30ms)
+    try:
+        from app.services.cross_arbitrage_service import start_background_snapshot_warmer
+        start_background_snapshot_warmer()
+    except Exception as exc:
+        logger.error("Failed to start snapshot warmer: %s", exc)
+
     yield
+
+    try:
+        from app.services.cross_arbitrage_service import stop_background_snapshot_warmer
+        stop_background_snapshot_warmer()
+    except Exception as exc:
+        logger.error("Error stopping snapshot warmer: %s", exc)
 
     try:
         from app.scheduler import shutdown_scheduler

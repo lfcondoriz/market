@@ -7,6 +7,12 @@ from typing import Any
 
 from curl_cffi import requests
 
+from app.services.dividends.mapper import (
+    extract_bingx_stock_ticker,
+    BYBIT_STOCK_ALIASES,
+    BINGX_STOCK_ALIASES,
+)
+
 logger = logging.getLogger(__name__)
 
 CATALOG_FILE_PATH = Path(__file__).resolve().parent.parent / "data" / "arbitrage_catalog.json"
@@ -22,18 +28,23 @@ QUANTFURY_HEADERS = {
 }
 
 
+def _resolve_bybit_symbol(ticker: str, bybit_stock_map: dict[str, str]) -> str | None:
+    """
+    Resolve Bybit perp contract symbol for a standard stock/ETF ticker.
+    Strictly uses verified Bybit stock/ETF mapping from DB/instrument info
+    to prevent collisions with crypto tokens of the same ticker name (e.g. BP vs BPUSDT Backpack).
+    """
+    t = ticker.upper()
+    if t in bybit_stock_map:
+        return bybit_stock_map[t]
+    if t in BYBIT_STOCK_ALIASES and BYBIT_STOCK_ALIASES[t] in bybit_stock_map:
+        return bybit_stock_map[BYBIT_STOCK_ALIASES[t]]
+    return None
+
+
 def _extract_bingx_ticker(sym: str) -> str:
     """Extract standard ticker from BingX contract name."""
-    m = re.match(r"^NCSK(.+?)2[A-Z]{3}-USDT$", sym)
-    if m:
-        return m.group(1).upper()
-    m2 = re.match(r"^NCSK(.+?)USDT-USDT$", sym)
-    if m2:
-        return m2.group(1).upper()
-    clean = re.sub(r"^NCSK", "", sym)
-    clean = re.sub(r"2[A-Z]{3}-USDT$", "", clean)
-    clean = re.sub(r"-?USDT$", "", clean)
-    return clean.upper()
+    return extract_bingx_stock_ticker(sym)
 
 
 def build_and_save_catalog() -> dict[str, list[dict[str, Any]]]:
@@ -91,7 +102,19 @@ def build_and_save_catalog() -> dict[str, list[dict[str, Any]]]:
     except Exception as err:
         logger.warning("Error fetching BingX tickers for catalog: %s", err)
 
-    # 3. Fetch Bybit linear tickers
+    # 3. Load verified Bybit Stock/ETF map from DB to avoid crypto collisions
+    bybit_stock_map: dict[str, str] = {}
+    try:
+        from app.db.connection import engine
+        from app.services.dividends.mapper import get_bybit_stock_map
+        from sqlalchemy.orm import Session
+
+        with Session(engine) as session:
+            bybit_stock_map = {k: v[0] for k, v in get_bybit_stock_map(session).items()}
+    except Exception as exc:
+        logger.warning("Could not load bybit_stock_map from DB: %s", exc)
+
+    # 4. Fetch Bybit linear tickers for crypto
     bybit_symbols_set: set[str] = set()
     try:
         r_byb = requests.get("https://api.bybit.com/v5/market/tickers?category=linear", timeout=10)
@@ -103,7 +126,7 @@ def build_and_save_catalog() -> dict[str, list[dict[str, Any]]]:
     except Exception as err:
         logger.warning("Error fetching Bybit tickers for catalog: %s", err)
 
-    # 4. Cross-match Crypto
+    # 5. Cross-match Crypto
     crypto_list: list[dict[str, Any]] = []
     # Known high-priority crypto pairs
     priority_crypto = ["BTC", "ETH", "SOL", "XRP", "DOGE", "ADA", "AVAX", "LINK", "SUI", "NEAR", "BNB"]
@@ -114,7 +137,7 @@ def build_and_save_catalog() -> dict[str, list[dict[str, Any]]]:
             qf_key = f"{base}/USDT"
             if qf_key in qf_crypto:
                 qf_obj = qf_crypto[qf_key]
-                byb_sym = f"{base}USDT" if f"{base}USDT" in bybit_symbols_set else None
+                byb_sym = f"{base}USDT" if (f"{base}USDT" in bybit_symbols_set and base not in bybit_stock_map) else None
                 crypto_list.append({
                     "symbol": base,
                     "asset_name": qf_obj["name"],
@@ -128,7 +151,7 @@ def build_and_save_catalog() -> dict[str, list[dict[str, Any]]]:
     # Sort crypto by priority, then symbol
     crypto_list.sort(key=lambda x: (x["priority"], x["symbol"]))
 
-    # 5. Cross-match Stocks & ETFs
+    # 6. Cross-match Stocks & ETFs
     stocks_list: list[dict[str, Any]] = []
     etfs_list: list[dict[str, Any]] = []
 
@@ -138,7 +161,7 @@ def build_and_save_catalog() -> dict[str, list[dict[str, Any]]]:
     for b_sym in bingx_tickers:
         if b_sym.startswith("NCSK"):
             t = _extract_bingx_ticker(b_sym)
-            byb_sym = f"{t}USDT" if f"{t}USDT" in bybit_symbols_set else None
+            byb_sym = _resolve_bybit_symbol(t, bybit_stock_map)
 
             if t in qf_stocks:
                 qf_obj = qf_stocks[t]

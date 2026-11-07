@@ -105,19 +105,38 @@ export const ScannerToolbar: React.FC<ScannerToolbarProps> = ({
           <span className="inline-block w-2 h-2 rounded-full bg-[#F0B90B] mr-1 shadow-[0_0_6px_rgba(240,185,11,0.6)]"></span>
           <span>Binance</span>
         </button>
+        <button
+          className={`chip-btn ${exchangeFilter === 'hyperliquid' ? 'active' : ''}`}
+          onClick={() => onSelectExchangeFilter('hyperliquid')}
+          title="Filtrar solo contratos de Hyperliquid"
+        >
+          <span className="inline-block w-2 h-2 rounded-full bg-[#00f59b] mr-1 shadow-[0_0_6px_rgba(0,245,155,0.6)]"></span>
+          <span>Hyperliquid</span>
+        </button>
       </div>
 
       {/* Category Filter Chips */}
       <div className="scanner-filter-group">
-        {CATEGORY_FILTERS.map((cat) => (
-          <button
-            key={cat.id}
-            className={`chip-btn ${categoryFilter === cat.id ? 'active' : ''}`}
-            onClick={() => onSelectCategoryFilter(cat.id)}
-          >
-            {cat.label}
-          </button>
-        ))}
+        {CATEGORY_FILTERS.map((cat) => {
+          const isCryptoOnlyEx = exchangeFilter === 'hyperliquid' || exchangeFilter === 'binance';
+          const isUnavailable = isCryptoOnlyEx && (cat.id === 'stock' || cat.id === 'etf' || cat.id === 'commodity');
+
+          return (
+            <button
+              key={cat.id}
+              className={`chip-btn ${categoryFilter === cat.id ? 'active' : ''} ${isUnavailable ? 'opacity-50' : ''}`}
+              onClick={() => onSelectCategoryFilter(cat.id)}
+              title={
+                isUnavailable
+                  ? `${cat.label} no opera en ${exchangeFilter.toUpperCase()} (al hacer clic se cambiará automáticamente a Todos los Exchanges)`
+                  : undefined
+              }
+            >
+              <span>{cat.label}</span>
+              {isUnavailable && <span className="text-[10px] ml-1 opacity-70">(0)</span>}
+            </button>
+          );
+        })}
       </div>
 
       {/* Strategy Preset Filter Chips */}

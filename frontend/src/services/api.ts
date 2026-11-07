@@ -1,7 +1,9 @@
 import type {
   ArbitrageResponse,
   BybitCategory,
+  CrossArbitrageResponse,
   CustomWatchlist,
+  ExecutionMode,
   FundingRateHistoryResponse,
   GridBacktestRequest,
   GridBacktestResponse,
@@ -317,4 +319,36 @@ export async function fetchArbitragePoc(
   }
   return await res.json();
 }
+
+export async function fetchCrossArbitrage(
+  capital: number = 10000,
+  leverage: number = 1,
+  mode: ExecutionMode = 'market',
+  exchangePair: string = 'best_global',
+  excludedExchanges: string[] = [],
+  category: string = 'all',
+  referralDiscountPct: number = 45,
+  forceRefresh: boolean = false
+): Promise<CrossArbitrageResponse> {
+  const params = new URLSearchParams({
+    capital: capital.toString(),
+    leverage: leverage.toString(),
+    mode,
+    exchange_pair: exchangePair,
+    category,
+    referral_discount_pct: referralDiscountPct.toString(),
+  });
+  if (excludedExchanges.length > 0) {
+    params.append('excluded_exchanges', excludedExchanges.join(','));
+  }
+  if (forceRefresh) {
+    params.append('force_refresh', 'true');
+  }
+  const res = await fetch(`${API_BASE_URL}/arbitrage/cross-exchange?${params.toString()}`);
+  if (!res.ok) {
+    throw new Error(`Error al obtener arbitraje general: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
 

@@ -1058,7 +1058,10 @@ export const FundingComparator: React.FC = () => {
                       <div className="picker-empty">No se encontraron activos</div>
                     ) : (
                       availableInstruments.map((inst) => {
-                        const isBx = inst.exchange === 'bingx' || inst.symbol.includes('-');
+                        const ex = (inst.exchange || '').toLowerCase();
+                        const isHl = ex === 'hyperliquid';
+                        const isBinance = ex === 'binance';
+                        const isBx = ex === 'bingx' || inst.symbol.includes('-');
                         const hasCleanDisplayName = Boolean(
                           inst.display_name &&
                             (inst.symbol.startsWith('NCSK') ||
@@ -1082,12 +1085,16 @@ export const FundingComparator: React.FC = () => {
                             </div>
                             <span
                               className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
-                                isBx
+                                isHl
+                                  ? 'bg-[#00f59b]/15 text-[#00f59b] border border-[#00f59b]/30'
+                                  : isBinance
+                                  ? 'bg-[#F0B90B]/15 text-[#F0B90B] border border-[#F0B90B]/30'
+                                  : isBx
                                   ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
                                   : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
                               }`}
                             >
-                              {isBx ? 'BingX' : 'Bybit'}
+                              {isHl ? 'Hyperliquid' : isBinance ? 'Binance' : isBx ? 'BingX' : 'Bybit'}
                             </span>
                             {inst.symbol_type && (
                               <span
@@ -1128,13 +1135,14 @@ export const FundingComparator: React.FC = () => {
             const isFocused = focusedSymbol === item.symbol;
             const isSolo = soloSymbol === itemKey || soloSymbol === item.symbol;
             const ex = (item.exchange || '').toLowerCase();
+            const isHL = ex === 'hyperliquid';
             const isBingX = ex === 'bingx';
             const isBinance = ex === 'binance';
-            const exchangeClass = isBinance ? 'binance' : isBingX ? 'bingx' : 'bybit';
-            const exchangeLabel = isBinance ? 'Binance' : isBingX ? 'BingX' : 'Bybit';
+            const exchangeClass = isHL ? 'hyperliquid' : isBinance ? 'binance' : isBingX ? 'bingx' : 'bybit';
+            const exchangeLabel = isHL ? 'Hyperliquid' : isBinance ? 'Binance' : isBingX ? 'BingX' : 'Bybit';
 
             // Live WebSocket Ticker
-            const bybitT = (isBingX || isBinance) ? undefined : bybitTickerMap.get(item.symbol);
+            const bybitT = (isBingX || isBinance || isHL) ? undefined : bybitTickerMap.get(item.symbol);
             const liveRatePct = bybitT?.fundingRatePct ?? item.latestPct ?? 0;
             const liveApr = bybitT?.aprEstimate ?? item.latestApr ?? 0;
 

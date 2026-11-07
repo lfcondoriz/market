@@ -15,12 +15,12 @@ router = APIRouter()
 @router.get("/summary", response_model=MarketSummaryResponse)
 def get_market_summary(
     category: str = Query("linear", description="Instrument category (default linear)"),
-    exchange: str = Query("all", description="Exchange filter: 'all', 'bybit', or 'bingx'"),
+    exchange: str = Query("all", description="Exchange filter: 'all', 'bybit', 'bingx', 'binance', 'hyperliquid'"),
     limit: int = Query(10, ge=1, le=50, description="Top items limit"),
 ):
     """
     Get current market summary including top positive/negative funding rates and estimated APR.
-    Supports exchange filtering: 'all', 'bybit', or 'bingx'.
+    Supports exchange filtering: 'all', 'bybit', 'bingx', 'binance', 'hyperliquid'.
     """
     return funding_rate_service.get_market_summary(
         category=category,
@@ -32,7 +32,7 @@ def get_market_summary(
 @router.post("/summary/refresh")
 def refresh_market_summary(
     category: str = Query("linear", description="Instrument category"),
-    exchange: str = Query("bybit", description="Exchange to recompute: 'bybit' or 'bingx'"),
+    exchange: str = Query("bybit", description="Exchange to recompute: 'bybit', 'bingx', 'binance', 'hyperliquid', or 'all'"),
 ):
     """
     Manually trigger recomputation and storage of historical funding metrics in PostgreSQL.
@@ -62,7 +62,7 @@ def get_funding_arbitrage(
 def get_symbol_funding_history(
     symbol: str,
     category: str = Query("linear", description="Instrument category"),
-    exchange: str = Query("bybit", description="Exchange: 'bybit' or 'bingx'"),
+    exchange: str = Query("bybit", description="Exchange: 'bybit', 'bingx', 'binance', or 'hyperliquid'"),
     start_time: datetime | None = Query(None, description="Start datetime filter (ISO 8601)"),
     end_time: datetime | None = Query(None, description="End datetime filter (ISO 8601)"),
     limit: int = Query(10000, ge=1, le=50000, description="Maximum number of historical points"),

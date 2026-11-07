@@ -47,7 +47,9 @@ export function useMultiFundingRates(
         const data = cacheRef.current.get(key) || [];
         const lastPoint = data.length > 0 ? data[data.length - 1] : null;
         const latestPct = lastPoint ? lastPoint.funding_rate_percentage : 0;
-        const latestApr = latestPct * 3 * 365;
+        const exch = (item.exchange || 'bybit').toLowerCase();
+        const intervalsPerDay = exch === 'hyperliquid' ? 24 : 3;
+        const latestApr = latestPct * intervalsPerDay * 365;
 
         return {
           symbol: item.symbol,

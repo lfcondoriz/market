@@ -79,6 +79,13 @@ export function useFundingScanner() {
   });
 
   const setCategoryFilter = (cat: AssetCategoryFilter) => {
+    // If user selects non-crypto category ('stock', 'etf', 'commodity') while filtered on crypto-only exchanges
+    if (cat !== 'all' && cat !== 'crypto' && (exchangeFilter === 'hyperliquid' || exchangeFilter === 'binance')) {
+      setExchangeFilterState('all');
+      try {
+        localStorage.setItem('market_scanner_exchange_filter', 'all');
+      } catch (e) {}
+    }
     setCategoryFilterState(cat);
     try {
       localStorage.setItem('market_scanner_cat_filter', cat);
@@ -96,12 +103,19 @@ export function useFundingScanner() {
   const [exchangeFilter, setExchangeFilterState] = useState<ExchangeId>(() => {
     try {
       const saved = localStorage.getItem('market_scanner_exchange_filter') as ExchangeId;
-      if (saved && ['all', 'bybit', 'bingx'].includes(saved)) return saved;
+      if (saved && ['all', 'bybit', 'bingx', 'binance', 'hyperliquid'].includes(saved)) return saved;
     } catch (e) {}
     return 'all';
   });
 
   const setExchangeFilter = (ex: ExchangeId) => {
+    // If switching to crypto-only exchange while non-crypto category is selected, reset category to 'all'
+    if ((ex === 'hyperliquid' || ex === 'binance') && (categoryFilter === 'stock' || categoryFilter === 'etf' || categoryFilter === 'commodity')) {
+      setCategoryFilterState('all');
+      try {
+        localStorage.setItem('market_scanner_cat_filter', 'all');
+      } catch (e) {}
+    }
     setExchangeFilterState(ex);
     try {
       localStorage.setItem('market_scanner_exchange_filter', ex);

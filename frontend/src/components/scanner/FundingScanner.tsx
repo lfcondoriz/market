@@ -217,8 +217,42 @@ export const FundingScanner: React.FC = () => {
                 {/* Table Body */}
                 <div className="screener-tbody">
                   {sortedItems.length === 0 ? (
-                    <div className="empty-state-message">
-                      No se encontraron activos que coincidan con los filtros seleccionados.
+                    <div className="empty-state-message py-8 flex flex-col items-center justify-center gap-3">
+                      <p className="text-slate-300 font-medium">
+                        No se encontraron activos que coincidan con los filtros seleccionados.
+                      </p>
+                      {exchangeFilter === 'hyperliquid' && (
+                        <div className="bg-slate-800/80 border border-slate-700/80 rounded-lg p-3 text-xs max-w-md text-center shadow-lg">
+                          <p className="text-emerald-400 font-semibold mb-1">
+                            ℹ️ Hyperliquid es un DEX que únicamente lista contratos Cripto (235 activos).
+                          </p>
+                          <p className="text-slate-300 mb-2.5 leading-relaxed">
+                            Los futuros perpetuos de acciones (Stocks como <strong>PFE</strong>, <strong>NVDA</strong>, <strong>TSLA</strong>) y commodities cotizan en <strong>BingX</strong> y <strong>Bybit</strong>.
+                          </p>
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              className="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded text-xs font-semibold transition-colors cursor-pointer"
+                              onClick={() => setExchangeFilter('all')}
+                            >
+                              Ver en Todos los Exchanges
+                            </button>
+                            <button
+                              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-sky-400 rounded text-xs font-semibold transition-colors cursor-pointer"
+                              onClick={() => setExchangeFilter('bingx')}
+                            >
+                              Ver en BingX
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      {exchangeFilter !== 'all' && exchangeFilter !== 'hyperliquid' && searchQuery && (
+                        <button
+                          className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-sky-400 rounded text-xs font-semibold transition-colors cursor-pointer"
+                          onClick={() => setExchangeFilter('all')}
+                        >
+                          Buscar "{searchQuery}" en Todos los Exchanges
+                        </button>
+                      )}
                     </div>
                   ) : (
                     sortedItems.map((item, idx) => (

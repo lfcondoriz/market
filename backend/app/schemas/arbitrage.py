@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 class ArbitrageItem(BaseModel):
     symbol: str = Field(..., description="Normalized asset symbol, e.g. BTC, ETH")
     asset_name: str = Field(..., description="Asset display name, e.g. Bitcoin, Ethereum")
-    exchange: str = Field(..., description="Perpetual exchange: bingx | bybit")
+    exchange: str = Field(..., description="Perpetual exchange: bingx | bybit | hyperliquid")
     perp_symbol: str = Field(..., description="Contract symbol on exchange, e.g. BTC-USDT, BTCUSDT")
     qf_symbol: str = Field(..., description="Contract symbol in Quantfury, e.g. BTC/USDT")
     
