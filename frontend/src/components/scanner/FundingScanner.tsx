@@ -4,6 +4,7 @@ import {
   Radio,
   Plus,
   Sliders,
+  Calendar,
 } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { useFundingScanner } from '../../hooks/useFundingScanner';
@@ -11,7 +12,7 @@ import { ScannerKpiCards } from './ScannerKpiCards';
 import { ScannerToolbar } from './ScannerToolbar';
 import { ScannerTableHeader } from './ScannerTableHeader';
 import { ScannerTableRow } from './ScannerTableRow';
-import { SCREENER_COLUMNS } from '../../constants/screenerColumns';
+import { SCREENER_COLUMNS, TIMEFRAME_COLUMN_PRESETS } from '../../constants/screenerColumns';
 import { ColumnSettingsModal } from './ColumnSettingsModal';
 import { AddToListModal } from '../watchlist/AddToListModal';
 
@@ -183,17 +184,46 @@ export const FundingScanner: React.FC = () => {
           </div>
         ) : (
           <div className="scanner-table-card">
-            <div className="scanner-table-meta">
+            <div className="scanner-table-meta flex flex-wrap items-center justify-between gap-2">
               <span className="scanner-results-count">
                 Mostrando {sortedItems.length} de {summary?.total_symbols || 0} activos ({visibleColumns.length} columnas)
               </span>
+
+              {/* Timeframe Presets Quick Selector */}
+              <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
+                <span className="text-[11px] font-medium text-slate-400 mr-1 flex items-center gap-1">
+                  <Calendar size={12} className="text-slate-400" />
+                  <span>Horizonte:</span>
+                </span>
+                {TIMEFRAME_COLUMN_PRESETS.map((preset) => {
+                  const isActive =
+                    preset.columns.length === visibleColumns.length &&
+                    preset.columns.every((c) => visibleColumns.includes(c));
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all border ${
+                        isActive
+                          ? 'bg-blue-600/30 text-blue-300 border-blue-500/50 shadow-[0_0_8px_rgba(59,130,246,0.3)]'
+                          : 'bg-slate-800/60 text-slate-400 border-slate-700/60 hover:text-slate-200 hover:bg-slate-700/50'
+                      }`}
+                      onClick={() => updateVisibleColumns(preset.columns)}
+                      title={preset.tooltip}
+                    >
+                      {preset.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
               <button
                 className="column-customizer-trigger"
                 onClick={() => setIsColumnModalOpen(true)}
                 title="Personalizar columnas mostradas en la tabla"
               >
                 <Plus size={13} />
-                <span>Agregar / Quitar Columnas ({visibleColumns.length})</span>
+                <span>Personalizar ({visibleColumns.length})</span>
               </button>
             </div>
 

@@ -16,6 +16,7 @@ import {
   SCREENER_COLUMNS,
   SCREENER_COLUMN_GROUPS,
   DEFAULT_VISIBLE_COLUMNS,
+  TIMEFRAME_COLUMN_PRESETS,
 } from '../../constants/screenerColumns';
 import type { ScreenerColumnId } from '../../types';
 
@@ -79,20 +80,22 @@ export const ColumnSettingsModal: React.FC<ColumnSettingsModalProps> = ({
           </button>
         </div>
 
-        {/* Modal Quick Actions */}
-        <div className="column-modal-actions">
+        {/* Modal Quick Actions & Timeframe Presets */}
+        <div className="column-modal-actions flex flex-wrap gap-2 items-center">
           <button className="chip-btn" onClick={handleResetDefaults} title="Restablecer predeterminadas">
             <RotateCcw size={12} />
             <span>Predeterminadas ({DEFAULT_VISIBLE_COLUMNS.length})</span>
           </button>
-          <button
-            className="chip-btn"
-            onClick={() => onSetVisibleColumns(['symbol', 'exchange', 'last_price', 'live_rate', 'settled_rate', 'funding_interval', 'actions'])}
-            title="Vista rápida compacta de precios, tasas y frecuencias"
-          >
-            <Radio size={12} />
-            <span>Solo Fondeo (6)</span>
-          </button>
+          {TIMEFRAME_COLUMN_PRESETS.filter(p => p.id !== 'default').map(preset => (
+            <button
+              key={preset.id}
+              className="chip-btn"
+              onClick={() => onSetVisibleColumns(preset.columns)}
+              title={preset.tooltip}
+            >
+              <span>{preset.shortLabel}</span>
+            </button>
+          ))}
           <button className="chip-btn" onClick={handleSelectAll} title="Activar todas las columnas">
             <CheckSquare size={12} />
             <span>Activar Todas ({SCREENER_COLUMNS.length})</span>

@@ -309,6 +309,23 @@ export const ScannerTableCell: React.FC<ScannerTableCellProps> = ({
         </div>
       );
 
+    case 'sum_7d':
+      return (
+        <div key={column.id} className="screener-td text-right font-mono font-semibold">
+          <span
+            className={
+              (item.sum_7d_pct ?? 0) > 0
+                ? 'price-up'
+                : (item.sum_7d_pct ?? 0) < 0
+                ? 'price-down'
+                : ''
+            }
+          >
+            {formatFundingPct(item.sum_7d_pct, 3)}
+          </span>
+        </div>
+      );
+
     case 'sum_30d':
       return (
         <div key={column.id} className="screener-td text-right font-mono font-semibold">
@@ -322,6 +339,23 @@ export const ScannerTableCell: React.FC<ScannerTableCellProps> = ({
             }
           >
             {formatFundingPct(item.sum_30d_pct, 3)}
+          </span>
+        </div>
+      );
+
+    case 'sum_90d':
+      return (
+        <div key={column.id} className="screener-td text-right font-mono font-semibold">
+          <span
+            className={
+              (item.sum_90d_pct ?? 0) > 0
+                ? 'price-up'
+                : (item.sum_90d_pct ?? 0) < 0
+                ? 'price-down'
+                : ''
+            }
+          >
+            {formatFundingPct(item.sum_90d_pct, 3)}
           </span>
         </div>
       );
@@ -377,8 +411,52 @@ export const ScannerTableCell: React.FC<ScannerTableCellProps> = ({
         </div>
       );
 
+    case 'avg_7d': {
+      const val = item.avg_7d_pct ?? 0;
+      const intervalsPerDay = item.funding_interval && item.funding_interval > 0 ? 1440 / item.funding_interval : 3;
+      const apr = val * intervalsPerDay * 365;
+      return (
+        <div key={column.id} className="screener-td text-right">
+          <div className="rate-main-cell">
+            <span
+              className={`rate-pct-badge ${
+                val > 0 ? 'price-up' : val < 0 ? 'price-down' : ''
+              }`}
+            >
+              {formatFundingPct(val, 4)}
+            </span>
+            <span className="rate-sub-apr">
+              {formatAprPct(apr)}
+            </span>
+          </div>
+        </div>
+      );
+    }
+
     case 'avg_30d': {
       const val = item.avg_30d_pct ?? 0;
+      const intervalsPerDay = item.funding_interval && item.funding_interval > 0 ? 1440 / item.funding_interval : 3;
+      const apr = val * intervalsPerDay * 365;
+      return (
+        <div key={column.id} className="screener-td text-right">
+          <div className="rate-main-cell">
+            <span
+              className={`rate-pct-badge ${
+                val > 0 ? 'price-up' : val < 0 ? 'price-down' : ''
+              }`}
+            >
+              {formatFundingPct(val, 4)}
+            </span>
+            <span className="rate-sub-apr">
+              {formatAprPct(apr)}
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    case 'avg_90d': {
+      const val = item.avg_90d_pct ?? 0;
       const intervalsPerDay = item.funding_interval && item.funding_interval > 0 ? 1440 / item.funding_interval : 3;
       const apr = val * intervalsPerDay * 365;
       return (

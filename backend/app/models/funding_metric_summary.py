@@ -32,8 +32,12 @@ class FundingMetricSummary(Base):
     price_24h_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     turnover_24h: Mapped[float | None] = mapped_column(Float, nullable=True)
 
+    sum_7d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    avg_7d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     sum_30d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     avg_30d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    sum_90d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    avg_90d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     sum_180d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     avg_180d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     sum_1y_pct: Mapped[float | None] = mapped_column(Float, nullable=True)

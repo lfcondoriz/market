@@ -51,11 +51,15 @@ class FundingRateSummaryItem(BaseModel):
     settled_annualized_apr_pct: float | None = None
 
     # Real historical aggregations from database
+    sum_7d_pct: float | None = None
     sum_30d_pct: float | None = None
+    sum_90d_pct: float | None = None
     sum_180d_pct: float | None = None
     sum_1y_pct: float | None = None
     sum_total_pct: float | None = None
+    avg_7d_pct: float | None = None
     avg_30d_pct: float | None = None
+    avg_90d_pct: float | None = None
     avg_180d_pct: float | None = None
     avg_1y_pct: float | None = None
     avg_total_pct: float | None = None

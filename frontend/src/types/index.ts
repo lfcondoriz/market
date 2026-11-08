@@ -87,11 +87,15 @@ export interface FundingRateSummaryItem {
   settled_annualized_apr_pct?: number;
 
   // Historical aggregations from database
+  sum_7d_pct?: number;
   sum_30d_pct?: number;
+  sum_90d_pct?: number;
   sum_180d_pct?: number;
   sum_1y_pct?: number;
   sum_total_pct?: number;
+  avg_7d_pct?: number;
   avg_30d_pct?: number;
+  avg_90d_pct?: number;
   avg_180d_pct?: number;
   avg_1y_pct?: number;
   avg_total_pct?: number;
@@ -271,11 +275,15 @@ export type ScreenerColumnId =
   | 'volume_24h'
   | 'open_interest_value'
   | 'oi_vol_ratio'
+  | 'sum_7d'
   | 'sum_30d'
+  | 'sum_90d'
   | 'sum_180d'
   | 'sum_1y'
   | 'sum_total'
+  | 'avg_7d'
   | 'avg_30d'
+  | 'avg_90d'
   | 'avg_180d'
   | 'avg_1y'
   | 'avg_total'

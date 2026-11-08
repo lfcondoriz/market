@@ -306,9 +306,19 @@ export function useFundingScanner() {
             valB = b.oi_vol_ratio ?? 0;
             break;
 
+          case 'sum_7d':
+            valA = a.sum_7d_pct ?? 0;
+            valB = b.sum_7d_pct ?? 0;
+            break;
+
           case 'sum_30d':
             valA = a.sum_30d_pct ?? 0;
             valB = b.sum_30d_pct ?? 0;
+            break;
+
+          case 'sum_90d':
+            valA = a.sum_90d_pct ?? 0;
+            valB = b.sum_90d_pct ?? 0;
             break;
 
           case 'sum_180d':
@@ -326,9 +336,19 @@ export function useFundingScanner() {
             valB = b.sum_total_pct ?? 0;
             break;
 
+          case 'avg_7d':
+            valA = a.avg_7d_pct ?? a.live_funding_rate_pct ?? 0;
+            valB = b.avg_7d_pct ?? b.live_funding_rate_pct ?? 0;
+            break;
+
           case 'avg_30d':
             valA = a.avg_30d_pct ?? a.live_funding_rate_pct ?? 0;
             valB = b.avg_30d_pct ?? b.live_funding_rate_pct ?? 0;
+            break;
+
+          case 'avg_90d':
+            valA = a.avg_90d_pct ?? a.live_funding_rate_pct ?? 0;
+            valB = b.avg_90d_pct ?? b.live_funding_rate_pct ?? 0;
             break;
 
           case 'avg_180d':
