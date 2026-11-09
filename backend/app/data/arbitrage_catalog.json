@@ -624,6 +624,51 @@
       "priority": 2
     },
     {
+      "symbol": "ADSK",
+      "asset_name": "Autodesk Inc.",
+      "category": "stock",
+      "qf_symbol": "ADSK.OQ",
+      "bingx_symbol": "NCSKADSK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "AEM",
+      "asset_name": "Agnico Eagle Mines Ltd",
+      "category": "stock",
+      "qf_symbol": "AEM",
+      "bingx_symbol": "NCSKAEM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "AEP",
+      "asset_name": "American Electric Power Inc.",
+      "category": "stock",
+      "qf_symbol": "AEP",
+      "bingx_symbol": "NCSKAEP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "AFRM",
+      "asset_name": "Affirm Holdings Inc",
+      "category": "stock",
+      "qf_symbol": "AFRM",
+      "bingx_symbol": "NCSKAFRM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "AGNC",
+      "asset_name": "AGNC Investment Corp",
+      "category": "stock",
+      "qf_symbol": "AGNC",
+      "bingx_symbol": "NCSKAGNC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "AKAM",
       "asset_name": "Akamai Technologies Inc.",
       "category": "stock",
@@ -642,12 +687,30 @@
       "priority": 2
     },
     {
+      "symbol": "ALNY",
+      "asset_name": "Alnylam Pharmaceuticals Inc.",
+      "category": "stock",
+      "qf_symbol": "ALNY",
+      "bingx_symbol": "NCSKALNY2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "AMAT",
       "asset_name": "Applied Materials Inc.",
       "category": "stock",
       "qf_symbol": "AMAT.OQ",
       "bingx_symbol": "NCSKAMAT2USD-USDT",
       "bybit_symbol": "AMATUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "AMBA",
+      "asset_name": "Ambarella Inc.",
+      "category": "stock",
+      "qf_symbol": "AMBA.O",
+      "bingx_symbol": "NCSKAMBA2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -696,11 +759,29 @@
       "priority": 2
     },
     {
+      "symbol": "ANF",
+      "asset_name": "Abercrombie & Fitch Co.",
+      "category": "stock",
+      "qf_symbol": "ANF",
+      "bingx_symbol": "NCSKANF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "APD",
       "asset_name": "Air Products & Chemicals Inc.",
       "category": "stock",
       "qf_symbol": "APD",
       "bingx_symbol": "NCSKAPD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "APH",
+      "asset_name": "Amphenol Corporation",
+      "category": "stock",
+      "qf_symbol": "APH",
+      "bingx_symbol": "NCSKAPH2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -714,12 +795,30 @@
       "priority": 2
     },
     {
+      "symbol": "APO",
+      "asset_name": "Apollo Global Management Inc.",
+      "category": "stock",
+      "qf_symbol": "APO",
+      "bingx_symbol": "NCSKAPO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "APP",
       "asset_name": "Applovin Corp",
       "category": "stock",
       "qf_symbol": "APP",
       "bingx_symbol": "NCSKAPP2USD-USDT",
       "bybit_symbol": "APPSTOCKUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "ARGX",
+      "asset_name": "argenx SE",
+      "category": "stock",
+      "qf_symbol": "ARGX",
+      "bingx_symbol": "NCSKARGX2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -741,6 +840,15 @@
       "priority": 2
     },
     {
+      "symbol": "ASST",
+      "asset_name": "Strive Inc.",
+      "category": "stock",
+      "qf_symbol": "ASST",
+      "bingx_symbol": "NCSKASST2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "ASTS",
       "asset_name": "AST SpaceMobile Inc",
       "category": "stock",
@@ -755,6 +863,15 @@
       "category": "stock",
       "qf_symbol": "ASX",
       "bingx_symbol": "NCSKASX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "AUR",
+      "asset_name": "Aurora Innovation Inc.",
+      "category": "stock",
+      "qf_symbol": "AUR.OQ",
+      "bingx_symbol": "NCSKAUR2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -813,6 +930,15 @@
       "priority": 2
     },
     {
+      "symbol": "B",
+      "asset_name": "Barrick Mining Corporation",
+      "category": "stock",
+      "qf_symbol": "GOLD",
+      "bingx_symbol": "NCSKB2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "BA",
       "asset_name": "Boeing Co",
       "category": "stock",
@@ -849,12 +975,39 @@
       "priority": 2
     },
     {
+      "symbol": "BBAI",
+      "asset_name": "BigBear.ai Holdings Inc.",
+      "category": "stock",
+      "qf_symbol": "BBAI",
+      "bingx_symbol": "NCSKBBAI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "BBD",
+      "asset_name": "Banco Bradesco SA",
+      "category": "stock",
+      "qf_symbol": "BBD",
+      "bingx_symbol": "NCSKBBD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "BE",
       "asset_name": "Bloom Energy Corp.",
       "category": "stock",
       "qf_symbol": "BE",
       "bingx_symbol": "NCSKBE2USD-USDT",
       "bybit_symbol": "BEUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "BHP",
+      "asset_name": "BHP Group Ltd.",
+      "category": "stock",
+      "qf_symbol": "BHP",
+      "bingx_symbol": "NCSKBHP2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -894,6 +1047,24 @@
       "priority": 2
     },
     {
+      "symbol": "BNTX",
+      "asset_name": "BioNTech SE",
+      "category": "stock",
+      "qf_symbol": "BNTX.OQ",
+      "bingx_symbol": "NCSKBNTX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "BNY",
+      "asset_name": "Bank of New York Mellon Corp.",
+      "category": "stock",
+      "qf_symbol": "BK",
+      "bingx_symbol": "NCSKBNY2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "BP",
       "asset_name": "BP PLC",
       "category": "stock",
@@ -912,6 +1083,15 @@
       "priority": 2
     },
     {
+      "symbol": "BSX",
+      "asset_name": "Boston Scientific Corp.",
+      "category": "stock",
+      "qf_symbol": "BSX",
+      "bingx_symbol": "NCSKBSX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "BX",
       "asset_name": "Blackstone Inc",
       "category": "stock",
@@ -921,12 +1101,39 @@
       "priority": 2
     },
     {
+      "symbol": "C",
+      "asset_name": "Citigroup Inc.",
+      "category": "stock",
+      "qf_symbol": "C",
+      "bingx_symbol": "NCSKC2USD-USDT",
+      "bybit_symbol": "CSTOCKUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "CART",
+      "asset_name": "Instacart (Maplebear Inc.)",
+      "category": "stock",
+      "qf_symbol": "CART",
+      "bingx_symbol": "NCSKCART2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "CAT",
       "asset_name": "Caterpillar Inc.",
       "category": "stock",
       "qf_symbol": "CAT",
       "bingx_symbol": "NCSKCAT2USD-USDT",
       "bybit_symbol": "CATSTOCKUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "CB",
+      "asset_name": "Chubb Limited",
+      "category": "stock",
+      "qf_symbol": "CB",
+      "bingx_symbol": "NCSKCB2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -944,6 +1151,24 @@
       "category": "stock",
       "qf_symbol": "CCI",
       "bingx_symbol": "NCSKCCI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CCL",
+      "asset_name": "Carnival Corporation Ltd.",
+      "category": "stock",
+      "qf_symbol": "CCL",
+      "bingx_symbol": "NCSKCCL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CDE",
+      "asset_name": "Coeur Mining Inc.",
+      "category": "stock",
+      "qf_symbol": "CDE.N",
+      "bingx_symbol": "NCSKCDE2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -984,6 +1209,15 @@
       "priority": 2
     },
     {
+      "symbol": "CLF",
+      "asset_name": "Cleveland-Cliffs Inc.",
+      "category": "stock",
+      "qf_symbol": "CLF",
+      "bingx_symbol": "NCSKCLF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "CLS",
       "asset_name": "Celestica Inc.",
       "category": "stock",
@@ -999,6 +1233,42 @@
       "qf_symbol": "CLSK",
       "bingx_symbol": "NCSKCLSK2USD-USDT",
       "bybit_symbol": "CLSKUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "CMCSA",
+      "asset_name": "Comcast Corporation",
+      "category": "stock",
+      "qf_symbol": "CMCSA.OQ",
+      "bingx_symbol": "NCSKCMCSA2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CME",
+      "asset_name": "CME Group Inc.",
+      "category": "stock",
+      "qf_symbol": "CME",
+      "bingx_symbol": "NCSKCME2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CMG",
+      "asset_name": "Chipotle Mexican Grill Inc.",
+      "category": "stock",
+      "qf_symbol": "CMG",
+      "bingx_symbol": "NCSKCMG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CNC",
+      "asset_name": "Centene Corp.",
+      "category": "stock",
+      "qf_symbol": "CNC",
+      "bingx_symbol": "NCSKCNC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1083,6 +1353,24 @@
       "priority": 2
     },
     {
+      "symbol": "CTSH",
+      "asset_name": "Cognizant Technology Solutions Corp.",
+      "category": "stock",
+      "qf_symbol": "CTSH.OQ",
+      "bingx_symbol": "NCSKCTSH2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CVE",
+      "asset_name": "Cenovus Energy Inc.",
+      "category": "stock",
+      "qf_symbol": "CVE",
+      "bingx_symbol": "NCSKCVE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "CVNA",
       "asset_name": "Carvana Co",
       "category": "stock",
@@ -1155,6 +1443,15 @@
       "priority": 2
     },
     {
+      "symbol": "DHI",
+      "asset_name": "D R Horton Inc",
+      "category": "stock",
+      "qf_symbol": "DHI",
+      "bingx_symbol": "NCSKDHI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "DHR",
       "asset_name": "Danaher Corp.",
       "category": "stock",
@@ -1191,11 +1488,56 @@
       "priority": 2
     },
     {
+      "symbol": "DLR",
+      "asset_name": "Digital Realty Trust Inc.",
+      "category": "stock",
+      "qf_symbol": "DLR.N",
+      "bingx_symbol": "NCSKDLR2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "DTE",
+      "asset_name": "Deutsche Telekom AG",
+      "category": "stock",
+      "qf_symbol": "DTEd.CHI",
+      "bingx_symbol": "NCSKDTE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "DUK",
+      "asset_name": "Duke Energy Corp.",
+      "category": "stock",
+      "qf_symbol": "DUK",
+      "bingx_symbol": "NCSKDUK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "DUOL",
+      "asset_name": "Duolingo Inc.",
+      "category": "stock",
+      "qf_symbol": "DUOL.OQ",
+      "bingx_symbol": "NCSKDUOL2USD-USDT",
+      "bybit_symbol": "DUOLUSDT",
+      "priority": 2
+    },
+    {
       "symbol": "DVN",
       "asset_name": "Devon Energy Corp.",
       "category": "stock",
       "qf_symbol": "DVN",
       "bingx_symbol": "NCSKDVN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "DXCM",
+      "asset_name": "DexCom Inc.",
+      "category": "stock",
+      "qf_symbol": "DXCM.OQ",
+      "bingx_symbol": "NCSKDXC2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -1218,12 +1560,102 @@
       "priority": 2
     },
     {
+      "symbol": "EL",
+      "asset_name": "Estee Lauder Companies Inc.",
+      "category": "stock",
+      "qf_symbol": "EL",
+      "bingx_symbol": "NCSKEL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "ELF",
+      "asset_name": "e.l.f. Beauty Inc.",
+      "category": "stock",
+      "qf_symbol": "ELF.N",
+      "bingx_symbol": "NCSKELF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "ELV",
+      "asset_name": "Elevance Health Inc.",
+      "category": "stock",
+      "qf_symbol": "ANTM.K",
+      "bingx_symbol": "NCSKELV2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "EMR",
+      "asset_name": "Emerson Electric Co",
+      "category": "stock",
+      "qf_symbol": "EMR",
+      "bingx_symbol": "NCSKEMR2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "ENPH",
+      "asset_name": "Enphase Energy Inc.",
+      "category": "stock",
+      "qf_symbol": "ENPH",
+      "bingx_symbol": "NCSKENPH2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "ENVX",
+      "asset_name": "Enovix Corporation",
+      "category": "stock",
+      "qf_symbol": "ENVX",
+      "bingx_symbol": "NCSKENVX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "EOG",
+      "asset_name": "EOG Resources Inc.",
+      "category": "stock",
+      "qf_symbol": "EOG",
+      "bingx_symbol": "NCSKEOG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "EOSE",
+      "asset_name": "Eos Energy Enterprises Inc",
+      "category": "stock",
+      "qf_symbol": "EOSE",
+      "bingx_symbol": "NCSKEOSE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "EQIX",
+      "asset_name": "Equinix Inc",
+      "category": "stock",
+      "qf_symbol": "EQIX",
+      "bingx_symbol": "NCSKEQIX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "EQT",
       "asset_name": "EQT Corporation",
       "category": "stock",
       "qf_symbol": "EQT",
       "bingx_symbol": "NCSKEQT2USD-USDT",
       "bybit_symbol": "EQTUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "ESTC",
+      "asset_name": "Elastic NV",
+      "category": "stock",
+      "qf_symbol": "ESTC",
+      "bingx_symbol": "NCSKESTC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1236,11 +1668,92 @@
       "priority": 2
     },
     {
+      "symbol": "EXEL",
+      "asset_name": "Exelixis Inc.",
+      "category": "stock",
+      "qf_symbol": "EXEL",
+      "bingx_symbol": "NCSKEXEL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "EXPE",
+      "asset_name": "Expedia Inc.",
+      "category": "stock",
+      "qf_symbol": "EXPE.OQ",
+      "bingx_symbol": "NCSKEXPE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "F",
+      "asset_name": "Ford Motor Co",
+      "category": "stock",
+      "qf_symbol": "F",
+      "bingx_symbol": "NCSKF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FANG",
+      "asset_name": "Diamondback Energy Inc",
+      "category": "stock",
+      "qf_symbol": "FANG",
+      "bingx_symbol": "NCSKFANG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "FCX",
       "asset_name": "Freeport-McMoRan Inc",
       "category": "stock",
       "qf_symbol": "FCX",
       "bingx_symbol": "NCSKFCX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FDS",
+      "asset_name": "FactSet Research Systems Inc.",
+      "category": "stock",
+      "qf_symbol": "FDS",
+      "bingx_symbol": "NCSKFDS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FDX",
+      "asset_name": "Fedex Corp.",
+      "category": "stock",
+      "qf_symbol": "FDX",
+      "bingx_symbol": "NCSKFDX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FICO",
+      "asset_name": "Fair Isaac Corp.",
+      "category": "stock",
+      "qf_symbol": "FICO.K",
+      "bingx_symbol": "NCSKFICO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FIG",
+      "asset_name": "Figma, Inc.",
+      "category": "stock",
+      "qf_symbol": "FIG",
+      "bingx_symbol": "NCSKFIG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FIX",
+      "asset_name": "Comfort Systems USA, Inc.",
+      "category": "stock",
+      "qf_symbol": "FIX",
+      "bingx_symbol": "NCSKFIX2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -1263,6 +1776,24 @@
       "priority": 2
     },
     {
+      "symbol": "FN",
+      "asset_name": "Fabrinet",
+      "category": "stock",
+      "qf_symbol": "FN",
+      "bingx_symbol": "NCSKFN2USD-USDT",
+      "bybit_symbol": "FNUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "FNV",
+      "asset_name": "Franco Nevada Corp",
+      "category": "stock",
+      "qf_symbol": "FNV",
+      "bingx_symbol": "NCSKFNV2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "FORM",
       "asset_name": "FormFactor Inc.",
       "category": "stock",
@@ -1281,12 +1812,66 @@
       "priority": 2
     },
     {
+      "symbol": "FPS",
+      "asset_name": "Forgent Power Solutions, Inc.",
+      "category": "stock",
+      "qf_symbol": "FPS",
+      "bingx_symbol": "NCSKFPS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FRVO",
+      "asset_name": "Fervo Energy Company",
+      "category": "stock",
+      "qf_symbol": "FRVO",
+      "bingx_symbol": "NCSKFRVO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FSLR",
+      "asset_name": "First Solar Inc",
+      "category": "stock",
+      "qf_symbol": "FSLR",
+      "bingx_symbol": "NCSKFSLR2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FTNT",
+      "asset_name": "Fortinet Inc.",
+      "category": "stock",
+      "qf_symbol": "FTNT.OQ",
+      "bingx_symbol": "NCSKFTNT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "FUTU",
       "asset_name": "Futu Holdings Ltd",
       "category": "stock",
       "qf_symbol": "FUTU",
       "bingx_symbol": "NCSKFUTU2USD-USDT",
       "bybit_symbol": "FUTUUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "GD",
+      "asset_name": "General Dynamics Corp.",
+      "category": "stock",
+      "qf_symbol": "GD",
+      "bingx_symbol": "NCSKGD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "GDDY",
+      "asset_name": "GoDaddy Inc.",
+      "category": "stock",
+      "qf_symbol": "GDDY.K",
+      "bingx_symbol": "NCSKGDDY2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1335,6 +1920,33 @@
       "priority": 2
     },
     {
+      "symbol": "GM",
+      "asset_name": "General Motors Co",
+      "category": "stock",
+      "qf_symbol": "GM",
+      "bingx_symbol": "NCSKGM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "GNRC",
+      "asset_name": "Generac Holdings Inc.",
+      "category": "stock",
+      "qf_symbol": "GNRC",
+      "bingx_symbol": "NCSKGNRC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "GRAB",
+      "asset_name": "Grab Holdings Limited",
+      "category": "stock",
+      "qf_symbol": "GRAB",
+      "bingx_symbol": "NCSKGRAB2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "GS",
       "asset_name": "Goldman Sachs Group Inc.",
       "category": "stock",
@@ -1350,6 +1962,33 @@
       "qf_symbol": "GTLB",
       "bingx_symbol": "NCSKGTLB2USD-USDT",
       "bybit_symbol": "GTLBUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "HAL",
+      "asset_name": "Halliburton Company",
+      "category": "stock",
+      "qf_symbol": "HAL",
+      "bingx_symbol": "NCSKHAL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HBAN",
+      "asset_name": "Huntington Bancshares Incorporated",
+      "category": "stock",
+      "qf_symbol": "HBAN",
+      "bingx_symbol": "NCSKHBAN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HBM",
+      "asset_name": "Hudbay Minerals Inc.",
+      "category": "stock",
+      "qf_symbol": "HBM",
+      "bingx_symbol": "NCSKHBM2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1389,6 +2028,15 @@
       "priority": 2
     },
     {
+      "symbol": "HON",
+      "asset_name": "Honeywell International Inc.",
+      "category": "stock",
+      "qf_symbol": "HON",
+      "bingx_symbol": "NCSKHON2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "HOOD",
       "asset_name": "Robinhood Markets Inc.",
       "category": "stock",
@@ -1407,11 +2055,56 @@
       "priority": 2
     },
     {
+      "symbol": "HPQ",
+      "asset_name": "HP Inc.",
+      "category": "stock",
+      "qf_symbol": "HPQ",
+      "bingx_symbol": "NCSKHPQ2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HSBC",
+      "asset_name": "HSBC Holdings PLC ADR",
+      "category": "stock",
+      "qf_symbol": "HSBC.K",
+      "bingx_symbol": "NCSKHSBC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "HTZ",
       "asset_name": "Hertz Global Holdings Inc",
       "category": "stock",
       "qf_symbol": "HTZ",
       "bingx_symbol": "NCSKHTZ2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HUBS",
+      "asset_name": "HubSpot Inc.",
+      "category": "stock",
+      "qf_symbol": "HUBS.N",
+      "bingx_symbol": "NCSKHUBS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HUM",
+      "asset_name": "Humana Inc.",
+      "category": "stock",
+      "qf_symbol": "HUM",
+      "bingx_symbol": "NCSKHUM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HWM",
+      "asset_name": "Howmet Aerospace Inc",
+      "category": "stock",
+      "qf_symbol": "HWM",
+      "bingx_symbol": "NCSKHWM2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -1434,6 +2127,24 @@
       "priority": 2
     },
     {
+      "symbol": "ICE",
+      "asset_name": "Intercontinental Exchange Inc",
+      "category": "stock",
+      "qf_symbol": "ICE",
+      "bingx_symbol": "NCSKICE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "ILMN",
+      "asset_name": "Illumina Inc.",
+      "category": "stock",
+      "qf_symbol": "ILMN.OQ",
+      "bingx_symbol": "NCSKILMN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "INTU",
       "asset_name": "Intuit Inc.",
       "category": "stock",
@@ -1449,6 +2160,24 @@
       "qf_symbol": "IONQ",
       "bingx_symbol": "NCSKIONQ2USD-USDT",
       "bybit_symbol": "IONQUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "IOT",
+      "asset_name": "Samsara Inc.",
+      "category": "stock",
+      "qf_symbol": "IOT.N",
+      "bingx_symbol": "NCSKIOT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "IRE",
+      "asset_name": "Iren SpA",
+      "category": "stock",
+      "qf_symbol": "IRE",
+      "bingx_symbol": "NCSKIRE2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1479,6 +2208,33 @@
       "priority": 2
     },
     {
+      "symbol": "JBL",
+      "asset_name": "Jabil Inc",
+      "category": "stock",
+      "qf_symbol": "JBL",
+      "bingx_symbol": "NCSKJBL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "JBLU",
+      "asset_name": "JetBlue Airways Corporation",
+      "category": "stock",
+      "qf_symbol": "JBLU",
+      "bingx_symbol": "NCSKJBLU2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "JCI",
+      "asset_name": "Johnson Controls International PLC",
+      "category": "stock",
+      "qf_symbol": "JCI",
+      "bingx_symbol": "NCSKJCI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "JD",
       "asset_name": "JD.Com Inc.",
       "category": "stock",
@@ -1494,6 +2250,24 @@
       "qf_symbol": "JNJ",
       "bingx_symbol": "NCSKJNJ2USD-USDT",
       "bybit_symbol": "JNJUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "JOBY",
+      "asset_name": "Joby Aviation Inc",
+      "category": "stock",
+      "qf_symbol": "JOBY",
+      "bingx_symbol": "NCSKJOBY2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "KEYS",
+      "asset_name": "Keysight Technologies Inc.",
+      "category": "stock",
+      "qf_symbol": "KEYS",
+      "bingx_symbol": "NCSKKEYS2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1515,6 +2289,15 @@
       "priority": 2
     },
     {
+      "symbol": "KMI",
+      "asset_name": "Kinder Morgan Inc.",
+      "category": "stock",
+      "qf_symbol": "KMI",
+      "bingx_symbol": "NCSKKMI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "KO",
       "asset_name": "Coca-Cola Co",
       "category": "stock",
@@ -1533,11 +2316,47 @@
       "priority": 2
     },
     {
+      "symbol": "KVUE",
+      "asset_name": "Kenvue Inc",
+      "category": "stock",
+      "qf_symbol": "KVUE",
+      "bingx_symbol": "NCSKKVUE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "LEN",
       "asset_name": "Lennar Corporation",
       "category": "stock",
       "qf_symbol": "LEN.N",
       "bingx_symbol": "NCSKLEN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LEU",
+      "asset_name": "Centrus Energy Corp.",
+      "category": "stock",
+      "qf_symbol": "LEU",
+      "bingx_symbol": "NCSKLEU2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LHX",
+      "asset_name": "L3Harris Technologies Inc",
+      "category": "stock",
+      "qf_symbol": "LHX",
+      "bingx_symbol": "NCSKLHX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LI",
+      "asset_name": "Klepierre SA",
+      "category": "stock",
+      "qf_symbol": "LIp",
+      "bingx_symbol": "NCSKLI2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -1578,12 +2397,39 @@
       "priority": 2
     },
     {
+      "symbol": "LNG",
+      "asset_name": "Cheniere Energy Inc.",
+      "category": "stock",
+      "qf_symbol": "LNG.N",
+      "bingx_symbol": "NCSKLNG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LOW",
+      "asset_name": "Lowe's Companies Inc.",
+      "category": "stock",
+      "qf_symbol": "LOW",
+      "bingx_symbol": "NCSKLOW2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "LRCX",
       "asset_name": "Lam Research Corp.",
       "category": "stock",
       "qf_symbol": "LRCX.OQ",
       "bingx_symbol": "NCSKLRCX2USD-USDT",
       "bybit_symbol": "LRCXUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "LSCC",
+      "asset_name": "Lattice Semiconductor Corp.",
+      "category": "stock",
+      "qf_symbol": "LSCC",
+      "bingx_symbol": "NCSKLSCC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1601,6 +2447,24 @@
       "category": "stock",
       "qf_symbol": "LUNR",
       "bingx_symbol": "NCSKLUNR2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LYFT",
+      "asset_name": "LYFT Inc.",
+      "category": "stock",
+      "qf_symbol": "LYFT.OQ",
+      "bingx_symbol": "NCSKLYFT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LYG",
+      "asset_name": "Lloyds Banking Group PLC",
+      "category": "stock",
+      "qf_symbol": "LYG",
+      "bingx_symbol": "NCSKLYG2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -1632,6 +2496,24 @@
       "priority": 2
     },
     {
+      "symbol": "MCHP",
+      "asset_name": "Microchip Technology Inc.",
+      "category": "stock",
+      "qf_symbol": "MCHP.OQ",
+      "bingx_symbol": "NCSKMCHP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "MCK",
+      "asset_name": "McKesson Corp.",
+      "category": "stock",
+      "qf_symbol": "MCK",
+      "bingx_symbol": "NCSKMCK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "MDB",
       "asset_name": "Mongodb Inc.",
       "category": "stock",
@@ -1656,6 +2538,15 @@
       "qf_symbol": "MELI.OQ",
       "bingx_symbol": "NCSKMELI2USD-USDT",
       "bybit_symbol": "MELIUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "MGM",
+      "asset_name": "MGM Resorts International",
+      "category": "stock",
+      "qf_symbol": "MGM",
+      "bingx_symbol": "NCSKMGM2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1692,6 +2583,15 @@
       "qf_symbol": "MP",
       "bingx_symbol": "NCSKMP2USD-USDT",
       "bybit_symbol": "MPUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "MPC",
+      "asset_name": "Marathon Petroleum Corp.",
+      "category": "stock",
+      "qf_symbol": "MPC",
+      "bingx_symbol": "NCSKMPC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1740,6 +2640,24 @@
       "priority": 2
     },
     {
+      "symbol": "MS",
+      "asset_name": "Morgan Stanley",
+      "category": "stock",
+      "qf_symbol": "MS",
+      "bingx_symbol": "NCSKMS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "MSCI",
+      "asset_name": "Msci Inc.",
+      "category": "stock",
+      "qf_symbol": "MSCI.N",
+      "bingx_symbol": "NCSKMSCI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "MTSI",
       "asset_name": "MACOM Technology Solutions Holdings Inc.",
       "category": "stock",
@@ -1782,6 +2700,24 @@
       "qf_symbol": "NBIS",
       "bingx_symbol": "NCSKNBIS2USD-USDT",
       "bybit_symbol": "NBISUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "NCLH",
+      "asset_name": "Norwegian Cruise Line Holdings Ltd.",
+      "category": "stock",
+      "qf_symbol": "NCLH.K",
+      "bingx_symbol": "NCSKNCLH2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "NEE",
+      "asset_name": "NextEra Energy Inc.",
+      "category": "stock",
+      "qf_symbol": "NEE",
+      "bingx_symbol": "NCSKNEE2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1857,11 +2793,29 @@
       "priority": 2
     },
     {
+      "symbol": "NRG",
+      "asset_name": "NRG Energy Inc.",
+      "category": "stock",
+      "qf_symbol": "NRG",
+      "bingx_symbol": "NCSKNRG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "NTAP",
       "asset_name": "NetApp Inc.",
       "category": "stock",
       "qf_symbol": "NTAP.OQ",
       "bingx_symbol": "NCSKNTAP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "NTRA",
+      "asset_name": "Natera Inc.",
+      "category": "stock",
+      "qf_symbol": "NTRA",
+      "bingx_symbol": "NCSKNTRA2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -1875,12 +2829,39 @@
       "priority": 2
     },
     {
+      "symbol": "NUE",
+      "asset_name": "Nucor Corporation",
+      "category": "stock",
+      "qf_symbol": "NUE",
+      "bingx_symbol": "NCSKNUE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "NVO",
       "asset_name": "Novo Nordisk A/S",
       "category": "stock",
       "qf_symbol": "NVO",
       "bingx_symbol": "NCSKNVO2USD-USDT",
       "bybit_symbol": "NVOUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "NVS",
+      "asset_name": "Novartis AG",
+      "category": "stock",
+      "qf_symbol": "NVS",
+      "bingx_symbol": "NCSKNVS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "NXPI",
+      "asset_name": "NXP Semiconductors N.V.",
+      "category": "stock",
+      "qf_symbol": "NXPI.OQ",
+      "bingx_symbol": "NCSKNXPI2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1947,12 +2928,30 @@
       "priority": 2
     },
     {
+      "symbol": "OWL",
+      "asset_name": "Blue Owl Capital Inc.",
+      "category": "stock",
+      "qf_symbol": "OWL",
+      "bingx_symbol": "NCSKOWL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "OXY",
       "asset_name": "Occidental Petroleum Corp",
       "category": "stock",
       "qf_symbol": "OXY",
       "bingx_symbol": "NCSKOXY2USD-USDT",
       "bybit_symbol": "OXYUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "P",
+      "asset_name": "Everpure Inc.",
+      "category": "stock",
+      "qf_symbol": "PSTG",
+      "bingx_symbol": "NCSKP2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -1980,6 +2979,15 @@
       "qf_symbol": "PBR",
       "bingx_symbol": "NCSKPBR2USD-USDT",
       "bybit_symbol": "PBRUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "PCG",
+      "asset_name": "PG&E Corporation",
+      "category": "stock",
+      "qf_symbol": "PCG",
+      "bingx_symbol": "NCSKPCG2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2046,11 +3054,83 @@
       "priority": 2
     },
     {
+      "symbol": "PINS",
+      "asset_name": "Pinterest Inc.",
+      "category": "stock",
+      "qf_symbol": "PINS.K",
+      "bingx_symbol": "NCSKPINS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PL",
+      "asset_name": "Planet Labs PBC",
+      "category": "stock",
+      "qf_symbol": "PL",
+      "bingx_symbol": "NCSKPL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PLD",
+      "asset_name": "Prologis Inc.",
+      "category": "stock",
+      "qf_symbol": "PLD",
+      "bingx_symbol": "NCSKPLD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PLUG",
+      "asset_name": "Plug Power Inc.",
+      "category": "stock",
+      "qf_symbol": "PLUG",
+      "bingx_symbol": "NCSKPLUG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PM",
+      "asset_name": "Philip Morris International Inc.",
+      "category": "stock",
+      "qf_symbol": "PM",
+      "bingx_symbol": "NCSKPM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PNC",
+      "asset_name": "PNC Financial Services Group Inc.",
+      "category": "stock",
+      "qf_symbol": "PNC",
+      "bingx_symbol": "NCSKPNC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "PSX",
       "asset_name": "Phillips 66",
       "category": "stock",
       "qf_symbol": "PSX",
       "bingx_symbol": "NCSKPSX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PTC",
+      "asset_name": "PTC Inc.",
+      "category": "stock",
+      "qf_symbol": "PTC",
+      "bingx_symbol": "NCSKPTC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PWR",
+      "asset_name": "Quanta Services Inc.",
+      "category": "stock",
+      "qf_symbol": "PWR",
+      "bingx_symbol": "NCSKPWR2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -2091,11 +3171,29 @@
       "priority": 2
     },
     {
+      "symbol": "QS",
+      "asset_name": "Quantumscape Corp",
+      "category": "stock",
+      "qf_symbol": "QS",
+      "bingx_symbol": "NCSKQS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "QUBT",
       "asset_name": "Quantum Computing Inc",
       "category": "stock",
       "qf_symbol": "QUBT",
       "bingx_symbol": "NCSKQUBT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "RACE",
+      "asset_name": "Ferrari N.V.",
+      "category": "stock",
+      "qf_symbol": "RACEm.BS",
+      "bingx_symbol": "NCSKRACE2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -2114,6 +3212,15 @@
       "category": "stock",
       "qf_symbol": "RBRK",
       "bingx_symbol": "NCSKRBRK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "RCL",
+      "asset_name": "Royal Caribbean Cruises Ltd.",
+      "category": "stock",
+      "qf_symbol": "RCL",
+      "bingx_symbol": "NCSKRCL2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -2154,6 +3261,15 @@
       "priority": 2
     },
     {
+      "symbol": "RIG",
+      "asset_name": "Transocean Ltd.",
+      "category": "stock",
+      "qf_symbol": "RIG",
+      "bingx_symbol": "NCSKRIG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "RIO",
       "asset_name": "Rio Tinto PLC",
       "category": "stock",
@@ -2187,6 +3303,15 @@
       "qf_symbol": "RKLB",
       "bingx_symbol": "NCSKRKLB2USD-USDT",
       "bybit_symbol": "RKLBUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "RKT",
+      "asset_name": "Rocket Companies Inc.",
+      "category": "stock",
+      "qf_symbol": "RKT",
+      "bingx_symbol": "NCSKRKT2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2226,11 +3351,92 @@
       "priority": 2
     },
     {
+      "symbol": "RVMD",
+      "asset_name": "Revolution Medicines Inc.",
+      "category": "stock",
+      "qf_symbol": "RVMD",
+      "bingx_symbol": "NCSKRVMD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "RY",
+      "asset_name": "Royal Bank of Canada",
+      "category": "stock",
+      "qf_symbol": "RY",
+      "bingx_symbol": "NCSKRY2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "S",
+      "asset_name": "SentinelOne Inc.",
+      "category": "stock",
+      "qf_symbol": "S",
+      "bingx_symbol": "NCSKS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SAIL",
+      "asset_name": "Sailpoint Inc",
+      "category": "stock",
+      "qf_symbol": "SAIL",
+      "bingx_symbol": "NCSKSAIL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SAP",
+      "asset_name": "SAP SE",
+      "category": "stock",
+      "qf_symbol": "SAPd.CHI",
+      "bingx_symbol": "NCSKSAP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "SBUX",
       "asset_name": "Starbucks Corp.",
       "category": "stock",
       "qf_symbol": "SBUX.OQ",
       "bingx_symbol": "NCSKSBUX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SCCO",
+      "asset_name": "Southern Copper Corp",
+      "category": "stock",
+      "qf_symbol": "SCCO.K",
+      "bingx_symbol": "NCSKSCCO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SCHW",
+      "asset_name": "Charles Schwab Corp.",
+      "category": "stock",
+      "qf_symbol": "SCHW.K",
+      "bingx_symbol": "NCSKSCHW2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SE",
+      "asset_name": "Sea Ltd.",
+      "category": "stock",
+      "qf_symbol": "SE",
+      "bingx_symbol": "NCSKSE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SHEL",
+      "asset_name": "Shell PLC",
+      "category": "stock",
+      "qf_symbol": "RDSAa.CHI",
+      "bingx_symbol": "NCSKSHEL2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -2262,6 +3468,15 @@
       "priority": 2
     },
     {
+      "symbol": "SLB",
+      "asset_name": "Schlumberger N.V.",
+      "category": "stock",
+      "qf_symbol": "SLB",
+      "bingx_symbol": "NCSKSLB2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "SMCI",
       "asset_name": "Super Micro Computer Inc.",
       "category": "stock",
@@ -2277,6 +3492,24 @@
       "qf_symbol": "SMR",
       "bingx_symbol": "NCSKSMR2USD-USDT",
       "bybit_symbol": "SMRUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "SMTC",
+      "asset_name": "Semtech Corporation",
+      "category": "stock",
+      "qf_symbol": "SMTC",
+      "bingx_symbol": "NCSKSMTC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SNAP",
+      "asset_name": "Snap Inc.",
+      "category": "stock",
+      "qf_symbol": "SNAP.K",
+      "bingx_symbol": "NCSKSNAP2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2325,12 +3558,39 @@
       "priority": 2
     },
     {
+      "symbol": "SOUN",
+      "asset_name": "SoundHound AI, Inc.",
+      "category": "stock",
+      "qf_symbol": "SOUN",
+      "bingx_symbol": "NCSKSOUN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SPCE",
+      "asset_name": "Virgin Galactic Holdings Inc",
+      "category": "stock",
+      "qf_symbol": "SPCE",
+      "bingx_symbol": "NCSKSPCE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "SPCX",
       "asset_name": "Space Exploration Technologies Corp.",
       "category": "stock",
       "qf_symbol": "SPCX",
       "bingx_symbol": "NCSKSPCX2USD-USDT",
       "bybit_symbol": "SPCXUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "SPGI",
+      "asset_name": "S&P Global Inc",
+      "category": "stock",
+      "qf_symbol": "SPGI",
+      "bingx_symbol": "NCSKSPGI2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2361,12 +3621,57 @@
       "priority": 2
     },
     {
+      "symbol": "SWKS",
+      "asset_name": "Skyworks Solutions Inc.",
+      "category": "stock",
+      "qf_symbol": "SWKS.OQ",
+      "bingx_symbol": "NCSKSWKS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SYK",
+      "asset_name": "Stryker Corp.",
+      "category": "stock",
+      "qf_symbol": "SYK",
+      "bingx_symbol": "NCSKSYK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "T",
+      "asset_name": "AT&T Inc.",
+      "category": "stock",
+      "qf_symbol": "T",
+      "bingx_symbol": "NCSKT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "TCOM",
+      "asset_name": "Trip.com Group Ltd.",
+      "category": "stock",
+      "qf_symbol": "TCOM",
+      "bingx_symbol": "NCSKTCOM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "TEAM",
       "asset_name": "Atlassian Corporation PLC",
       "category": "stock",
       "qf_symbol": "TEAM.OQ",
       "bingx_symbol": "NCSKTEAM2USD-USDT",
       "bybit_symbol": "TEAMUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "TECK",
+      "asset_name": "Teck Resources Limited",
+      "category": "stock",
+      "qf_symbol": "TECK.K",
+      "bingx_symbol": "NCSKTECK2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2415,6 +3720,33 @@
       "priority": 2
     },
     {
+      "symbol": "TMO",
+      "asset_name": "Thermo Fisher Scientific Inc.",
+      "category": "stock",
+      "qf_symbol": "TMO",
+      "bingx_symbol": "NCSKTMO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "TMUS",
+      "asset_name": "T-Mobile US Inc.",
+      "category": "stock",
+      "qf_symbol": "TMUS.OQ",
+      "bingx_symbol": "NCSKTMUS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "TOST",
+      "asset_name": "Toast Inc",
+      "category": "stock",
+      "qf_symbol": "TOST",
+      "bingx_symbol": "NCSKTOST2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "TSEM",
       "asset_name": "Tower Semiconductor Ltd.",
       "category": "stock",
@@ -2430,6 +3762,33 @@
       "qf_symbol": "TSM",
       "bingx_symbol": "NCSKTSMU2USD-USDT",
       "bybit_symbol": "TSMUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "TT",
+      "asset_name": "Trane Technologies PLC",
+      "category": "stock",
+      "qf_symbol": "TT",
+      "bingx_symbol": "NCSKTT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "TTD",
+      "asset_name": "Trade Desk Inc.",
+      "category": "stock",
+      "qf_symbol": "TTD.OQ",
+      "bingx_symbol": "NCSKTTD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "TTE",
+      "asset_name": "TotalEnergies SE",
+      "category": "stock",
+      "qf_symbol": "FPp.CHI",
+      "bingx_symbol": "NCSKTTE2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2478,12 +3837,39 @@
       "priority": 2
     },
     {
+      "symbol": "U",
+      "asset_name": "Unity Software Inc.",
+      "category": "stock",
+      "qf_symbol": "U",
+      "bingx_symbol": "NCSKU2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "UAL",
+      "asset_name": "United Airlines Holdings Inc.",
+      "category": "stock",
+      "qf_symbol": "UAL.OQ",
+      "bingx_symbol": "NCSKUAL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "UBER",
       "asset_name": "Uber Technologies Inc.",
       "category": "stock",
       "qf_symbol": "UBER.K",
       "bingx_symbol": "NCSKUBER2USD-USDT",
       "bybit_symbol": "UBERUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "ULTA",
+      "asset_name": "Ulta Beauty Inc.",
+      "category": "stock",
+      "qf_symbol": "ULTA.OQ",
+      "bingx_symbol": "NCSKULTA2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2505,6 +3891,33 @@
       "priority": 2
     },
     {
+      "symbol": "UNP",
+      "asset_name": "Union Pacific Corp.",
+      "category": "stock",
+      "qf_symbol": "UNP",
+      "bingx_symbol": "NCSKUNP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "UPS",
+      "asset_name": "United Parcel Service Inc.",
+      "category": "stock",
+      "qf_symbol": "UPS",
+      "bingx_symbol": "NCSKUPS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "URI",
+      "asset_name": "United Rentals Inc.",
+      "category": "stock",
+      "qf_symbol": "URI",
+      "bingx_symbol": "NCSKURI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "USAR",
       "asset_name": "USA Rare Earth Inc",
       "category": "stock",
@@ -2523,11 +3936,29 @@
       "priority": 2
     },
     {
+      "symbol": "VALE",
+      "asset_name": "Vale SA",
+      "category": "stock",
+      "qf_symbol": "VALE.K",
+      "bingx_symbol": "NCSKVALE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "VEEV",
       "asset_name": "Veeva Systems Inc",
       "category": "stock",
       "qf_symbol": "VEEV",
       "bingx_symbol": "NCSKVEEV2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "VG",
+      "asset_name": "Venture Global Inc",
+      "category": "stock",
+      "qf_symbol": "VG",
+      "bingx_symbol": "NCSKVG2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -2559,6 +3990,15 @@
       "priority": 2
     },
     {
+      "symbol": "VLO",
+      "asset_name": "Valero Energy Corporation",
+      "category": "stock",
+      "qf_symbol": "VLO",
+      "bingx_symbol": "NCSKVLO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "VRT",
       "asset_name": "Vertiv Holdings Co",
       "category": "stock",
@@ -2586,6 +4026,15 @@
       "priority": 2
     },
     {
+      "symbol": "VZ",
+      "asset_name": "Verizon Communications Inc.",
+      "category": "stock",
+      "qf_symbol": "VZ",
+      "bingx_symbol": "NCSKVZ2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "WDC",
       "asset_name": "Western Digital Corp",
       "category": "stock",
@@ -2601,6 +4050,15 @@
       "qf_symbol": "WEN",
       "bingx_symbol": "NCSKWEN2USD-USDT",
       "bybit_symbol": "WENSTOCKUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "WFC",
+      "asset_name": "Wells Fargo & Co",
+      "category": "stock",
+      "qf_symbol": "WFC",
+      "bingx_symbol": "NCSKWFC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2622,6 +4080,24 @@
       "priority": 2
     },
     {
+      "symbol": "WPM",
+      "asset_name": "Wheaton Precious Metals Corp.",
+      "category": "stock",
+      "qf_symbol": "WPM",
+      "bingx_symbol": "NCSKWPM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "WULF",
+      "asset_name": "Terawulf Inc",
+      "category": "stock",
+      "qf_symbol": "WULF",
+      "bingx_symbol": "NCSKWULF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "XOM",
       "asset_name": "Exxon Mobil Corp.",
       "category": "stock",
@@ -2637,6 +4113,15 @@
       "qf_symbol": "XP",
       "bingx_symbol": "NCSKXP2USD-USDT",
       "bybit_symbol": "XPUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "XYZ",
+      "asset_name": "Block Inc.",
+      "category": "stock",
+      "qf_symbol": "SQ",
+      "bingx_symbol": "NCSKXYZ2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2687,6 +4172,15 @@
       "priority": 1
     },
     {
+      "symbol": "SCHD",
+      "asset_name": "Schwab U.S. Dividend Equity ETF",
+      "category": "etf",
+      "qf_symbol": "SCHD",
+      "bingx_symbol": "NCSKSCHD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 1
+    },
+    {
       "symbol": "SMH",
       "asset_name": "VanEck Semiconductor ETF",
       "category": "etf",
@@ -2732,6 +4226,15 @@
       "priority": 1
     },
     {
+      "symbol": "ARGT",
+      "asset_name": "Global X MSCI Argentina ETF",
+      "category": "etf",
+      "qf_symbol": "ARGT",
+      "bingx_symbol": "NCSKARGT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "ARKK",
       "asset_name": "ARK Innovation ETF",
       "category": "etf",
@@ -2741,12 +4244,48 @@
       "priority": 2
     },
     {
+      "symbol": "BOIL",
+      "asset_name": "ProShares Ultra Bloomberg Natural Gas",
+      "category": "etf",
+      "qf_symbol": "BOIL",
+      "bingx_symbol": "NCSKBOILUSDT-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "BOTZ",
+      "asset_name": "Global X Robotics & Artificial Intelligence ETF",
+      "category": "etf",
+      "qf_symbol": "BOTZ",
+      "bingx_symbol": "NCSKBOTZ2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "COPX",
+      "asset_name": "Global X Copper Miners ETF",
+      "category": "etf",
+      "qf_symbol": "COPX",
+      "bingx_symbol": "NCSKCOPX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "DRAM",
       "asset_name": "Roundhill Memory ETF",
       "category": "etf",
       "qf_symbol": "DRAM",
       "bingx_symbol": "NCSKDRAM2USD-USDT",
       "bybit_symbol": "DRAMUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "EEM",
+      "asset_name": "iShares MSCI Emerging Markets ETF",
+      "category": "etf",
+      "qf_symbol": "EEM",
+      "bingx_symbol": "NCSKEEM2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2768,12 +4307,39 @@
       "priority": 2
     },
     {
+      "symbol": "FBTC",
+      "asset_name": "Fidelity Wise Origin Bitcoin Trust",
+      "category": "etf",
+      "qf_symbol": "FBTC",
+      "bingx_symbol": "NCSKFBTC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FXI",
+      "asset_name": "iShares China Large-Cap ETF",
+      "category": "etf",
+      "qf_symbol": "FXI",
+      "bingx_symbol": "NCSKFXI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "GDX",
       "asset_name": "VanEck Gold Miners ETF",
       "category": "etf",
       "qf_symbol": "GDX",
       "bingx_symbol": "NCSKGDX2USD-USDT",
       "bybit_symbol": "GDXUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "GLD",
+      "asset_name": "SPDR Gold Trust",
+      "category": "etf",
+      "qf_symbol": "GLD",
+      "bingx_symbol": "NCSKGLD2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -2786,11 +4352,56 @@
       "priority": 2
     },
     {
+      "symbol": "IEF",
+      "asset_name": "iShare 7-10 Year Treasury Bond ETF",
+      "category": "etf",
+      "qf_symbol": "IEF.OQ",
+      "bingx_symbol": "NCSKIEF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "INDA",
       "asset_name": "iShares MSCI India ETF",
       "category": "etf",
       "qf_symbol": "INDA",
       "bingx_symbol": "NCSKINDA2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "OIH",
+      "asset_name": "VanEck Oil Services ETF",
+      "category": "etf",
+      "qf_symbol": "OIH",
+      "bingx_symbol": "NCSKOIH2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SIL",
+      "asset_name": "Global X Silver Miners ETF",
+      "category": "etf",
+      "qf_symbol": "SIL",
+      "bingx_symbol": "NCSKSIL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SLV",
+      "asset_name": "iShares Silver Trust",
+      "category": "etf",
+      "qf_symbol": "SLV",
+      "bingx_symbol": "NCSKSLV2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "URA",
+      "asset_name": "Global X Uranium ETF",
+      "category": "etf",
+      "qf_symbol": "URA",
+      "bingx_symbol": "NCSKURA2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -2809,6 +4420,24 @@
       "category": "etf",
       "qf_symbol": "USO",
       "bingx_symbol": "NCSKUSO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "VGK",
+      "asset_name": "Vanguard FTSE Europe ETF",
+      "category": "etf",
+      "qf_symbol": "VGK",
+      "bingx_symbol": "NCSKVGK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "XLB",
+      "asset_name": "Materials Select Sector SPDR Fund",
+      "category": "etf",
+      "qf_symbol": "XLB",
+      "bingx_symbol": "NCSKXLB2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -2855,6 +4484,24 @@
       "qf_symbol": "XLV",
       "bingx_symbol": "NCSKXLV2USD-USDT",
       "bybit_symbol": "XLVUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "XLY",
+      "asset_name": "Consumer Discretionary Select Sector SPDR Fund",
+      "category": "etf",
+      "qf_symbol": "XLY",
+      "bingx_symbol": "NCSKXLY2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "XME",
+      "asset_name": "SPDR S&P Metals and Mining ETF",
+      "category": "etf",
+      "qf_symbol": "XME",
+      "bingx_symbol": "NCSKXME2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     }
   ],
@@ -3481,6 +5128,51 @@
       "priority": 2
     },
     {
+      "symbol": "ADSK",
+      "asset_name": "Autodesk Inc.",
+      "category": "stock",
+      "qf_symbol": "ADSK.OQ",
+      "bingx_symbol": "NCSKADSK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "AEM",
+      "asset_name": "Agnico Eagle Mines Ltd",
+      "category": "stock",
+      "qf_symbol": "AEM",
+      "bingx_symbol": "NCSKAEM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "AEP",
+      "asset_name": "American Electric Power Inc.",
+      "category": "stock",
+      "qf_symbol": "AEP",
+      "bingx_symbol": "NCSKAEP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "AFRM",
+      "asset_name": "Affirm Holdings Inc",
+      "category": "stock",
+      "qf_symbol": "AFRM",
+      "bingx_symbol": "NCSKAFRM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "AGNC",
+      "asset_name": "AGNC Investment Corp",
+      "category": "stock",
+      "qf_symbol": "AGNC",
+      "bingx_symbol": "NCSKAGNC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "AKAM",
       "asset_name": "Akamai Technologies Inc.",
       "category": "stock",
@@ -3499,12 +5191,30 @@
       "priority": 2
     },
     {
+      "symbol": "ALNY",
+      "asset_name": "Alnylam Pharmaceuticals Inc.",
+      "category": "stock",
+      "qf_symbol": "ALNY",
+      "bingx_symbol": "NCSKALNY2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "AMAT",
       "asset_name": "Applied Materials Inc.",
       "category": "stock",
       "qf_symbol": "AMAT.OQ",
       "bingx_symbol": "NCSKAMAT2USD-USDT",
       "bybit_symbol": "AMATUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "AMBA",
+      "asset_name": "Ambarella Inc.",
+      "category": "stock",
+      "qf_symbol": "AMBA.O",
+      "bingx_symbol": "NCSKAMBA2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -3553,11 +5263,29 @@
       "priority": 2
     },
     {
+      "symbol": "ANF",
+      "asset_name": "Abercrombie & Fitch Co.",
+      "category": "stock",
+      "qf_symbol": "ANF",
+      "bingx_symbol": "NCSKANF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "APD",
       "asset_name": "Air Products & Chemicals Inc.",
       "category": "stock",
       "qf_symbol": "APD",
       "bingx_symbol": "NCSKAPD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "APH",
+      "asset_name": "Amphenol Corporation",
+      "category": "stock",
+      "qf_symbol": "APH",
+      "bingx_symbol": "NCSKAPH2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -3571,12 +5299,30 @@
       "priority": 2
     },
     {
+      "symbol": "APO",
+      "asset_name": "Apollo Global Management Inc.",
+      "category": "stock",
+      "qf_symbol": "APO",
+      "bingx_symbol": "NCSKAPO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "APP",
       "asset_name": "Applovin Corp",
       "category": "stock",
       "qf_symbol": "APP",
       "bingx_symbol": "NCSKAPP2USD-USDT",
       "bybit_symbol": "APPSTOCKUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "ARGX",
+      "asset_name": "argenx SE",
+      "category": "stock",
+      "qf_symbol": "ARGX",
+      "bingx_symbol": "NCSKARGX2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -3598,6 +5344,15 @@
       "priority": 2
     },
     {
+      "symbol": "ASST",
+      "asset_name": "Strive Inc.",
+      "category": "stock",
+      "qf_symbol": "ASST",
+      "bingx_symbol": "NCSKASST2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "ASTS",
       "asset_name": "AST SpaceMobile Inc",
       "category": "stock",
@@ -3612,6 +5367,15 @@
       "category": "stock",
       "qf_symbol": "ASX",
       "bingx_symbol": "NCSKASX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "AUR",
+      "asset_name": "Aurora Innovation Inc.",
+      "category": "stock",
+      "qf_symbol": "AUR.OQ",
+      "bingx_symbol": "NCSKAUR2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -3670,6 +5434,15 @@
       "priority": 2
     },
     {
+      "symbol": "B",
+      "asset_name": "Barrick Mining Corporation",
+      "category": "stock",
+      "qf_symbol": "GOLD",
+      "bingx_symbol": "NCSKB2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "BA",
       "asset_name": "Boeing Co",
       "category": "stock",
@@ -3706,12 +5479,39 @@
       "priority": 2
     },
     {
+      "symbol": "BBAI",
+      "asset_name": "BigBear.ai Holdings Inc.",
+      "category": "stock",
+      "qf_symbol": "BBAI",
+      "bingx_symbol": "NCSKBBAI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "BBD",
+      "asset_name": "Banco Bradesco SA",
+      "category": "stock",
+      "qf_symbol": "BBD",
+      "bingx_symbol": "NCSKBBD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "BE",
       "asset_name": "Bloom Energy Corp.",
       "category": "stock",
       "qf_symbol": "BE",
       "bingx_symbol": "NCSKBE2USD-USDT",
       "bybit_symbol": "BEUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "BHP",
+      "asset_name": "BHP Group Ltd.",
+      "category": "stock",
+      "qf_symbol": "BHP",
+      "bingx_symbol": "NCSKBHP2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -3751,6 +5551,24 @@
       "priority": 2
     },
     {
+      "symbol": "BNTX",
+      "asset_name": "BioNTech SE",
+      "category": "stock",
+      "qf_symbol": "BNTX.OQ",
+      "bingx_symbol": "NCSKBNTX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "BNY",
+      "asset_name": "Bank of New York Mellon Corp.",
+      "category": "stock",
+      "qf_symbol": "BK",
+      "bingx_symbol": "NCSKBNY2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "BP",
       "asset_name": "BP PLC",
       "category": "stock",
@@ -3769,6 +5587,15 @@
       "priority": 2
     },
     {
+      "symbol": "BSX",
+      "asset_name": "Boston Scientific Corp.",
+      "category": "stock",
+      "qf_symbol": "BSX",
+      "bingx_symbol": "NCSKBSX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "BX",
       "asset_name": "Blackstone Inc",
       "category": "stock",
@@ -3778,12 +5605,39 @@
       "priority": 2
     },
     {
+      "symbol": "C",
+      "asset_name": "Citigroup Inc.",
+      "category": "stock",
+      "qf_symbol": "C",
+      "bingx_symbol": "NCSKC2USD-USDT",
+      "bybit_symbol": "CSTOCKUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "CART",
+      "asset_name": "Instacart (Maplebear Inc.)",
+      "category": "stock",
+      "qf_symbol": "CART",
+      "bingx_symbol": "NCSKCART2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "CAT",
       "asset_name": "Caterpillar Inc.",
       "category": "stock",
       "qf_symbol": "CAT",
       "bingx_symbol": "NCSKCAT2USD-USDT",
       "bybit_symbol": "CATSTOCKUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "CB",
+      "asset_name": "Chubb Limited",
+      "category": "stock",
+      "qf_symbol": "CB",
+      "bingx_symbol": "NCSKCB2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -3801,6 +5655,24 @@
       "category": "stock",
       "qf_symbol": "CCI",
       "bingx_symbol": "NCSKCCI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CCL",
+      "asset_name": "Carnival Corporation Ltd.",
+      "category": "stock",
+      "qf_symbol": "CCL",
+      "bingx_symbol": "NCSKCCL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CDE",
+      "asset_name": "Coeur Mining Inc.",
+      "category": "stock",
+      "qf_symbol": "CDE.N",
+      "bingx_symbol": "NCSKCDE2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -3841,6 +5713,15 @@
       "priority": 2
     },
     {
+      "symbol": "CLF",
+      "asset_name": "Cleveland-Cliffs Inc.",
+      "category": "stock",
+      "qf_symbol": "CLF",
+      "bingx_symbol": "NCSKCLF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "CLS",
       "asset_name": "Celestica Inc.",
       "category": "stock",
@@ -3856,6 +5737,42 @@
       "qf_symbol": "CLSK",
       "bingx_symbol": "NCSKCLSK2USD-USDT",
       "bybit_symbol": "CLSKUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "CMCSA",
+      "asset_name": "Comcast Corporation",
+      "category": "stock",
+      "qf_symbol": "CMCSA.OQ",
+      "bingx_symbol": "NCSKCMCSA2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CME",
+      "asset_name": "CME Group Inc.",
+      "category": "stock",
+      "qf_symbol": "CME",
+      "bingx_symbol": "NCSKCME2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CMG",
+      "asset_name": "Chipotle Mexican Grill Inc.",
+      "category": "stock",
+      "qf_symbol": "CMG",
+      "bingx_symbol": "NCSKCMG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CNC",
+      "asset_name": "Centene Corp.",
+      "category": "stock",
+      "qf_symbol": "CNC",
+      "bingx_symbol": "NCSKCNC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -3940,6 +5857,24 @@
       "priority": 2
     },
     {
+      "symbol": "CTSH",
+      "asset_name": "Cognizant Technology Solutions Corp.",
+      "category": "stock",
+      "qf_symbol": "CTSH.OQ",
+      "bingx_symbol": "NCSKCTSH2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "CVE",
+      "asset_name": "Cenovus Energy Inc.",
+      "category": "stock",
+      "qf_symbol": "CVE",
+      "bingx_symbol": "NCSKCVE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "CVNA",
       "asset_name": "Carvana Co",
       "category": "stock",
@@ -4012,6 +5947,15 @@
       "priority": 2
     },
     {
+      "symbol": "DHI",
+      "asset_name": "D R Horton Inc",
+      "category": "stock",
+      "qf_symbol": "DHI",
+      "bingx_symbol": "NCSKDHI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "DHR",
       "asset_name": "Danaher Corp.",
       "category": "stock",
@@ -4048,11 +5992,56 @@
       "priority": 2
     },
     {
+      "symbol": "DLR",
+      "asset_name": "Digital Realty Trust Inc.",
+      "category": "stock",
+      "qf_symbol": "DLR.N",
+      "bingx_symbol": "NCSKDLR2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "DTE",
+      "asset_name": "Deutsche Telekom AG",
+      "category": "stock",
+      "qf_symbol": "DTEd.CHI",
+      "bingx_symbol": "NCSKDTE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "DUK",
+      "asset_name": "Duke Energy Corp.",
+      "category": "stock",
+      "qf_symbol": "DUK",
+      "bingx_symbol": "NCSKDUK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "DUOL",
+      "asset_name": "Duolingo Inc.",
+      "category": "stock",
+      "qf_symbol": "DUOL.OQ",
+      "bingx_symbol": "NCSKDUOL2USD-USDT",
+      "bybit_symbol": "DUOLUSDT",
+      "priority": 2
+    },
+    {
       "symbol": "DVN",
       "asset_name": "Devon Energy Corp.",
       "category": "stock",
       "qf_symbol": "DVN",
       "bingx_symbol": "NCSKDVN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "DXCM",
+      "asset_name": "DexCom Inc.",
+      "category": "stock",
+      "qf_symbol": "DXCM.OQ",
+      "bingx_symbol": "NCSKDXC2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -4075,12 +6064,102 @@
       "priority": 2
     },
     {
+      "symbol": "EL",
+      "asset_name": "Estee Lauder Companies Inc.",
+      "category": "stock",
+      "qf_symbol": "EL",
+      "bingx_symbol": "NCSKEL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "ELF",
+      "asset_name": "e.l.f. Beauty Inc.",
+      "category": "stock",
+      "qf_symbol": "ELF.N",
+      "bingx_symbol": "NCSKELF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "ELV",
+      "asset_name": "Elevance Health Inc.",
+      "category": "stock",
+      "qf_symbol": "ANTM.K",
+      "bingx_symbol": "NCSKELV2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "EMR",
+      "asset_name": "Emerson Electric Co",
+      "category": "stock",
+      "qf_symbol": "EMR",
+      "bingx_symbol": "NCSKEMR2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "ENPH",
+      "asset_name": "Enphase Energy Inc.",
+      "category": "stock",
+      "qf_symbol": "ENPH",
+      "bingx_symbol": "NCSKENPH2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "ENVX",
+      "asset_name": "Enovix Corporation",
+      "category": "stock",
+      "qf_symbol": "ENVX",
+      "bingx_symbol": "NCSKENVX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "EOG",
+      "asset_name": "EOG Resources Inc.",
+      "category": "stock",
+      "qf_symbol": "EOG",
+      "bingx_symbol": "NCSKEOG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "EOSE",
+      "asset_name": "Eos Energy Enterprises Inc",
+      "category": "stock",
+      "qf_symbol": "EOSE",
+      "bingx_symbol": "NCSKEOSE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "EQIX",
+      "asset_name": "Equinix Inc",
+      "category": "stock",
+      "qf_symbol": "EQIX",
+      "bingx_symbol": "NCSKEQIX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "EQT",
       "asset_name": "EQT Corporation",
       "category": "stock",
       "qf_symbol": "EQT",
       "bingx_symbol": "NCSKEQT2USD-USDT",
       "bybit_symbol": "EQTUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "ESTC",
+      "asset_name": "Elastic NV",
+      "category": "stock",
+      "qf_symbol": "ESTC",
+      "bingx_symbol": "NCSKESTC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4093,11 +6172,92 @@
       "priority": 2
     },
     {
+      "symbol": "EXEL",
+      "asset_name": "Exelixis Inc.",
+      "category": "stock",
+      "qf_symbol": "EXEL",
+      "bingx_symbol": "NCSKEXEL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "EXPE",
+      "asset_name": "Expedia Inc.",
+      "category": "stock",
+      "qf_symbol": "EXPE.OQ",
+      "bingx_symbol": "NCSKEXPE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "F",
+      "asset_name": "Ford Motor Co",
+      "category": "stock",
+      "qf_symbol": "F",
+      "bingx_symbol": "NCSKF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FANG",
+      "asset_name": "Diamondback Energy Inc",
+      "category": "stock",
+      "qf_symbol": "FANG",
+      "bingx_symbol": "NCSKFANG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "FCX",
       "asset_name": "Freeport-McMoRan Inc",
       "category": "stock",
       "qf_symbol": "FCX",
       "bingx_symbol": "NCSKFCX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FDS",
+      "asset_name": "FactSet Research Systems Inc.",
+      "category": "stock",
+      "qf_symbol": "FDS",
+      "bingx_symbol": "NCSKFDS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FDX",
+      "asset_name": "Fedex Corp.",
+      "category": "stock",
+      "qf_symbol": "FDX",
+      "bingx_symbol": "NCSKFDX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FICO",
+      "asset_name": "Fair Isaac Corp.",
+      "category": "stock",
+      "qf_symbol": "FICO.K",
+      "bingx_symbol": "NCSKFICO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FIG",
+      "asset_name": "Figma, Inc.",
+      "category": "stock",
+      "qf_symbol": "FIG",
+      "bingx_symbol": "NCSKFIG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FIX",
+      "asset_name": "Comfort Systems USA, Inc.",
+      "category": "stock",
+      "qf_symbol": "FIX",
+      "bingx_symbol": "NCSKFIX2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -4120,6 +6280,24 @@
       "priority": 2
     },
     {
+      "symbol": "FN",
+      "asset_name": "Fabrinet",
+      "category": "stock",
+      "qf_symbol": "FN",
+      "bingx_symbol": "NCSKFN2USD-USDT",
+      "bybit_symbol": "FNUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "FNV",
+      "asset_name": "Franco Nevada Corp",
+      "category": "stock",
+      "qf_symbol": "FNV",
+      "bingx_symbol": "NCSKFNV2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "FORM",
       "asset_name": "FormFactor Inc.",
       "category": "stock",
@@ -4138,12 +6316,66 @@
       "priority": 2
     },
     {
+      "symbol": "FPS",
+      "asset_name": "Forgent Power Solutions, Inc.",
+      "category": "stock",
+      "qf_symbol": "FPS",
+      "bingx_symbol": "NCSKFPS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FRVO",
+      "asset_name": "Fervo Energy Company",
+      "category": "stock",
+      "qf_symbol": "FRVO",
+      "bingx_symbol": "NCSKFRVO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FSLR",
+      "asset_name": "First Solar Inc",
+      "category": "stock",
+      "qf_symbol": "FSLR",
+      "bingx_symbol": "NCSKFSLR2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FTNT",
+      "asset_name": "Fortinet Inc.",
+      "category": "stock",
+      "qf_symbol": "FTNT.OQ",
+      "bingx_symbol": "NCSKFTNT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "FUTU",
       "asset_name": "Futu Holdings Ltd",
       "category": "stock",
       "qf_symbol": "FUTU",
       "bingx_symbol": "NCSKFUTU2USD-USDT",
       "bybit_symbol": "FUTUUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "GD",
+      "asset_name": "General Dynamics Corp.",
+      "category": "stock",
+      "qf_symbol": "GD",
+      "bingx_symbol": "NCSKGD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "GDDY",
+      "asset_name": "GoDaddy Inc.",
+      "category": "stock",
+      "qf_symbol": "GDDY.K",
+      "bingx_symbol": "NCSKGDDY2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4192,6 +6424,33 @@
       "priority": 2
     },
     {
+      "symbol": "GM",
+      "asset_name": "General Motors Co",
+      "category": "stock",
+      "qf_symbol": "GM",
+      "bingx_symbol": "NCSKGM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "GNRC",
+      "asset_name": "Generac Holdings Inc.",
+      "category": "stock",
+      "qf_symbol": "GNRC",
+      "bingx_symbol": "NCSKGNRC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "GRAB",
+      "asset_name": "Grab Holdings Limited",
+      "category": "stock",
+      "qf_symbol": "GRAB",
+      "bingx_symbol": "NCSKGRAB2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "GS",
       "asset_name": "Goldman Sachs Group Inc.",
       "category": "stock",
@@ -4207,6 +6466,33 @@
       "qf_symbol": "GTLB",
       "bingx_symbol": "NCSKGTLB2USD-USDT",
       "bybit_symbol": "GTLBUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "HAL",
+      "asset_name": "Halliburton Company",
+      "category": "stock",
+      "qf_symbol": "HAL",
+      "bingx_symbol": "NCSKHAL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HBAN",
+      "asset_name": "Huntington Bancshares Incorporated",
+      "category": "stock",
+      "qf_symbol": "HBAN",
+      "bingx_symbol": "NCSKHBAN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HBM",
+      "asset_name": "Hudbay Minerals Inc.",
+      "category": "stock",
+      "qf_symbol": "HBM",
+      "bingx_symbol": "NCSKHBM2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4246,6 +6532,15 @@
       "priority": 2
     },
     {
+      "symbol": "HON",
+      "asset_name": "Honeywell International Inc.",
+      "category": "stock",
+      "qf_symbol": "HON",
+      "bingx_symbol": "NCSKHON2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "HOOD",
       "asset_name": "Robinhood Markets Inc.",
       "category": "stock",
@@ -4264,11 +6559,56 @@
       "priority": 2
     },
     {
+      "symbol": "HPQ",
+      "asset_name": "HP Inc.",
+      "category": "stock",
+      "qf_symbol": "HPQ",
+      "bingx_symbol": "NCSKHPQ2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HSBC",
+      "asset_name": "HSBC Holdings PLC ADR",
+      "category": "stock",
+      "qf_symbol": "HSBC.K",
+      "bingx_symbol": "NCSKHSBC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "HTZ",
       "asset_name": "Hertz Global Holdings Inc",
       "category": "stock",
       "qf_symbol": "HTZ",
       "bingx_symbol": "NCSKHTZ2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HUBS",
+      "asset_name": "HubSpot Inc.",
+      "category": "stock",
+      "qf_symbol": "HUBS.N",
+      "bingx_symbol": "NCSKHUBS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HUM",
+      "asset_name": "Humana Inc.",
+      "category": "stock",
+      "qf_symbol": "HUM",
+      "bingx_symbol": "NCSKHUM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "HWM",
+      "asset_name": "Howmet Aerospace Inc",
+      "category": "stock",
+      "qf_symbol": "HWM",
+      "bingx_symbol": "NCSKHWM2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -4291,6 +6631,24 @@
       "priority": 2
     },
     {
+      "symbol": "ICE",
+      "asset_name": "Intercontinental Exchange Inc",
+      "category": "stock",
+      "qf_symbol": "ICE",
+      "bingx_symbol": "NCSKICE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "ILMN",
+      "asset_name": "Illumina Inc.",
+      "category": "stock",
+      "qf_symbol": "ILMN.OQ",
+      "bingx_symbol": "NCSKILMN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "INTU",
       "asset_name": "Intuit Inc.",
       "category": "stock",
@@ -4306,6 +6664,24 @@
       "qf_symbol": "IONQ",
       "bingx_symbol": "NCSKIONQ2USD-USDT",
       "bybit_symbol": "IONQUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "IOT",
+      "asset_name": "Samsara Inc.",
+      "category": "stock",
+      "qf_symbol": "IOT.N",
+      "bingx_symbol": "NCSKIOT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "IRE",
+      "asset_name": "Iren SpA",
+      "category": "stock",
+      "qf_symbol": "IRE",
+      "bingx_symbol": "NCSKIRE2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4336,6 +6712,33 @@
       "priority": 2
     },
     {
+      "symbol": "JBL",
+      "asset_name": "Jabil Inc",
+      "category": "stock",
+      "qf_symbol": "JBL",
+      "bingx_symbol": "NCSKJBL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "JBLU",
+      "asset_name": "JetBlue Airways Corporation",
+      "category": "stock",
+      "qf_symbol": "JBLU",
+      "bingx_symbol": "NCSKJBLU2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "JCI",
+      "asset_name": "Johnson Controls International PLC",
+      "category": "stock",
+      "qf_symbol": "JCI",
+      "bingx_symbol": "NCSKJCI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "JD",
       "asset_name": "JD.Com Inc.",
       "category": "stock",
@@ -4351,6 +6754,24 @@
       "qf_symbol": "JNJ",
       "bingx_symbol": "NCSKJNJ2USD-USDT",
       "bybit_symbol": "JNJUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "JOBY",
+      "asset_name": "Joby Aviation Inc",
+      "category": "stock",
+      "qf_symbol": "JOBY",
+      "bingx_symbol": "NCSKJOBY2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "KEYS",
+      "asset_name": "Keysight Technologies Inc.",
+      "category": "stock",
+      "qf_symbol": "KEYS",
+      "bingx_symbol": "NCSKKEYS2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4372,6 +6793,15 @@
       "priority": 2
     },
     {
+      "symbol": "KMI",
+      "asset_name": "Kinder Morgan Inc.",
+      "category": "stock",
+      "qf_symbol": "KMI",
+      "bingx_symbol": "NCSKKMI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "KO",
       "asset_name": "Coca-Cola Co",
       "category": "stock",
@@ -4390,11 +6820,47 @@
       "priority": 2
     },
     {
+      "symbol": "KVUE",
+      "asset_name": "Kenvue Inc",
+      "category": "stock",
+      "qf_symbol": "KVUE",
+      "bingx_symbol": "NCSKKVUE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "LEN",
       "asset_name": "Lennar Corporation",
       "category": "stock",
       "qf_symbol": "LEN.N",
       "bingx_symbol": "NCSKLEN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LEU",
+      "asset_name": "Centrus Energy Corp.",
+      "category": "stock",
+      "qf_symbol": "LEU",
+      "bingx_symbol": "NCSKLEU2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LHX",
+      "asset_name": "L3Harris Technologies Inc",
+      "category": "stock",
+      "qf_symbol": "LHX",
+      "bingx_symbol": "NCSKLHX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LI",
+      "asset_name": "Klepierre SA",
+      "category": "stock",
+      "qf_symbol": "LIp",
+      "bingx_symbol": "NCSKLI2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -4435,12 +6901,39 @@
       "priority": 2
     },
     {
+      "symbol": "LNG",
+      "asset_name": "Cheniere Energy Inc.",
+      "category": "stock",
+      "qf_symbol": "LNG.N",
+      "bingx_symbol": "NCSKLNG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LOW",
+      "asset_name": "Lowe's Companies Inc.",
+      "category": "stock",
+      "qf_symbol": "LOW",
+      "bingx_symbol": "NCSKLOW2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "LRCX",
       "asset_name": "Lam Research Corp.",
       "category": "stock",
       "qf_symbol": "LRCX.OQ",
       "bingx_symbol": "NCSKLRCX2USD-USDT",
       "bybit_symbol": "LRCXUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "LSCC",
+      "asset_name": "Lattice Semiconductor Corp.",
+      "category": "stock",
+      "qf_symbol": "LSCC",
+      "bingx_symbol": "NCSKLSCC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4458,6 +6951,24 @@
       "category": "stock",
       "qf_symbol": "LUNR",
       "bingx_symbol": "NCSKLUNR2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LYFT",
+      "asset_name": "LYFT Inc.",
+      "category": "stock",
+      "qf_symbol": "LYFT.OQ",
+      "bingx_symbol": "NCSKLYFT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "LYG",
+      "asset_name": "Lloyds Banking Group PLC",
+      "category": "stock",
+      "qf_symbol": "LYG",
+      "bingx_symbol": "NCSKLYG2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -4489,6 +7000,24 @@
       "priority": 2
     },
     {
+      "symbol": "MCHP",
+      "asset_name": "Microchip Technology Inc.",
+      "category": "stock",
+      "qf_symbol": "MCHP.OQ",
+      "bingx_symbol": "NCSKMCHP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "MCK",
+      "asset_name": "McKesson Corp.",
+      "category": "stock",
+      "qf_symbol": "MCK",
+      "bingx_symbol": "NCSKMCK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "MDB",
       "asset_name": "Mongodb Inc.",
       "category": "stock",
@@ -4513,6 +7042,15 @@
       "qf_symbol": "MELI.OQ",
       "bingx_symbol": "NCSKMELI2USD-USDT",
       "bybit_symbol": "MELIUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "MGM",
+      "asset_name": "MGM Resorts International",
+      "category": "stock",
+      "qf_symbol": "MGM",
+      "bingx_symbol": "NCSKMGM2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4549,6 +7087,15 @@
       "qf_symbol": "MP",
       "bingx_symbol": "NCSKMP2USD-USDT",
       "bybit_symbol": "MPUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "MPC",
+      "asset_name": "Marathon Petroleum Corp.",
+      "category": "stock",
+      "qf_symbol": "MPC",
+      "bingx_symbol": "NCSKMPC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4597,6 +7144,24 @@
       "priority": 2
     },
     {
+      "symbol": "MS",
+      "asset_name": "Morgan Stanley",
+      "category": "stock",
+      "qf_symbol": "MS",
+      "bingx_symbol": "NCSKMS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "MSCI",
+      "asset_name": "Msci Inc.",
+      "category": "stock",
+      "qf_symbol": "MSCI.N",
+      "bingx_symbol": "NCSKMSCI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "MTSI",
       "asset_name": "MACOM Technology Solutions Holdings Inc.",
       "category": "stock",
@@ -4639,6 +7204,24 @@
       "qf_symbol": "NBIS",
       "bingx_symbol": "NCSKNBIS2USD-USDT",
       "bybit_symbol": "NBISUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "NCLH",
+      "asset_name": "Norwegian Cruise Line Holdings Ltd.",
+      "category": "stock",
+      "qf_symbol": "NCLH.K",
+      "bingx_symbol": "NCSKNCLH2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "NEE",
+      "asset_name": "NextEra Energy Inc.",
+      "category": "stock",
+      "qf_symbol": "NEE",
+      "bingx_symbol": "NCSKNEE2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4714,11 +7297,29 @@
       "priority": 2
     },
     {
+      "symbol": "NRG",
+      "asset_name": "NRG Energy Inc.",
+      "category": "stock",
+      "qf_symbol": "NRG",
+      "bingx_symbol": "NCSKNRG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "NTAP",
       "asset_name": "NetApp Inc.",
       "category": "stock",
       "qf_symbol": "NTAP.OQ",
       "bingx_symbol": "NCSKNTAP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "NTRA",
+      "asset_name": "Natera Inc.",
+      "category": "stock",
+      "qf_symbol": "NTRA",
+      "bingx_symbol": "NCSKNTRA2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -4732,12 +7333,39 @@
       "priority": 2
     },
     {
+      "symbol": "NUE",
+      "asset_name": "Nucor Corporation",
+      "category": "stock",
+      "qf_symbol": "NUE",
+      "bingx_symbol": "NCSKNUE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "NVO",
       "asset_name": "Novo Nordisk A/S",
       "category": "stock",
       "qf_symbol": "NVO",
       "bingx_symbol": "NCSKNVO2USD-USDT",
       "bybit_symbol": "NVOUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "NVS",
+      "asset_name": "Novartis AG",
+      "category": "stock",
+      "qf_symbol": "NVS",
+      "bingx_symbol": "NCSKNVS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "NXPI",
+      "asset_name": "NXP Semiconductors N.V.",
+      "category": "stock",
+      "qf_symbol": "NXPI.OQ",
+      "bingx_symbol": "NCSKNXPI2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4804,12 +7432,30 @@
       "priority": 2
     },
     {
+      "symbol": "OWL",
+      "asset_name": "Blue Owl Capital Inc.",
+      "category": "stock",
+      "qf_symbol": "OWL",
+      "bingx_symbol": "NCSKOWL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "OXY",
       "asset_name": "Occidental Petroleum Corp",
       "category": "stock",
       "qf_symbol": "OXY",
       "bingx_symbol": "NCSKOXY2USD-USDT",
       "bybit_symbol": "OXYUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "P",
+      "asset_name": "Everpure Inc.",
+      "category": "stock",
+      "qf_symbol": "PSTG",
+      "bingx_symbol": "NCSKP2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4837,6 +7483,15 @@
       "qf_symbol": "PBR",
       "bingx_symbol": "NCSKPBR2USD-USDT",
       "bybit_symbol": "PBRUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "PCG",
+      "asset_name": "PG&E Corporation",
+      "category": "stock",
+      "qf_symbol": "PCG",
+      "bingx_symbol": "NCSKPCG2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -4903,11 +7558,83 @@
       "priority": 2
     },
     {
+      "symbol": "PINS",
+      "asset_name": "Pinterest Inc.",
+      "category": "stock",
+      "qf_symbol": "PINS.K",
+      "bingx_symbol": "NCSKPINS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PL",
+      "asset_name": "Planet Labs PBC",
+      "category": "stock",
+      "qf_symbol": "PL",
+      "bingx_symbol": "NCSKPL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PLD",
+      "asset_name": "Prologis Inc.",
+      "category": "stock",
+      "qf_symbol": "PLD",
+      "bingx_symbol": "NCSKPLD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PLUG",
+      "asset_name": "Plug Power Inc.",
+      "category": "stock",
+      "qf_symbol": "PLUG",
+      "bingx_symbol": "NCSKPLUG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PM",
+      "asset_name": "Philip Morris International Inc.",
+      "category": "stock",
+      "qf_symbol": "PM",
+      "bingx_symbol": "NCSKPM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PNC",
+      "asset_name": "PNC Financial Services Group Inc.",
+      "category": "stock",
+      "qf_symbol": "PNC",
+      "bingx_symbol": "NCSKPNC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "PSX",
       "asset_name": "Phillips 66",
       "category": "stock",
       "qf_symbol": "PSX",
       "bingx_symbol": "NCSKPSX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PTC",
+      "asset_name": "PTC Inc.",
+      "category": "stock",
+      "qf_symbol": "PTC",
+      "bingx_symbol": "NCSKPTC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "PWR",
+      "asset_name": "Quanta Services Inc.",
+      "category": "stock",
+      "qf_symbol": "PWR",
+      "bingx_symbol": "NCSKPWR2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -4948,11 +7675,29 @@
       "priority": 2
     },
     {
+      "symbol": "QS",
+      "asset_name": "Quantumscape Corp",
+      "category": "stock",
+      "qf_symbol": "QS",
+      "bingx_symbol": "NCSKQS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "QUBT",
       "asset_name": "Quantum Computing Inc",
       "category": "stock",
       "qf_symbol": "QUBT",
       "bingx_symbol": "NCSKQUBT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "RACE",
+      "asset_name": "Ferrari N.V.",
+      "category": "stock",
+      "qf_symbol": "RACEm.BS",
+      "bingx_symbol": "NCSKRACE2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -4971,6 +7716,15 @@
       "category": "stock",
       "qf_symbol": "RBRK",
       "bingx_symbol": "NCSKRBRK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "RCL",
+      "asset_name": "Royal Caribbean Cruises Ltd.",
+      "category": "stock",
+      "qf_symbol": "RCL",
+      "bingx_symbol": "NCSKRCL2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -5011,6 +7765,15 @@
       "priority": 2
     },
     {
+      "symbol": "RIG",
+      "asset_name": "Transocean Ltd.",
+      "category": "stock",
+      "qf_symbol": "RIG",
+      "bingx_symbol": "NCSKRIG2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "RIO",
       "asset_name": "Rio Tinto PLC",
       "category": "stock",
@@ -5044,6 +7807,15 @@
       "qf_symbol": "RKLB",
       "bingx_symbol": "NCSKRKLB2USD-USDT",
       "bybit_symbol": "RKLBUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "RKT",
+      "asset_name": "Rocket Companies Inc.",
+      "category": "stock",
+      "qf_symbol": "RKT",
+      "bingx_symbol": "NCSKRKT2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -5083,11 +7855,92 @@
       "priority": 2
     },
     {
+      "symbol": "RVMD",
+      "asset_name": "Revolution Medicines Inc.",
+      "category": "stock",
+      "qf_symbol": "RVMD",
+      "bingx_symbol": "NCSKRVMD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "RY",
+      "asset_name": "Royal Bank of Canada",
+      "category": "stock",
+      "qf_symbol": "RY",
+      "bingx_symbol": "NCSKRY2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "S",
+      "asset_name": "SentinelOne Inc.",
+      "category": "stock",
+      "qf_symbol": "S",
+      "bingx_symbol": "NCSKS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SAIL",
+      "asset_name": "Sailpoint Inc",
+      "category": "stock",
+      "qf_symbol": "SAIL",
+      "bingx_symbol": "NCSKSAIL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SAP",
+      "asset_name": "SAP SE",
+      "category": "stock",
+      "qf_symbol": "SAPd.CHI",
+      "bingx_symbol": "NCSKSAP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "SBUX",
       "asset_name": "Starbucks Corp.",
       "category": "stock",
       "qf_symbol": "SBUX.OQ",
       "bingx_symbol": "NCSKSBUX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SCCO",
+      "asset_name": "Southern Copper Corp",
+      "category": "stock",
+      "qf_symbol": "SCCO.K",
+      "bingx_symbol": "NCSKSCCO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SCHW",
+      "asset_name": "Charles Schwab Corp.",
+      "category": "stock",
+      "qf_symbol": "SCHW.K",
+      "bingx_symbol": "NCSKSCHW2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SE",
+      "asset_name": "Sea Ltd.",
+      "category": "stock",
+      "qf_symbol": "SE",
+      "bingx_symbol": "NCSKSE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SHEL",
+      "asset_name": "Shell PLC",
+      "category": "stock",
+      "qf_symbol": "RDSAa.CHI",
+      "bingx_symbol": "NCSKSHEL2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -5119,6 +7972,15 @@
       "priority": 2
     },
     {
+      "symbol": "SLB",
+      "asset_name": "Schlumberger N.V.",
+      "category": "stock",
+      "qf_symbol": "SLB",
+      "bingx_symbol": "NCSKSLB2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "SMCI",
       "asset_name": "Super Micro Computer Inc.",
       "category": "stock",
@@ -5134,6 +7996,24 @@
       "qf_symbol": "SMR",
       "bingx_symbol": "NCSKSMR2USD-USDT",
       "bybit_symbol": "SMRUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "SMTC",
+      "asset_name": "Semtech Corporation",
+      "category": "stock",
+      "qf_symbol": "SMTC",
+      "bingx_symbol": "NCSKSMTC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SNAP",
+      "asset_name": "Snap Inc.",
+      "category": "stock",
+      "qf_symbol": "SNAP.K",
+      "bingx_symbol": "NCSKSNAP2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -5182,12 +8062,39 @@
       "priority": 2
     },
     {
+      "symbol": "SOUN",
+      "asset_name": "SoundHound AI, Inc.",
+      "category": "stock",
+      "qf_symbol": "SOUN",
+      "bingx_symbol": "NCSKSOUN2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SPCE",
+      "asset_name": "Virgin Galactic Holdings Inc",
+      "category": "stock",
+      "qf_symbol": "SPCE",
+      "bingx_symbol": "NCSKSPCE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "SPCX",
       "asset_name": "Space Exploration Technologies Corp.",
       "category": "stock",
       "qf_symbol": "SPCX",
       "bingx_symbol": "NCSKSPCX2USD-USDT",
       "bybit_symbol": "SPCXUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "SPGI",
+      "asset_name": "S&P Global Inc",
+      "category": "stock",
+      "qf_symbol": "SPGI",
+      "bingx_symbol": "NCSKSPGI2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -5218,12 +8125,57 @@
       "priority": 2
     },
     {
+      "symbol": "SWKS",
+      "asset_name": "Skyworks Solutions Inc.",
+      "category": "stock",
+      "qf_symbol": "SWKS.OQ",
+      "bingx_symbol": "NCSKSWKS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SYK",
+      "asset_name": "Stryker Corp.",
+      "category": "stock",
+      "qf_symbol": "SYK",
+      "bingx_symbol": "NCSKSYK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "T",
+      "asset_name": "AT&T Inc.",
+      "category": "stock",
+      "qf_symbol": "T",
+      "bingx_symbol": "NCSKT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "TCOM",
+      "asset_name": "Trip.com Group Ltd.",
+      "category": "stock",
+      "qf_symbol": "TCOM",
+      "bingx_symbol": "NCSKTCOM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "TEAM",
       "asset_name": "Atlassian Corporation PLC",
       "category": "stock",
       "qf_symbol": "TEAM.OQ",
       "bingx_symbol": "NCSKTEAM2USD-USDT",
       "bybit_symbol": "TEAMUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "TECK",
+      "asset_name": "Teck Resources Limited",
+      "category": "stock",
+      "qf_symbol": "TECK.K",
+      "bingx_symbol": "NCSKTECK2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -5272,6 +8224,33 @@
       "priority": 2
     },
     {
+      "symbol": "TMO",
+      "asset_name": "Thermo Fisher Scientific Inc.",
+      "category": "stock",
+      "qf_symbol": "TMO",
+      "bingx_symbol": "NCSKTMO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "TMUS",
+      "asset_name": "T-Mobile US Inc.",
+      "category": "stock",
+      "qf_symbol": "TMUS.OQ",
+      "bingx_symbol": "NCSKTMUS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "TOST",
+      "asset_name": "Toast Inc",
+      "category": "stock",
+      "qf_symbol": "TOST",
+      "bingx_symbol": "NCSKTOST2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "TSEM",
       "asset_name": "Tower Semiconductor Ltd.",
       "category": "stock",
@@ -5287,6 +8266,33 @@
       "qf_symbol": "TSM",
       "bingx_symbol": "NCSKTSMU2USD-USDT",
       "bybit_symbol": "TSMUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "TT",
+      "asset_name": "Trane Technologies PLC",
+      "category": "stock",
+      "qf_symbol": "TT",
+      "bingx_symbol": "NCSKTT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "TTD",
+      "asset_name": "Trade Desk Inc.",
+      "category": "stock",
+      "qf_symbol": "TTD.OQ",
+      "bingx_symbol": "NCSKTTD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "TTE",
+      "asset_name": "TotalEnergies SE",
+      "category": "stock",
+      "qf_symbol": "FPp.CHI",
+      "bingx_symbol": "NCSKTTE2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -5335,12 +8341,39 @@
       "priority": 2
     },
     {
+      "symbol": "U",
+      "asset_name": "Unity Software Inc.",
+      "category": "stock",
+      "qf_symbol": "U",
+      "bingx_symbol": "NCSKU2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "UAL",
+      "asset_name": "United Airlines Holdings Inc.",
+      "category": "stock",
+      "qf_symbol": "UAL.OQ",
+      "bingx_symbol": "NCSKUAL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "UBER",
       "asset_name": "Uber Technologies Inc.",
       "category": "stock",
       "qf_symbol": "UBER.K",
       "bingx_symbol": "NCSKUBER2USD-USDT",
       "bybit_symbol": "UBERUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "ULTA",
+      "asset_name": "Ulta Beauty Inc.",
+      "category": "stock",
+      "qf_symbol": "ULTA.OQ",
+      "bingx_symbol": "NCSKULTA2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -5362,6 +8395,33 @@
       "priority": 2
     },
     {
+      "symbol": "UNP",
+      "asset_name": "Union Pacific Corp.",
+      "category": "stock",
+      "qf_symbol": "UNP",
+      "bingx_symbol": "NCSKUNP2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "UPS",
+      "asset_name": "United Parcel Service Inc.",
+      "category": "stock",
+      "qf_symbol": "UPS",
+      "bingx_symbol": "NCSKUPS2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "URI",
+      "asset_name": "United Rentals Inc.",
+      "category": "stock",
+      "qf_symbol": "URI",
+      "bingx_symbol": "NCSKURI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "USAR",
       "asset_name": "USA Rare Earth Inc",
       "category": "stock",
@@ -5380,11 +8440,29 @@
       "priority": 2
     },
     {
+      "symbol": "VALE",
+      "asset_name": "Vale SA",
+      "category": "stock",
+      "qf_symbol": "VALE.K",
+      "bingx_symbol": "NCSKVALE2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "VEEV",
       "asset_name": "Veeva Systems Inc",
       "category": "stock",
       "qf_symbol": "VEEV",
       "bingx_symbol": "NCSKVEEV2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "VG",
+      "asset_name": "Venture Global Inc",
+      "category": "stock",
+      "qf_symbol": "VG",
+      "bingx_symbol": "NCSKVG2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -5416,6 +8494,15 @@
       "priority": 2
     },
     {
+      "symbol": "VLO",
+      "asset_name": "Valero Energy Corporation",
+      "category": "stock",
+      "qf_symbol": "VLO",
+      "bingx_symbol": "NCSKVLO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "VRT",
       "asset_name": "Vertiv Holdings Co",
       "category": "stock",
@@ -5443,6 +8530,15 @@
       "priority": 2
     },
     {
+      "symbol": "VZ",
+      "asset_name": "Verizon Communications Inc.",
+      "category": "stock",
+      "qf_symbol": "VZ",
+      "bingx_symbol": "NCSKVZ2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "WDC",
       "asset_name": "Western Digital Corp",
       "category": "stock",
@@ -5458,6 +8554,15 @@
       "qf_symbol": "WEN",
       "bingx_symbol": "NCSKWEN2USD-USDT",
       "bybit_symbol": "WENSTOCKUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "WFC",
+      "asset_name": "Wells Fargo & Co",
+      "category": "stock",
+      "qf_symbol": "WFC",
+      "bingx_symbol": "NCSKWFC2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -5479,6 +8584,24 @@
       "priority": 2
     },
     {
+      "symbol": "WPM",
+      "asset_name": "Wheaton Precious Metals Corp.",
+      "category": "stock",
+      "qf_symbol": "WPM",
+      "bingx_symbol": "NCSKWPM2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "WULF",
+      "asset_name": "Terawulf Inc",
+      "category": "stock",
+      "qf_symbol": "WULF",
+      "bingx_symbol": "NCSKWULF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "XOM",
       "asset_name": "Exxon Mobil Corp.",
       "category": "stock",
@@ -5494,6 +8617,15 @@
       "qf_symbol": "XP",
       "bingx_symbol": "NCSKXP2USD-USDT",
       "bybit_symbol": "XPUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "XYZ",
+      "asset_name": "Block Inc.",
+      "category": "stock",
+      "qf_symbol": "SQ",
+      "bingx_symbol": "NCSKXYZ2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -5542,6 +8674,15 @@
       "priority": 1
     },
     {
+      "symbol": "SCHD",
+      "asset_name": "Schwab U.S. Dividend Equity ETF",
+      "category": "etf",
+      "qf_symbol": "SCHD",
+      "bingx_symbol": "NCSKSCHD2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 1
+    },
+    {
       "symbol": "SMH",
       "asset_name": "VanEck Semiconductor ETF",
       "category": "etf",
@@ -5587,6 +8728,15 @@
       "priority": 1
     },
     {
+      "symbol": "ARGT",
+      "asset_name": "Global X MSCI Argentina ETF",
+      "category": "etf",
+      "qf_symbol": "ARGT",
+      "bingx_symbol": "NCSKARGT2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "ARKK",
       "asset_name": "ARK Innovation ETF",
       "category": "etf",
@@ -5596,12 +8746,48 @@
       "priority": 2
     },
     {
+      "symbol": "BOIL",
+      "asset_name": "ProShares Ultra Bloomberg Natural Gas",
+      "category": "etf",
+      "qf_symbol": "BOIL",
+      "bingx_symbol": "NCSKBOILUSDT-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "BOTZ",
+      "asset_name": "Global X Robotics & Artificial Intelligence ETF",
+      "category": "etf",
+      "qf_symbol": "BOTZ",
+      "bingx_symbol": "NCSKBOTZ2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "COPX",
+      "asset_name": "Global X Copper Miners ETF",
+      "category": "etf",
+      "qf_symbol": "COPX",
+      "bingx_symbol": "NCSKCOPX2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "DRAM",
       "asset_name": "Roundhill Memory ETF",
       "category": "etf",
       "qf_symbol": "DRAM",
       "bingx_symbol": "NCSKDRAM2USD-USDT",
       "bybit_symbol": "DRAMUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "EEM",
+      "asset_name": "iShares MSCI Emerging Markets ETF",
+      "category": "etf",
+      "qf_symbol": "EEM",
+      "bingx_symbol": "NCSKEEM2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -5623,12 +8809,39 @@
       "priority": 2
     },
     {
+      "symbol": "FBTC",
+      "asset_name": "Fidelity Wise Origin Bitcoin Trust",
+      "category": "etf",
+      "qf_symbol": "FBTC",
+      "bingx_symbol": "NCSKFBTC2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "FXI",
+      "asset_name": "iShares China Large-Cap ETF",
+      "category": "etf",
+      "qf_symbol": "FXI",
+      "bingx_symbol": "NCSKFXI2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "GDX",
       "asset_name": "VanEck Gold Miners ETF",
       "category": "etf",
       "qf_symbol": "GDX",
       "bingx_symbol": "NCSKGDX2USD-USDT",
       "bybit_symbol": "GDXUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "GLD",
+      "asset_name": "SPDR Gold Trust",
+      "category": "etf",
+      "qf_symbol": "GLD",
+      "bingx_symbol": "NCSKGLD2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     },
     {
@@ -5641,11 +8854,56 @@
       "priority": 2
     },
     {
+      "symbol": "IEF",
+      "asset_name": "iShare 7-10 Year Treasury Bond ETF",
+      "category": "etf",
+      "qf_symbol": "IEF.OQ",
+      "bingx_symbol": "NCSKIEF2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
       "symbol": "INDA",
       "asset_name": "iShares MSCI India ETF",
       "category": "etf",
       "qf_symbol": "INDA",
       "bingx_symbol": "NCSKINDA2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "OIH",
+      "asset_name": "VanEck Oil Services ETF",
+      "category": "etf",
+      "qf_symbol": "OIH",
+      "bingx_symbol": "NCSKOIH2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SIL",
+      "asset_name": "Global X Silver Miners ETF",
+      "category": "etf",
+      "qf_symbol": "SIL",
+      "bingx_symbol": "NCSKSIL2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "SLV",
+      "asset_name": "iShares Silver Trust",
+      "category": "etf",
+      "qf_symbol": "SLV",
+      "bingx_symbol": "NCSKSLV2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "URA",
+      "asset_name": "Global X Uranium ETF",
+      "category": "etf",
+      "qf_symbol": "URA",
+      "bingx_symbol": "NCSKURA2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -5664,6 +8922,24 @@
       "category": "etf",
       "qf_symbol": "USO",
       "bingx_symbol": "NCSKUSO2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "VGK",
+      "asset_name": "Vanguard FTSE Europe ETF",
+      "category": "etf",
+      "qf_symbol": "VGK",
+      "bingx_symbol": "NCSKVGK2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "XLB",
+      "asset_name": "Materials Select Sector SPDR Fund",
+      "category": "etf",
+      "qf_symbol": "XLB",
+      "bingx_symbol": "NCSKXLB2USD-USDT",
       "bybit_symbol": null,
       "priority": 2
     },
@@ -5710,6 +8986,24 @@
       "qf_symbol": "XLV",
       "bingx_symbol": "NCSKXLV2USD-USDT",
       "bybit_symbol": "XLVUSDT",
+      "priority": 2
+    },
+    {
+      "symbol": "XLY",
+      "asset_name": "Consumer Discretionary Select Sector SPDR Fund",
+      "category": "etf",
+      "qf_symbol": "XLY",
+      "bingx_symbol": "NCSKXLY2USD-USDT",
+      "bybit_symbol": null,
+      "priority": 2
+    },
+    {
+      "symbol": "XME",
+      "asset_name": "SPDR S&P Metals and Mining ETF",
+      "category": "etf",
+      "qf_symbol": "XME",
+      "bingx_symbol": "NCSKXME2USD-USDT",
+      "bybit_symbol": null,
       "priority": 2
     }
   ]

@@ -93,14 +93,24 @@ def build_and_save_catalog() -> dict[str, list[dict[str, Any]]]:
             if snd:
                 qf_etfs[snd] = info
 
-    # 2. Fetch BingX tickers
+    # 2. Fetch all BingX perpetual contracts (authoritative quote/contracts with DB fallback)
     bingx_tickers: list[str] = []
     try:
-        r_bng = requests.get("https://open-api.bingx.com/openApi/swap/v2/quote/ticker", timeout=10)
+        r_bng = requests.get("https://open-api.bingx.com/openApi/swap/v2/quote/contracts", timeout=12)
         if r_bng.status_code == 200:
             bingx_tickers = [it.get("symbol", "") for it in r_bng.json().get("data", [])]
     except Exception as err:
-        logger.warning("Error fetching BingX tickers for catalog: %s", err)
+        logger.warning("Error fetching BingX contracts for catalog from API: %s", err)
+
+    if not bingx_tickers:
+        try:
+            from app.db.connection import engine
+            from sqlalchemy.orm import Session
+            from sqlalchemy import text
+            with Session(engine) as session:
+                bingx_tickers = list(session.execute(text("SELECT COALESCE(api_symbol, symbol) FROM instruments WHERE exchange = 'bingx'")).scalars().all())
+        except Exception as exc:
+            logger.warning("Error fetching BingX contracts from DB fallback: %s", exc)
 
     # 3. Load verified Bybit Stock/ETF map from DB to avoid crypto collisions
     bybit_stock_map: dict[str, str] = {}

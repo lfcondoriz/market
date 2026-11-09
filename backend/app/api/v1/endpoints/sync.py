@@ -21,9 +21,9 @@ class TriggerSyncRequest(BaseModel):
         default="funding",
         description="Target pipeline to execute.",
     )
-    exchange: Literal["all", "bybit", "bingx", "binance"] = Field(
+    exchange: Literal["all", "bybit", "bingx", "binance", "hyperliquid"] = Field(
         default="all",
-        description="Exchange to sync (bybit, bingx, binance, or all).",
+        description="Exchange to sync (bybit, bingx, binance, hyperliquid, or all).",
     )
 
 
