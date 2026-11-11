@@ -145,7 +145,7 @@ def ingest_hyperliquid_funding_history_for_symbol(
             t_ms = r.get("time")
             rate_raw = r.get("fundingRate")
             if t_ms and rate_raw is not None:
-                dt = datetime.fromtimestamp(t_ms / 1000.0, tz=timezone.utc)
+                dt = datetime.fromtimestamp(int(t_ms) // 1000, tz=timezone.utc).replace(second=0, microsecond=0)
                 records.append({
                     "exchange": "hyperliquid",
                     "category": category,

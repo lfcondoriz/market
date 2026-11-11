@@ -23,6 +23,20 @@ interface SubChartPaneProps {
 const DEFAULT_HEIGHT = 190;
 const MIN_HEIGHT = 90;
 
+function sanitizeChartData<T extends { time: any }>(data: T[]): T[] {
+  if (!data || data.length === 0) return [];
+  const map = new Map<number, T>();
+  for (const item of data) {
+    const t = typeof item.time === 'number' ? item.time : Number(item.time);
+    if (!isNaN(t)) {
+      map.set(t, item);
+    }
+  }
+  return Array.from(map.entries())
+    .sort(([t1], [t2]) => t1 - t2)
+    .map(([, item]) => item);
+}
+
 export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => {
   const {
     activeSymbol,
@@ -239,7 +253,7 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
       value: d.funding_rate_percentage,
     }));
 
-    series.setData(areaData);
+    series.setData(sanitizeChartData(areaData));
 
     if (highlightWeekends && markersRef.current) {
       const weekendMarkers = data
@@ -251,7 +265,7 @@ export const SubChartPane: React.FC<SubChartPaneProps> = ({ data, loading }) => 
           color: '#2962ff',
           size: 1,
         }));
-      markersRef.current.setMarkers(weekendMarkers);
+      markersRef.current.setMarkers(sanitizeChartData(weekendMarkers));
     } else if (markersRef.current) {
       markersRef.current.setMarkers([]);
     }

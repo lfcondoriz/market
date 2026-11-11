@@ -56,6 +56,20 @@ const TIME_RANGES: { id: TimeRangePreset; label: string; days: number | null }[]
 const getSeriesKey = (s: { symbol: string; exchange?: string }) =>
   `${(s.exchange || 'bybit').toLowerCase()}_${s.symbol.toUpperCase()}`;
 
+function sanitizeChartData<T extends { time: any }>(data: T[]): T[] {
+  if (!data || data.length === 0) return [];
+  const map = new Map<number, T>();
+  for (const item of data) {
+    const t = typeof item.time === 'number' ? item.time : Number(item.time);
+    if (!isNaN(t)) {
+      map.set(t, item);
+    }
+  }
+  return Array.from(map.entries())
+    .sort(([t1], [t2]) => t1 - t2)
+    .map(([, item]) => item);
+}
+
 export const FundingComparator: React.FC = () => {
   const {
     compareItems,
@@ -569,7 +583,7 @@ export const FundingComparator: React.FC = () => {
             : d.funding_rate_percentage,
       }));
 
-      series.setData(formattedData);
+      series.setData(sanitizeChartData(formattedData));
 
       // Weekend Markers matching curve color with fixed uniform size
       if (item.visible && showWeekendDots && item.data.length > 0 && markers) {
@@ -582,7 +596,7 @@ export const FundingComparator: React.FC = () => {
             color: item.color,
             size: 1,
           }));
-        markers.setMarkers(weekendMarkers);
+        markers.setMarkers(sanitizeChartData(weekendMarkers));
       } else if (markers) {
         markers.setMarkers([]);
       }
@@ -639,7 +653,7 @@ export const FundingComparator: React.FC = () => {
           },
         });
       }
-      combinedSeriesRef.current.setData(combinedSeriesData.points);
+      combinedSeriesRef.current.setData(sanitizeChartData(combinedSeriesData.points));
     } else if (combinedSeriesRef.current) {
       combinedSeriesRef.current.applyOptions({ visible: false });
     }

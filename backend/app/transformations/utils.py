@@ -6,8 +6,10 @@ def to_datetime(value: str | int | None) -> datetime | None:
     if not value or value == "0":
         return None
 
+    # Truncate fractional milliseconds to integer seconds to avoid microsecond jitter
+    ts_seconds = int(value) // 1000
     return datetime.fromtimestamp(
-        int(value) / 1000,
+        ts_seconds,
         tz=timezone.utc,
     )
 

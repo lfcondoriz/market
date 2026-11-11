@@ -145,17 +145,25 @@ def get_funding_rate_history(
         records.reverse()
 
         points: list[FundingRatePoint] = []
+        seen_timestamps: set[int] = set()
         for r in records:
+            ts = int(r.funding_rate_timestamp.timestamp())
+            if ts in seen_timestamps:
+                continue
+            seen_timestamps.add(ts)
             val = float(r.funding_rate)
             points.append(
                 FundingRatePoint(
-                    time=int(r.funding_rate_timestamp.timestamp()),
+                    time=ts,
                     timestamp_iso=r.funding_rate_timestamp,
                     value=val,
                     funding_rate=val,
                     funding_rate_percentage=round(val * 100, 6),
                 )
             )
+
+        # Strictly order points ascending by time for Lightweight Charts
+        points.sort(key=lambda p: p.time)
 
         return FundingRateHistoryResponse(
             exchange=active_exchange,
