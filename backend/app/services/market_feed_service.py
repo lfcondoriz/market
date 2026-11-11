@@ -70,52 +70,96 @@ def get_us_stock_market_status() -> tuple[bool, str]:
 def fetch_crypto_underlying_spot(symbols: list[str]) -> dict[str, dict[str, float]]:
     """
     Quantfury executes crypto orders directly against Binance Spot book with zero fees.
-    This provides an instant, zero-downtime feed of the exact bid/ask book mirrored by QF.
+    Uses Binance single bulk bookTicker endpoint for instant sub-second resolution.
     """
     quotes: dict[str, dict[str, float]] = {}
-    for sym in symbols:
-        clean = sym.replace("/", "")
-        try:
-            r = requests.get(f"https://api.binance.com/api/v3/ticker/bookTicker?symbol={clean}", timeout=4)
-            if r.status_code == 200:
-                data = r.json()
-                bid = float(data.get("bidPrice") or 0.0)
-                ask = float(data.get("askPrice") or 0.0)
-                if bid > 0 and ask > 0:
-                    quotes[sym] = {"bid": round(bid, 4), "ask": round(ask, 4), "last": round(bid, 4)}
-        except Exception as err:
-            logger.warning("Error fetching underlying spot for %s: %s", clean, err)
+    try:
+        r = requests.get("https://api.binance.com/api/v3/ticker/bookTicker", timeout=5)
+        if r.status_code == 200:
+            book_map = {it.get("symbol", ""): it for it in r.json()}
+            for sym in symbols:
+                clean = sym.replace("/", "").upper()
+                tick = book_map.get(clean)
+                if tick:
+                    bid = float(tick.get("bidPrice") or 0.0)
+                    ask = float(tick.get("askPrice") or 0.0)
+                    if bid > 0 and ask > 0:
+                        quotes[sym] = {"bid": round(bid, 4), "ask": round(ask, 4), "last": round(bid, 4)}
+    except Exception as err:
+        logger.warning("Error fetching bulk Binance spot bookTicker: %s", err)
     return quotes
+
+
+def fetch_stock_underlying_fallback() -> dict[str, dict[str, float]]:
+    """
+    Fallback prices for stocks/ETFs from DB funding_metrics_summary when QF /price is rate-limited.
+    """
+    quotes: dict[str, dict[str, float]] = {}
+    try:
+        from app.db.connection import engine
+        from sqlalchemy.orm import Session
+        from sqlalchemy import text
+        with Session(engine) as session:
+            rows = session.execute(
+                text("""
+                    SELECT symbol, last_price 
+                    FROM funding_metrics_summary 
+                    WHERE exchange IN ('bingx', 'bybit') AND last_price IS NOT NULL AND last_price > 0
+                """)
+            ).fetchall()
+            for r in rows:
+                sym = str(r[0]).upper().replace("-USDT", "").replace("USDT", "")
+                lp = float(r[1])
+                quotes[sym] = {"bid": lp, "ask": lp, "last": lp}
+    except Exception as exc:
+        logger.warning("Error loading stock fallback prices from DB: %s", exc)
+    return quotes
+
+
+_QF_BLOCKED_UNTIL: float = 0.0
 
 
 def fetch_quantfury_trades_batch(short_names: list[str]) -> tuple[dict[str, dict[str, float]], str]:
     """
     Fetch real-time Bid, Ask, and Last prices directly from Quantfury's native /price endpoint.
-    Uses 30-second cache with persistent in-memory fallback to prevent 429 rate limits.
-    Falls back gracefully to Binance Spot bookTicker if Quantfury encounters any connectivity issue.
+    Uses 30-second cache with persistent in-memory and database fallback to prevent 429 rate limits.
+    Falls back gracefully to Binance Spot and DB prices if Quantfury encounters any connectivity issue.
     """
-    global _QF_CACHE, _QF_CACHE_TIMESTAMP, _QF_LAST_SOURCE
+    global _QF_CACHE, _QF_CACHE_TIMESTAMP, _QF_LAST_SOURCE, _QF_BLOCKED_UNTIL
     now = time.time()
     
     # Return fresh cache if within TTL (30 seconds)
     if _QF_CACHE and (now - _QF_CACHE_TIMESTAMP) < 30.0:
         return _QF_CACHE, _QF_LAST_SOURCE
 
+    # If currently backoff-throttled due to 429, don't spam QF; use fast fallbacks
+    if now < _QF_BLOCKED_UNTIL:
+        if _QF_CACHE:
+            return _QF_CACHE, "Feed Directo QF (Caché 429)"
+        spot_fallback = fetch_crypto_underlying_spot(short_names)
+        stock_fallback = fetch_stock_underlying_fallback()
+        combined = {**stock_fallback, **spot_fallback}
+        if combined:
+            _QF_CACHE = combined
+            _QF_CACHE_TIMESTAMP = now
+            _QF_LAST_SOURCE = "Feed Spot QF (Binance/DB)"
+            return combined, _QF_LAST_SOURCE
+
     url = f"{QUANTFURY_BASE_URL}/price"
     parsed: dict[str, dict[str, float]] = {}
-    chunk_size = 80
+    chunk_size = 100
     chunks = [short_names[i:i + chunk_size] for i in range(0, len(short_names), chunk_size)] if short_names else []
 
     try:
         for idx, chunk in enumerate(chunks):
             if idx > 0:
-                time.sleep(0.08)  # Gentle spacing to avoid 429 rate limiter
+                time.sleep(0.05)
             resp = cffi_requests.post(
                 url,
                 headers=QUANTFURY_HEADERS,
                 json={"shortNames": chunk},
                 impersonate="chrome120",
-                timeout=8,
+                timeout=5,
             )
             if resp.status_code == 200:
                 data = resp.json().get("data", [])
@@ -138,7 +182,8 @@ def fetch_quantfury_trades_batch(short_names: list[str]) -> tuple[dict[str, dict
                         "last": round(last_p, 4),
                     }
             elif resp.status_code == 429:
-                logger.warning("Quantfury /price rate limit (429) hit. Reusing cached prices.")
+                logger.warning("Quantfury /price rate limit (429) hit. Backing off for 120s.")
+                _QF_BLOCKED_UNTIL = now + 120.0
                 if _QF_CACHE:
                     if parsed:
                         _QF_CACHE.update(parsed)
@@ -160,13 +205,15 @@ def fetch_quantfury_trades_batch(short_names: list[str]) -> tuple[dict[str, dict
     if _QF_CACHE and (now - _QF_CACHE_TIMESTAMP) < 600.0:
         return _QF_CACHE, "Feed Directo QF (Caché)"
 
-    # Fallback to underlying exchange order book (Binance Spot for crypto)
+    # Fallback to underlying exchange order book (Binance Spot for crypto + DB for stocks)
     spot_fallback = fetch_crypto_underlying_spot(short_names)
-    if spot_fallback:
-        _QF_CACHE = spot_fallback
+    stock_fallback = fetch_stock_underlying_fallback()
+    combined = {**stock_fallback, **spot_fallback}
+    if combined:
+        _QF_CACHE = combined
         _QF_CACHE_TIMESTAMP = now
-        _QF_LAST_SOURCE = "Feed Spot QF (Binance)"
-        return spot_fallback, _QF_LAST_SOURCE
+        _QF_LAST_SOURCE = "Feed Spot QF (Binance/DB)"
+        return combined, _QF_LAST_SOURCE
 
     return _QF_CACHE or {}, _QF_LAST_SOURCE
 
