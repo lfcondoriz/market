@@ -24,6 +24,7 @@ _LOCKS: dict[str, threading.Lock] = {
     "instruments": threading.Lock(),
     "funding": threading.Lock(),
     "dividends": threading.Lock(),
+    "regimes": threading.Lock(),
 }
 
 
@@ -262,6 +263,66 @@ def run_dividends_pipeline(
     except Exception as exc:
         err_msg = str(exc)
         logger.exception("Error in dividends pipeline: %s", err_msg)
+        finish_pipeline_run(
+            run_id=run.id,
+            status="failed",
+            error_message=err_msg,
+        )
+        return {
+            "status": "failed",
+            "run_id": run.id,
+            "error": err_msg,
+        }
+    finally:
+        lock.release()
+
+
+def run_regimes_pipeline(
+    trigger_type: str = "scheduled",
+) -> dict[str, Any]:
+    """
+    Orchestrated verification and audit of exchange trading regimes (24/7 vs 18h market close).
+    Runs post-market close (18:15 ART / 21:15 UTC Mon-Fri) to detect any broker schedule migrations.
+    """
+    lock = _LOCKS["regimes"]
+    if not lock.acquire(blocking=False):
+        msg = "Regimes pipeline is already running. Skipping concurrent execution."
+        logger.warning(msg)
+        return {"status": "skipped", "message": msg}
+
+    run = create_pipeline_run(
+        pipeline_name="regimes",
+        exchange="bingx",
+        trigger_type=trigger_type,
+    )
+    start_time = time.time()
+
+    try:
+        from app.services.dividends.regime_service import get_bingx_contract_regimes
+        logger.info("Pipeline: Auditing BingX contract trading regimes...")
+        regimes_map = get_bingx_contract_regimes()
+        count = len(regimes_map)
+
+        finish_pipeline_run(
+            run_id=run.id,
+            status="success",
+            records_inserted=count,
+        )
+        duration_s = round(time.time() - start_time, 2)
+        logger.info(
+            "Regimes pipeline completed successfully in %ss. Total contracts checked: %d",
+            duration_s,
+            count,
+        )
+        return {
+            "status": "success",
+            "run_id": run.id,
+            "records_inserted": count,
+            "duration_seconds": duration_s,
+        }
+    except Exception as exc:
+        err_msg = str(exc)
+        logger.exception("Error in regimes pipeline: %s", err_msg)
         finish_pipeline_run(
             run_id=run.id,
             status="failed",

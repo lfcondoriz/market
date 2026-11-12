@@ -8,6 +8,7 @@ from app.services.pipeline_service import (
     run_dividends_pipeline,
     run_funding_pipeline,
     run_instruments_pipeline,
+    run_regimes_pipeline,
 )
 
 logger = logging.getLogger(__name__)
@@ -74,6 +75,18 @@ def start_scheduler() -> None:
         trigger=IntervalTrigger(hours=4, timezone="UTC"),
         id="dividends_declarations_sync",
         name="Dividends Declarations Sync (every 4h)",
+        replace_existing=True,
+    )
+
+    # Job 5: Daily BingX Contract Regimes Audit (18:15 ART / 21:15 UTC Mon-Fri)
+    # Audits all BingX equity contracts right after Wall Street close (18:00 ART)
+    # to detect and persist any schedule regime migrations (18h close -> 24/7).
+    sched.add_job(
+        func=run_regimes_pipeline,
+        kwargs={"trigger_type": "scheduled"},
+        trigger=CronTrigger(day_of_week="mon-fri", hour="21", minute="15", timezone="UTC"),
+        id="bingx_regimes_daily_audit",
+        name="Daily BingX Trading Regimes Audit (18:15 ART / 21:15 UTC Mon-Fri)",
         replace_existing=True,
     )
 

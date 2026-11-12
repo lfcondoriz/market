@@ -9,6 +9,7 @@ from app.services.pipeline_service import (
     run_dividends_pipeline,
     run_funding_pipeline,
     run_instruments_pipeline,
+    run_regimes_pipeline,
 )
 
 logger = logging.getLogger(__name__)
@@ -17,7 +18,7 @@ router = APIRouter(prefix="/sync", tags=["sync"])
 
 
 class TriggerSyncRequest(BaseModel):
-    pipeline: Literal["funding", "instruments", "dividends"] = Field(
+    pipeline: Literal["funding", "instruments", "dividends", "regimes"] = Field(
         default="funding",
         description="Target pipeline to execute.",
     )
@@ -52,6 +53,8 @@ def _execute_sync_task(pipeline: str, exchange: str) -> None:
         run_instruments_pipeline(exchange=exchange, trigger_type="manual")
     elif pipeline == "dividends":
         run_dividends_pipeline(trigger_type="manual")
+    elif pipeline == "regimes":
+        run_regimes_pipeline(trigger_type="manual")
 
 
 @router.post("/trigger")
