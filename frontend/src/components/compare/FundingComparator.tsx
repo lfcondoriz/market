@@ -10,65 +10,25 @@ import {
   type ISeriesApi,
   type IPriceLine,
 } from 'lightweight-charts';
-import {
-  Plus,
-  X,
-  LineChart,
-  Calendar,
-  Eye,
-  EyeOff,
-  Layers,
-  Trash2,
-  CheckSquare,
-  Square,
-  Sparkles,
-  Clock,
-  Target,
-  Zap,
-  Radio,
-  RotateCcw,
-} from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { useMultiFundingRates } from '../../hooks/useMultiFundingRates';
 import { useBybitMultiTickers } from '../../hooks/useBybitMultiTickers';
 import { useBingXMultiTickers } from '../../hooks/useBingXMultiTickers';
-import {
-  formatFundingPct,
-  formatAprPct,
-  formatDateTime,
-  isWeekendTimestamp,
-} from '../../utils/formatters';
+import { isWeekendTimestamp, formatDateTime } from '../../utils/formatters';
 import { TradingViewControls } from '../chart/TradingViewControls';
 import type { InstrumentItem } from '../../types';
-
-type ScaleMode = 'nominal' | 'apr';
-type TimeRangePreset = '7D' | '30D' | '90D' | '180D' | '1Y' | 'ALL';
-
-const TIME_RANGES: { id: TimeRangePreset; label: string; days: number | null }[] = [
-  { id: '7D', label: '7D', days: 7 },
-  { id: '30D', label: '30D', days: 30 },
-  { id: '90D', label: '90D', days: 90 },
-  { id: '180D', label: '180D', days: 180 },
-  { id: '1Y', label: '1A', days: 365 },
-  { id: 'ALL', label: 'Todo', days: null },
-];
-
-const getSeriesKey = (s: { symbol: string; exchange?: string }) =>
-  `${(s.exchange || 'bybit').toLowerCase()}_${s.symbol.toUpperCase()}`;
-
-function sanitizeChartData<T extends { time: any }>(data: T[]): T[] {
-  if (!data || data.length === 0) return [];
-  const map = new Map<number, T>();
-  for (const item of data) {
-    const t = typeof item.time === 'number' ? item.time : Number(item.time);
-    if (!isNaN(t)) {
-      map.set(t, item);
-    }
-  }
-  return Array.from(map.entries())
-    .sort(([t1], [t2]) => t1 - t2)
-    .map(([, item]) => item);
-}
+import {
+  type ScaleMode,
+  type TimeRangePreset,
+  type FloatingTooltipState,
+  TIME_RANGES,
+  getSeriesKey,
+  sanitizeChartData,
+} from './components/types';
+import { ComparatorHeader } from './components/ComparatorHeader';
+import { ComparatorLegend } from './components/ComparatorLegend';
+import { ComparatorFloatingTooltip } from './components/ComparatorFloatingTooltip';
 
 export const FundingComparator: React.FC = () => {
   const {
@@ -109,18 +69,6 @@ export const FundingComparator: React.FC = () => {
     const intervalMins = inst?.funding_interval || 480;
     return 1440 / intervalMins;
   }, [instrumentMap]);
-
-  interface FloatingTooltipState {
-    x: number;
-    y: number;
-    symbol: string;
-    exchange: string;
-    displayName: string;
-    color: string;
-    ratePct: number;
-    aprPct: number;
-    time: number;
-  }
 
   // Display & UI state
   const [scaleMode, setScaleMode] = useState<ScaleMode>('nominal');
@@ -835,499 +783,59 @@ export const FundingComparator: React.FC = () => {
     >
       {/* Top Controls & Legend Bar */}
       <div className="compare-header">
-        <div className="compare-title-row">
-          <div className="compare-title">
-            <LineChart size={16} color="var(--accent-blue)" />
-            <span>
-              {compareItems.length === 1
-                ? `Funding Rate (${compareItems[0].symbol})`
-                : `Comparativa de Funding (${compareItems.length} activos superpuestos)`}
-            </span>
+        <ComparatorHeader
+          compareItemsCount={compareItems.length}
+          firstSymbol={compareItems[0]?.symbol}
+          previousComparisonCount={previousComparison?.length}
+          onRestorePreviousComparison={restorePreviousComparison}
+          isConnected={isConnected}
+          countdown={countdown}
+          arbitragePair={arbitragePair}
+          spreadInfo={spreadInfo}
+          showCombinedCurve={showCombinedCurve}
+          combinedSeriesData={combinedSeriesData}
+          soloSymbol={soloSymbol}
+          onToggleSoloSymbol={toggleSoloSymbol}
+          hoverTimestamp={hoverTimestamp}
+          chartTimezone={chartTimezone}
+          focusedSymbol={focusedSymbol}
+          activeRange={activeRange}
+          onApplyTimeRange={applyTimeRange}
+          scaleMode={scaleMode}
+          onSetScaleMode={setScaleMode}
+          onToggleChartTimezone={toggleChartTimezone}
+          allVisible={allVisible}
+          onToggleAllVisibility={setAllCompareVisibility}
+          showWeekendDots={showWeekendDots}
+          onToggleWeekendDots={() => setShowWeekendDots((prev) => !prev)}
+          onToggleCombinedCurve={toggleCombinedCurve}
+          visibleSeriesCount={seriesList.filter((s) => s.visible).length}
+          isPickerOpen={isPickerOpen}
+          onSetIsPickerOpen={setIsPickerOpen}
+          searchPicker={searchPicker}
+          onSetSearchPicker={setSearchPicker}
+          availableInstruments={availableInstruments}
+          onAddCompareSymbol={addCompareSymbol}
+          onClearCompare={clearCompare}
+        />
 
-            {compareItems.length === 1 && (
-              <span className="text-[11px] text-gray-400 font-normal px-2 py-0.5 rounded bg-white/5 border border-white/10 hidden md:inline-flex items-center gap-1.5">
-                <span>Modo individual</span>
-                <span className="text-gray-500">•</span>
-                <span className="text-sky-400/90">Arrastra o pulsa '+' para superponer</span>
-              </span>
-            )}
-
-            {previousComparison && previousComparison.length > 1 && compareItems.length === 1 && (
-              <button
-                className="chip-btn restore-btn"
-                onClick={restorePreviousComparison}
-                title={`Restaurar la comparativa previa de ${previousComparison.length} activos`}
-                style={{
-                  borderColor: 'rgba(56, 189, 248, 0.4)',
-                  backgroundColor: 'rgba(56, 189, 248, 0.1)',
-                  color: '#38bdf8',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '3px 8px',
-                  fontSize: '11px',
-                }}
-              >
-                <RotateCcw size={12} />
-                <span>Restaurar Comparativa ({previousComparison.length})</span>
-              </button>
-            )}
-
-            {/* Live WebSocket Status Pill */}
-            {isConnected && (
-              <span className="live-status-pill" title="Stream multi-activo Bybit WebSocket activo">
-                <span className="live-dot" />
-                <span>EN VIVO</span>
-              </span>
-            )}
-
-            {/* Live Funding Countdown */}
-            {countdown !== '--:--:--' && (
-              <span className="live-funding-chip" title="Tiempo restante para el próximo ciclo de Funding">
-                <Radio size={11} className="pulse-icon" />
-                <span>Próximo Funding: {countdown}</span>
-              </span>
-            )}
-
-            {/* Live Arbitrage Spread Indicator */}
-            {arbitragePair ? (
-              <span
-                className="live-spread-badge cursor-help"
-                title={`Arbitraje Delta-Neutral ${arbitragePair.base}: Short en ${arbitragePair.higherExchange} (${arbitragePair.higherExchange === 'Bybit' ? arbitragePair.bybitApr.toFixed(2) : arbitragePair.bingxApr.toFixed(2)}% APR) + Long en ${arbitragePair.lowerExchange} (${arbitragePair.lowerExchange === 'Bybit' ? arbitragePair.bybitApr.toFixed(2) : arbitragePair.bingxApr.toFixed(2)}% APR)`}
-              >
-                <Zap size={11} />
-                <span>
-                  Arbitraje {arbitragePair.base}: Spread +{arbitragePair.spreadApr.toFixed(2)}% APR
-                </span>
-              </span>
-            ) : spreadInfo ? (
-              <span
-                className="live-spread-badge"
-                title={`Diferencial máximo entre activos seleccionados (${spreadInfo.highestSymbol} vs ${spreadInfo.lowestSymbol})`}
-              >
-                <Zap size={11} />
-                <span>
-                  Spread Máx: +{spreadInfo.spreadApr.toFixed(2)}% APR ({spreadInfo.highestSymbol} /{' '}
-                  {spreadInfo.lowestSymbol})
-                </span>
-              </span>
-            ) : null}
-
-            {/* Combined Basket Indicator (#2) */}
-            {showCombinedCurve && combinedSeriesData && (
-              <span
-                className="live-spread-badge"
-                title={`Curva Combinada Promedio calculada sobre ${seriesList.filter((s) => s.visible).length} activos de la comparativa`}
-                style={{ borderColor: 'rgba(245, 158, 11, 0.4)', color: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.12)' }}
-              >
-                <Layers size={11} />
-                <span>
-                  Promedio Cesta: {scaleMode === 'apr' ? `${combinedSeriesData.latestVal.toFixed(2)}% APR` : `${combinedSeriesData.latestVal.toFixed(4)}%`}
-                </span>
-              </span>
-            )}
-
-            {/* Solo Mode Banner Indicator (#5) */}
-            {soloSymbol ? (
-              <button
-                className="solo-active-badge"
-                onClick={() => toggleSoloSymbol(soloSymbol)}
-                title="Modo Solo activo. Clic para restaurar todas las curvas"
-              >
-                <Target size={11} />
-                <span>Modo Solo: {soloSymbol.replace(/^(bybit|bingx)_/i, '')} (Restaurar)</span>
-              </button>
-            ) : hoverTimestamp ? (
-              <span className="hover-time-badge">
-                <Clock size={11} />
-                <span>{formatDateTime(hoverTimestamp, chartTimezone)}</span>
-              </span>
-            ) : (
-              compareItems.length > 1 &&
-              focusedSymbol && (
-                <span className="focused-symbol-badge">
-                  <Sparkles size={11} />
-                  <span>Enfocado: {focusedSymbol}</span>
-                </span>
-              )
-            )}
-          </div>
-
-          <div className="compare-actions">
-            {/* Quick Time Range Presets (#4) */}
-            <div className="range-preset-group">
-              {TIME_RANGES.map((range) => (
-                <button
-                  key={range.id}
-                  className={`range-btn ${activeRange === range.id ? 'active' : ''}`}
-                  onClick={() => applyTimeRange(range.id)}
-                  title={`Ver histórico de ${range.label}`}
-                >
-                  {range.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="topbar-divider" />
-
-            {/* Scale Mode Selector: % Nominal vs % APR (#6) */}
-            <div className="scale-mode-toggle">
-              <button
-                className={`scale-toggle-btn ${scaleMode === 'nominal' ? 'active' : ''}`}
-                onClick={() => setScaleMode('nominal')}
-                title="Mostrar tasa nominal por intervalo de liquidación (ej. +0.0100%)"
-              >
-                % Nominal
-              </button>
-              <button
-                className={`scale-toggle-btn ${scaleMode === 'apr' ? 'active' : ''}`}
-                onClick={() => setScaleMode('apr')}
-                title="Mostrar tasa anualizada estimada APR (ej. +10.95% APR)"
-              >
-                % APR Anual
-              </button>
-            </div>
-
-            {/* Timezone Switcher: UTC vs ARG (UTC-3) */}
-            <button
-              className={`scale-toggle-btn ${chartTimezone === 'ARG' ? 'active' : ''}`}
-              onClick={toggleChartTimezone}
-              title={chartTimezone === 'ARG' ? 'Hora Argentina (UTC-3). Clic para cambiar a UTC' : 'Hora UTC. Clic para cambiar a Argentina (UTC-3)'}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px' }}
-            >
-              <span>{chartTimezone === 'ARG' ? '🇦🇷 ART' : '🌐 UTC'}</span>
-            </button>
-
-            <div className="topbar-divider" />
-
-            {/* Mass visibility toggle */}
-            <button
-              className="chip-btn"
-              onClick={() => setAllCompareVisibility(!allVisible)}
-              title={allVisible ? 'Ocultar todas las líneas' : 'Mostrar todas las líneas'}
-            >
-              {allVisible ? <Square size={13} /> : <CheckSquare size={13} />}
-              <span>{allVisible ? 'Ocultar' : 'Mostrar Todo'}</span>
-            </button>
-
-            {/* Toggle Weekend Dot Markers */}
-            <button
-              className={`chip-btn ${showWeekendDots ? 'active' : ''}`}
-              onClick={() => setShowWeekendDots((prev) => !prev)}
-              title="Resaltar registros de fin de semana con puntos del color de cada curva (Sábado y Domingo)"
-            >
-              <Calendar size={13} />
-              <span>Fines de Semana (●)</span>
-            </button>
-
-            {/* Toggle Combined / Basket Average Curve (#2) */}
-            {compareItems.length > 1 && (
-              <button
-                className={`chip-btn ${showCombinedCurve ? 'active' : ''}`}
-                onClick={toggleCombinedCurve}
-                title="Superponer la Curva Combinada (promedio aritmético de las curvas de la cesta)"
-                style={
-                  showCombinedCurve
-                    ? {
-                        borderColor: '#f59e0b',
-                        color: '#f59e0b',
-                        backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                      }
-                    : {}
-                }
-              >
-                <Layers size={13} />
-                <span>
-                  Curva Combinada
-                  {showCombinedCurve && combinedSeriesData
-                    ? ` (${scaleMode === 'apr' ? combinedSeriesData.latestVal.toFixed(2) + '% APR' : combinedSeriesData.latestVal.toFixed(4) + '%'})`
-                    : ''}
-                </span>
-              </button>
-            )}
-
-            {/* Add symbol picker trigger */}
-            <div className="picker-wrapper">
-              <button
-                className="chip-btn active"
-                onClick={() => setIsPickerOpen((prev) => !prev)}
-                title="Agregar activo a la comparación"
-              >
-                <Plus size={14} />
-                <span>Agregar Activo</span>
-              </button>
-
-              {isPickerOpen && (
-                <div className="picker-dropdown">
-                  <input
-                    type="text"
-                    className="picker-search-input"
-                    placeholder="Buscar activo (ej. BTC, ARKK, AAL)..."
-                    value={searchPicker}
-                    onChange={(e) => setSearchPicker(e.target.value)}
-                    autoFocus
-                  />
-                  <div className="picker-list">
-                    {availableInstruments.length === 0 ? (
-                      <div className="picker-empty">No se encontraron activos</div>
-                    ) : (
-                      availableInstruments.map((inst) => {
-                        const ex = (inst.exchange || '').toLowerCase();
-                        const isHl = ex === 'hyperliquid';
-                        const isBinance = ex === 'binance';
-                        const isBx = ex === 'bingx' || inst.symbol.includes('-');
-                        const hasCleanDisplayName = Boolean(
-                          inst.display_name &&
-                            (inst.symbol.startsWith('NCSK') ||
-                              inst.symbol.startsWith('NC') ||
-                              inst.display_name !== inst.symbol)
-                        );
-                        const primarySym = hasCleanDisplayName ? inst.display_name : inst.symbol;
-
-                        return (
-                          <div
-                            key={`${inst.exchange || 'x'}_${inst.symbol}`}
-                            className="picker-item"
-                            onClick={() => {
-                              addCompareSymbol(inst.symbol, inst.exchange);
-                              setIsPickerOpen(false);
-                              setSearchPicker('');
-                            }}
-                          >
-                            <div className="flex flex-col min-w-0">
-                              <span className="picker-item-sym">{primarySym}</span>
-                            </div>
-                            <span
-                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
-                                isHl
-                                  ? 'bg-[#00f59b]/15 text-[#00f59b] border border-[#00f59b]/30'
-                                  : isBinance
-                                  ? 'bg-[#F0B90B]/15 text-[#F0B90B] border border-[#F0B90B]/30'
-                                  : isBx
-                                  ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
-                                  : 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30'
-                              }`}
-                            >
-                              {isHl ? 'Hyperliquid' : isBinance ? 'Binance' : isBx ? 'BingX' : 'Bybit'}
-                            </span>
-                            {inst.symbol_type && (
-                              <span
-                                className={`badge-type-label ${
-                                  inst.symbol_type ? inst.symbol_type.toLowerCase() : ''
-                                }`}
-                              >
-                                {inst.symbol_type || 'Crypto'}
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {compareItems.length > 0 && (
-              <button
-                className="icon-btn"
-                onClick={clearCompare}
-                title="Limpiar todos los activos de la comparación"
-                style={{ padding: '6px' }}
-              >
-                <Trash2 size={15} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Multi-Asset Legend Chips with Live Ticker Values */}
-        <div className="compare-legend-chips">
-          {seriesList.map((item) => {
-            const itemKey = getSeriesKey(item);
-            const isHovered = hoveredLegendSymbol === itemKey || hoveredLegendSymbol === item.symbol;
-            const isFocused = focusedSymbol === item.symbol;
-            const isSolo = soloSymbol === itemKey || soloSymbol === item.symbol;
-            const ex = (item.exchange || '').toLowerCase();
-            const isHL = ex === 'hyperliquid';
-            const isBingX = ex === 'bingx';
-            const isBinance = ex === 'binance';
-            const exchangeClass = isHL ? 'hyperliquid' : isBinance ? 'binance' : isBingX ? 'bingx' : 'bybit';
-            const exchangeLabel = isHL ? 'Hyperliquid' : isBinance ? 'Binance' : isBingX ? 'BingX' : 'Bybit';
-
-            // Live WebSocket Ticker
-            const bybitT = (isBingX || isBinance || isHL) ? undefined : bybitTickerMap.get(item.symbol);
-            const liveRatePct = bybitT?.fundingRatePct ?? item.latestPct ?? 0;
-            const liveApr = bybitT?.aprEstimate ?? item.latestApr ?? 0;
-
-            // Use synchronized hover value if mouse is over chart (#2)
-            const hasHover = hoverTimestamp !== null && (hoverValues.has(itemKey) || hoverValues.has(item.symbol));
-            const displayRawValue = hasHover
-              ? (hoverValues.get(itemKey) ?? hoverValues.get(item.symbol)!)
-              : scaleMode === 'apr'
-              ? liveApr
-              : liveRatePct;
-
-            const intervals = getIntervalsPerDay(item.symbol, item.exchange);
-            const displayPct =
-              scaleMode === 'apr'
-                ? displayRawValue / (intervals * 365)
-                : displayRawValue;
-            const displayApr =
-              scaleMode === 'apr'
-                ? displayRawValue
-                : displayRawValue * intervals * 365;
-
-            return (
-              <div
-                key={itemKey}
-                className={`compare-legend-card ${!item.visible ? 'dimmed' : ''} ${
-                  isHovered ? 'hovered' : ''
-                } ${isFocused ? 'focused' : ''} ${isSolo ? 'soloed' : ''}`}
-                style={{
-                  borderLeft: `3px solid ${item.visible ? item.color : 'var(--text-muted)'}`,
-                }}
-                onMouseEnter={() => setHoveredLegendSymbol(itemKey)}
-                onMouseLeave={() => setHoveredLegendSymbol(null)}
-                onClick={() => setFocusedSymbol(isFocused ? null : item.symbol)}
-                onDoubleClick={() => toggleSoloSymbol(item.symbol, item.exchange)}
-                title={
-                  isSolo
-                    ? 'Modo Solo activo (Doble clic para restaurar)'
-                    : 'Clic para enfocar • Doble clic para Modo Solo'
-                }
-              >
-                <div className="legend-sym-row">
-                  <div className="legend-sym-info">
-                    <button
-                      className="legend-eye-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleCompareVisibility(item.symbol, item.exchange);
-                      }}
-                      title={item.visible ? 'Ocultar curva en el gráfico' : 'Mostrar curva en el gráfico'}
-                    >
-                      {item.visible ? (
-                        <Eye size={13} color={item.color} />
-                      ) : (
-                        <EyeOff size={13} color="var(--text-muted)" />
-                      )}
-                    </button>
-                    {(() => {
-                      const inst = instrumentMap.get(itemKey) || instrumentMap.get(item.symbol.toUpperCase());
-                      const hasCleanDisplayName = Boolean(
-                        inst?.display_name &&
-                          (item.symbol.startsWith('NCSK') ||
-                            item.symbol.startsWith('NC') ||
-                            inst.display_name !== item.symbol)
-                      );
-                      const primarySym = (hasCleanDisplayName && inst?.display_name) ? inst.display_name : item.symbol;
-                      const intervalHrs = inst?.funding_interval ? Math.round(inst.funding_interval / 60) : 8;
-
-                      return (
-                        <div className="flex flex-col min-w-0">
-                          <div className="flex items-center min-w-0 gap-1">
-                            <span
-                              className="legend-sym-name"
-                              style={{ color: item.visible ? 'var(--text-bright)' : 'var(--text-muted)' }}
-                              title={primarySym}
-                            >
-                              {primarySym}
-                            </span>
-                            <span
-                              className={`legend-exchange-badge ${exchangeClass}`}
-                              title={`Exchange: ${exchangeLabel}`}
-                            >
-                              {exchangeLabel}
-                            </span>
-                            <span
-                              className="legend-interval-badge"
-                              title={`Liquidación de fondeo: cada ${intervalHrs} horas`}
-                            >
-                              {intervalHrs}h
-                            </span>
-                            {isFocused && (
-                              <span className="focused-indicator-dot ml-0.5" style={{ backgroundColor: item.color }} />
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
-
-                  <div className="legend-sym-actions">
-                    {/* Solo Button (Icon-only) */}
-                    <button
-                      className={`legend-solo-btn ${isSolo ? 'active' : ''}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleSoloSymbol(item.symbol, item.exchange);
-                      }}
-                      title={
-                        isSolo
-                          ? 'Restaurar todas las curvas'
-                          : `Aislar ${item.symbol} (Modo Solo)`
-                      }
-                    >
-                      <Target size={11} />
-                    </button>
-
-                    <button
-                      className="legend-remove-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeCompareSymbol(item.symbol, item.exchange);
-                      }}
-                      title="Quitar de la comparativa"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="legend-stats-row">
-                  {scaleMode === 'nominal' ? (
-                    <>
-                      <span
-                        className="legend-pct"
-                        style={{
-                          color: !item.visible
-                            ? 'var(--text-muted)'
-                            : displayPct >= 0
-                            ? 'var(--bull-green)'
-                            : 'var(--bear-red)',
-                        }}
-                      >
-                        {formatFundingPct(displayPct)}
-                      </span>
-                      <span className="legend-apr">
-                        APR: {displayApr.toFixed(2)}%
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span
-                        className="legend-pct"
-                        style={{
-                          color: !item.visible
-                            ? 'var(--text-muted)'
-                            : displayApr >= 0
-                            ? 'var(--bull-green)'
-                            : 'var(--bear-red)',
-                        }}
-                      >
-                        {formatAprPct(displayApr)}
-                      </span>
-                      <span className="legend-apr">
-                        8h: {formatFundingPct(displayPct)}
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <ComparatorLegend
+          seriesList={seriesList}
+          hoveredLegendSymbol={hoveredLegendSymbol}
+          onSetHoveredLegendSymbol={setHoveredLegendSymbol}
+          focusedSymbol={focusedSymbol}
+          onSetFocusedSymbol={setFocusedSymbol}
+          soloSymbol={soloSymbol}
+          onToggleSoloSymbol={toggleSoloSymbol}
+          onToggleCompareVisibility={toggleCompareVisibility}
+          onRemoveCompareSymbol={removeCompareSymbol}
+          bybitTickerMap={bybitTickerMap}
+          hoverTimestamp={hoverTimestamp}
+          hoverValues={hoverValues}
+          scaleMode={scaleMode}
+          getIntervalsPerDay={getIntervalsPerDay}
+          instrumentMap={instrumentMap}
+        />
       </div>
 
       {/* Chart Canvas Area */}
@@ -1357,38 +865,10 @@ export const FundingComparator: React.FC = () => {
         )}
 
         {/* Floating Curve Inspector Micro-Badge */}
-        {floatingTooltip && (
-          <div
-            className="chart-floating-card"
-            style={{
-              left: `${floatingTooltip.x}px`,
-              top: `${floatingTooltip.y}px`,
-              borderLeftColor: floatingTooltip.color,
-            }}
-          >
-            <div className="floating-card-main-row">
-              <span
-                className="floating-color-indicator"
-                style={{ backgroundColor: floatingTooltip.color }}
-              />
-              <span className="floating-symbol-title">
-                {floatingTooltip.displayName}
-              </span>
-              <span className={`legend-exchange-badge mini ${floatingTooltip.exchange.toLowerCase()}`}>
-                {floatingTooltip.exchange}
-              </span>
-              <span className={`floating-rate-value ${floatingTooltip.ratePct >= 0 ? 'pos' : 'neg'}`}>
-                {formatFundingPct(floatingTooltip.ratePct)}
-              </span>
-            </div>
-            <div className="floating-card-sub-row">
-              <span className="floating-sub-apr">APR: {formatAprPct(floatingTooltip.aprPct)}</span>
-              <span className="floating-sub-dot">•</span>
-              <Clock size={9} style={{ opacity: 0.6 }} />
-              <span className="floating-sub-time">{formatDateTime(floatingTooltip.time, chartTimezone)}</span>
-            </div>
-          </div>
-        )}
+        <ComparatorFloatingTooltip
+          tooltip={floatingTooltip}
+          chartTimezone={chartTimezone}
+        />
 
         <div ref={containerRef} className="chart-canvas" />
 
