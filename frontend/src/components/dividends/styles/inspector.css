@@ -657,3 +657,121 @@
   font-size: 11px;
   color: var(--text-bright);
 }
+
+/* ==========================================================================
+   Trading Schedule Regime Badges & Filter Chips
+   ========================================================================== */
+
+.schedule-regime-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1.5px 5px;
+  border-radius: 4px;
+  line-height: 1;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: help;
+  transition: all 0.15s ease;
+}
+
+/* 24/7 Continuous Regime */
+.schedule-regime-badge.badge-247 {
+  background-color: rgba(6, 182, 212, 0.12);
+  color: #22d3ee;
+  border: 1px solid rgba(6, 182, 212, 0.3);
+}
+.schedule-regime-badge.badge-247:hover {
+  background-color: rgba(6, 182, 212, 0.2);
+  border-color: #06b6d4;
+}
+
+/* Market Hours - Currently Open */
+.schedule-regime-badge.badge-market-open {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+/* Market Hours - Currently Closed */
+.schedule-regime-badge.badge-market-closed {
+  background-color: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+/* Paused by Exchange */
+.schedule-regime-badge.badge-paused {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.regime-live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #10b981;
+  box-shadow: 0 0 5px #10b981;
+  margin-left: 2px;
+}
+
+.schedule-regime-badge.regime-changed {
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
+  border-color: #f59e0b;
+}
+
+/* Regime Filter Chips in Day Inspector */
+.dividend-regime-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.regime-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.regime-filter-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--text-bright);
+}
+
+.regime-filter-btn.active {
+  background-color: rgba(59, 130, 246, 0.18);
+  color: #60a5fa;
+  border-color: rgba(59, 130, 246, 0.5);
+}
+
+.regime-filter-btn.btn-247.active {
+  background-color: rgba(6, 182, 212, 0.2);
+  color: #22d3ee;
+  border-color: #06b6d4;
+}
+
+.regime-filter-btn.btn-market.active {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border-color: #f59e0b;
+}
+
+.regime-filter-btn.btn-open.active {
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border-color: #10b981;
+}

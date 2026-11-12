@@ -215,6 +215,24 @@ export const DividendTopBar: React.FC<DividendTopBarProps> = ({
             </button>
           </div>
         )}
+
+        {calendarData && (
+          <div
+            className={`wallstreet-session-badge ${calendarData.is_stock_market_open ? 'open' : 'closed'}`}
+            title={`Horario de Wall Street (NYSE/NASDAQ):\n${calendarData.stock_market_hours || '09:30 - 16:00 EST (11:30 - 18:00 hs ART)'}\n${calendarData.stock_market_status || ''}`}
+          >
+            <span className="session-status-dot" />
+            <span className="session-title">Wall St:</span>
+            <span className="session-label">
+              {calendarData.is_stock_market_open ? 'Abierto' : 'Cerrado'}
+            </span>
+            {calendarData.stock_market_countdown && (
+              <span className="session-countdown">
+                ({calendarData.stock_market_countdown})
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Topbar Right: Search + View Modes + Sync */}

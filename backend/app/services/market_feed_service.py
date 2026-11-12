@@ -42,29 +42,63 @@ def format_countdown(next_time_ms: int | None) -> str:
     return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
 
-def get_us_stock_market_status() -> tuple[bool, str]:
-    """Check if the US Stock Market (NYSE/Nasdaq) is currently open for regular trading."""
-    now_utc = datetime.now(timezone.utc)
-    ny_hour = (now_utc.hour - 4) % 24
-    ny_minute = now_utc.minute
-    weekday = now_utc.weekday()  # 0: Mon, 4: Fri, 5: Sat, 6: Sun
+def get_detailed_us_stock_market_status() -> tuple[bool, str, str, str]:
+    """
+    Check if the US Stock Market (NYSE/Nasdaq) is currently open for regular trading.
+    Uses America/New_York timezone to accurately handle DST.
+    Returns (is_open, status_text, countdown_text, hours_text).
+    """
+    try:
+        from zoneinfo import ZoneInfo
+        now_ny = datetime.now(ZoneInfo("America/New_York"))
+    except Exception:
+        now_ny = datetime.now(timezone.utc) - timedelta(hours=5)
 
-    if weekday >= 5:
-        return False, "Cerrado (Fin de semana - Abre Lunes 09:30 EST)"
-
-    ny_time_minutes = ny_hour * 60 + ny_minute
+    weekday = now_ny.weekday()  # 0: Mon, 4: Fri, 5: Sat, 6: Sun
+    ny_time_minutes = now_ny.hour * 60 + now_ny.minute
     open_minutes = 9 * 60 + 30   # 09:30 AM
     close_minutes = 16 * 60      # 16:00 PM
+    hours_text = "09:30 - 16:00 EST (11:30 - 18:00 hs ART)"
+
+    if weekday >= 5:
+        days_until_mon = (7 - weekday) % 7 or 7
+        mins_until_open = (days_until_mon * 24 * 60) - ny_time_minutes + open_minutes
+        h = max(0, mins_until_open // 60)
+        m = max(0, mins_until_open % 60)
+        countdown = f"Abre en {h}h {m}m"
+        return False, "Cerrado (Fin de semana - Abre Lunes 09:30 EST)", countdown, hours_text
 
     if open_minutes <= ny_time_minutes < close_minutes:
-        return True, "Mercado Abierto (Sesión Regular NYSE/Nasdaq)"
+        diff_mins = close_minutes - ny_time_minutes
+        h = max(0, diff_mins // 60)
+        m = max(0, diff_mins % 60)
+        countdown = f"Cierra en {h}h {m}m"
+        return True, "Mercado Abierto (Sesión Regular NYSE/Nasdaq)", countdown, hours_text
     elif ny_time_minutes < open_minutes:
         diff_mins = open_minutes - ny_time_minutes
-        h = diff_mins // 60
-        m = diff_mins % 60
-        return False, f"Cerrado (Abre en {h}h {m}m - 09:30 EST)"
+        h = max(0, diff_mins // 60)
+        m = max(0, diff_mins % 60)
+        countdown = f"Abre en {h}h {m}m"
+        return False, f"Cerrado (Abre en {h}h {m}m - 09:30 EST)", countdown, hours_text
     else:
-        return False, "Cerrado (Post-Market finalizado - Abre mañana 09:30 EST)"
+        if weekday == 4:
+            mins_until_open = (3 * 24 * 60) - ny_time_minutes + open_minutes
+            h = max(0, mins_until_open // 60)
+            m = max(0, mins_until_open % 60)
+            countdown = f"Abre el Lunes en {h}h {m}m"
+            return False, "Cerrado (Post-Market finalizado - Abre Lunes 09:30 EST)", countdown, hours_text
+        else:
+            mins_until_open = (24 * 60) - ny_time_minutes + open_minutes
+            h = max(0, mins_until_open // 60)
+            m = max(0, mins_until_open % 60)
+            countdown = f"Abre mañana en {h}h {m}m"
+            return False, f"Cerrado (Abre mañana en {h}h {m}m - 09:30 EST)", countdown, hours_text
+
+
+def get_us_stock_market_status() -> tuple[bool, str]:
+    """Check if the US Stock Market (NYSE/Nasdaq) is currently open for regular trading."""
+    is_open, status, _, _ = get_detailed_us_stock_market_status()
+    return is_open, status
 
 
 def fetch_crypto_underlying_spot(symbols: list[str]) -> dict[str, dict[str, float]]:

@@ -9,9 +9,12 @@ def enrich_dividend_item(
     bingx_status_map: dict[str, str],
     closed_bybit: set[str] | None = None,
     closed_bingx: set[str] | None = None,
+    bingx_regime_map: dict[str, dict[str, object]] | None = None,
+    is_us_market_open: bool = False,
 ) -> DividendItemResponse:
     """
-    Enriches a DividendItemResponse with live/cached pricing metrics and exchange status.
+    Enriches a DividendItemResponse with live/cached pricing metrics, exchange status,
+    and individual trading schedule regime (24/7 vs closes at 18:00 hs ART).
     """
     if item.bybit_symbol:
         b_key = item.bybit_symbol.upper()
@@ -40,10 +43,39 @@ def enrich_dividend_item(
 
         item.bingx_status = bingx_status_map.get(item.bingx_symbol)
 
-    if (item.bingx_price is not None and item.bingx_is_closed and (item.bybit_price is None or item.bybit_is_closed)) or \
-       (item.bybit_price is not None and item.bybit_is_closed and (item.bingx_price is None or item.bingx_is_closed)):
-        item.is_market_closed = True
+    # Trading Schedule Regime & Live Open State determination
+    if item.bybit_symbol:
+        # Bybit stock perps operate 24/7 continuously
+        item.trading_regime = "24_7"
+        item.trading_regime_label = "Opera 24/7"
+        item.is_currently_open = True
+    elif item.bingx_symbol and bingx_regime_map:
+        bx_key = item.bingx_symbol.upper()
+        reg_info = (
+            bingx_regime_map.get(bx_key)
+            or bingx_regime_map.get(item.symbol.upper())
+            or bingx_regime_map.get(f"{item.symbol.upper()}USDT")
+        )
+        if reg_info:
+            item.trading_regime = str(reg_info.get("trading_regime") or "market_hours")
+            item.trading_regime_label = str(reg_info.get("trading_regime_label") or "Cierra 18h")
+            item.is_currently_open = bool(reg_info.get("is_currently_open"))
+            st = str(reg_info.get("bingx_status") or item.bingx_status or "Trading")
+            item.bingx_status = st
+            item.has_regime_changed = bool(reg_info.get("has_regime_changed"))
+            item.regime_change_note = str(reg_info["regime_change_note"]) if reg_info.get("regime_change_note") else None
+            if st == "Closed":
+                item.bingx_is_closed = True
+        else:
+            item.trading_regime = "market_hours"
+            item.trading_regime_label = "Cierra 18h"
+            item.is_currently_open = is_us_market_open
+    else:
+        item.trading_regime = "market_hours"
+        item.trading_regime_label = "Cierra 18:00 hs"
+        item.is_currently_open = is_us_market_open
 
+    item.is_market_closed = not item.is_currently_open
     return item
 
 
@@ -54,6 +86,8 @@ def dividend_model_to_response(
     bingx_status_map: dict[str, str],
     closed_bybit: set[str] | None = None,
     closed_bingx: set[str] | None = None,
+    bingx_regime_map: dict[str, dict[str, object]] | None = None,
+    is_us_market_open: bool = False,
 ) -> DividendItemResponse:
     """
     Converts a database Dividend model instance into an enriched DividendItemResponse.
@@ -77,4 +111,13 @@ def dividend_model_to_response(
         dividend_yield_pct=float(row.dividend_yield_pct) if row.dividend_yield_pct else None,
         frequency=row.frequency,
     )
-    return enrich_dividend_item(item, bybit_prices, bingx_prices, bingx_status_map, closed_bybit, closed_bingx)
+    return enrich_dividend_item(
+        item,
+        bybit_prices,
+        bingx_prices,
+        bingx_status_map,
+        closed_bybit,
+        closed_bingx,
+        bingx_regime_map,
+        is_us_market_open,
+    )

@@ -89,5 +89,9 @@ class Instrument(Base):
     forbid_upl_withdrawal: Mapped[bool | None] = mapped_column(Boolean)
     symbol_id: Mapped[int | None] = mapped_column(Integer)
 
+    trading_regime: Mapped[str | None] = mapped_column(String(30), default="market_hours", index=True)
+    previous_trading_regime: Mapped[str | None] = mapped_column(String(30))
+    regime_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     # Si querés conservar el payload exacto de la API, usá solo una columna.
     raw_payload: Mapped[dict | None] = mapped_column(JSONB)

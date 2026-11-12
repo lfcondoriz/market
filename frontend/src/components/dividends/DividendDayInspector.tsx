@@ -112,6 +112,8 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
   };
 
   // Dynamic height state for the day inspector (persisted in localStorage)
+  const [regimeFilter, setRegimeFilter] = useState<'all' | '24_7' | 'market_hours' | 'open'>('all');
+
   const [inspectorHeight, setInspectorHeight] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('dividend_inspector_height');
@@ -187,7 +189,15 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
 
   // Sort events
   const sortedEvents = useMemo(() => {
-    const list = [...events];
+    let list = [...events];
+    if (regimeFilter === '24_7') {
+      list = list.filter((e) => e.trading_regime === '24_7');
+    } else if (regimeFilter === 'market_hours') {
+      list = list.filter((e) => e.trading_regime === 'market_hours');
+    } else if (regimeFilter === 'open') {
+      list = list.filter((e) => e.is_currently_open);
+    }
+
     const { field, direction } = sortConfig;
     const factor = direction === 'asc' ? 1 : -1;
 
@@ -351,6 +361,42 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
             <span className="today-badge-chip">HOY</span>
           )}
           <span className="table-count-badge">({sortedEvents.length} eventos)</span>
+
+          {/* Quick Regime Filter Chips */}
+          <div className="dividend-regime-filters">
+            <button
+              type="button"
+              className={`regime-filter-btn ${regimeFilter === 'all' ? 'active' : ''}`}
+              onClick={() => setRegimeFilter('all')}
+              title="Mostrar todos los activos"
+            >
+              Todos
+            </button>
+            <button
+              type="button"
+              className={`regime-filter-btn btn-247 ${regimeFilter === '24_7' ? 'active' : ''}`}
+              onClick={() => setRegimeFilter('24_7')}
+              title="Mostrar solo activos que operan 24/7 sin cierre (ej. SBUX, AAPL)"
+            >
+              ⚡ 24/7 ({events.filter((e) => e.trading_regime === '24_7').length})
+            </button>
+            <button
+              type="button"
+              className={`regime-filter-btn btn-market ${regimeFilter === 'market_hours' ? 'active' : ''}`}
+              onClick={() => setRegimeFilter('market_hours')}
+              title="Mostrar solo activos que cierran a las 18:00 hs ART (ej. BP, DUK)"
+            >
+              🌙 Cierra 18h ({events.filter((e) => e.trading_regime === 'market_hours').length})
+            </button>
+            <button
+              type="button"
+              className={`regime-filter-btn btn-open ${regimeFilter === 'open' ? 'active' : ''}`}
+              onClick={() => setRegimeFilter('open')}
+              title="Mostrar solo activos que están cotizando en este momento"
+            >
+              🟢 Abiertos ({events.filter((e) => e.is_currently_open).length})
+            </button>
+          </div>
         </div>
 
         <div className="table-header-actions">

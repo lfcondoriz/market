@@ -27,6 +27,11 @@ export interface DividendItem {
   bybit_is_closed?: boolean;
   bingx_is_closed?: boolean;
   is_market_closed?: boolean;
+  trading_regime?: '24_7' | 'market_hours' | 'paused' | string;
+  trading_regime_label?: string;
+  is_currently_open?: boolean;
+  has_regime_changed?: boolean;
+  regime_change_note?: string;
 }
 
 export interface SearchedAssetSummary {
@@ -54,6 +59,10 @@ export interface DividendCalendarResponse {
   bingx_paused_count?: number;
   quantfury_events_count?: number;
   projected_events_count?: number;
+  is_stock_market_open?: boolean;
+  stock_market_status?: string;
+  stock_market_countdown?: string;
+  stock_market_hours?: string;
   events: DividendItem[];
   by_date: Record<string, DividendItem[]>;
   search_asset_summary?: SearchedAssetSummary;

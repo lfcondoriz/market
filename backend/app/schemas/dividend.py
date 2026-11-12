@@ -33,6 +33,11 @@ class DividendItemResponse(BaseModel):
     bingx_status: str | None = None
     bingx_is_closed: bool = False
     is_market_closed: bool = False
+    trading_regime: str = "market_hours"
+    trading_regime_label: str = "Cierra 18h"
+    is_currently_open: bool = False
+    has_regime_changed: bool = False
+    regime_change_note: str | None = None
 
 
 class SearchedAssetSummary(BaseModel):
@@ -60,6 +65,10 @@ class DividendCalendarResponse(BaseModel):
     bingx_paused_count: int = 0
     quantfury_events_count: int = 0
     projected_events_count: int = 0
+    is_stock_market_open: bool = False
+    stock_market_status: str = "Cerrado"
+    stock_market_countdown: str = ""
+    stock_market_hours: str = "09:30 - 16:00 EST"
     events: list[DividendItemResponse]
     by_date: dict[str, list[DividendItemResponse]]
     search_asset_summary: SearchedAssetSummary | None = None

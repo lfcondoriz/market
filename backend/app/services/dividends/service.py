@@ -14,7 +14,8 @@ from app.schemas.dividend import (
     DividendItemResponse,
     SearchedAssetSummary,
 )
-from app.services.dividends.clients import get_live_exchange_prices
+from app.services.dividends.clients import get_live_exchange_prices, get_bingx_contract_regimes
+from app.services.market_feed_service import get_detailed_us_stock_market_status
 from app.services.dividends.mapper import (
     KNOWN_ETF_NAMES,
     extract_bingx_stock_ticker,
@@ -243,6 +244,10 @@ def get_calendar_events(
         # Retrieve cached bulk prices from Bybit and BingX with closed-market tracking
         bybit_prices, bingx_prices, closed_bybit, closed_bingx = get_live_exchange_prices()
 
+        # Check US stock market status (Wall Street) and BingX contract regimes
+        is_us_open, status_text, countdown_text, hours_text = get_detailed_us_stock_market_status()
+        bingx_regime_map = get_bingx_contract_regimes()
+
         # Retrieve BingX contract statuses from Instrument table
         bx_instruments = (
             session.query(Instrument.api_symbol, Instrument.status)
@@ -253,7 +258,14 @@ def get_calendar_events(
 
         for row in results:
             item = dividend_model_to_response(
-                row, bybit_prices, bingx_prices, bingx_status_map, closed_bybit, closed_bingx
+                row,
+                bybit_prices,
+                bingx_prices,
+                bingx_status_map,
+                closed_bybit,
+                closed_bingx,
+                bingx_regime_map,
+                is_us_open,
             )
             events_list.append(item)
             if item.bybit_symbol:
@@ -284,7 +296,14 @@ def get_calendar_events(
 
         for p_item in projected_events:
             enrich_dividend_item(
-                p_item, bybit_prices, bingx_prices, bingx_status_map, closed_bybit, closed_bingx
+                p_item,
+                bybit_prices,
+                bingx_prices,
+                bingx_status_map,
+                closed_bybit,
+                closed_bingx,
+                bingx_regime_map,
+                is_us_open,
             )
             events_list.append(p_item)
             if p_item.bybit_symbol:
@@ -336,6 +355,10 @@ def get_calendar_events(
             bingx_paused_count=bingx_paused_count,
             quantfury_events_count=quantfury_events_count,
             projected_events_count=projected_count,
+            is_stock_market_open=is_us_open,
+            stock_market_status=status_text,
+            stock_market_countdown=countdown_text,
+            stock_market_hours=hours_text,
             events=events_list,
             by_date=by_date_map,
             search_asset_summary=search_summary,

@@ -286,3 +286,152 @@ def get_live_exchange_prices() -> tuple[
 
     return _EXCHANGE_PRICES_CACHE
 
+
+_BINGX_REGIMES_CACHE: dict[str, dict[str, object]] = {}
+_BINGX_REGIMES_LAST_FETCH: datetime | None = None
+
+
+def get_bingx_contract_regimes() -> dict[str, dict[str, object]]:
+    """
+    Fetches and caches BingX contracts and tickers to determine whether each contract
+    operates 24/7 or follows regular market hours (cierra a las 18:00 hs ART).
+    Detects dynamic changes in contract schedules and updates instruments table in PostgreSQL.
+    """
+    global _BINGX_REGIMES_CACHE, _BINGX_REGIMES_LAST_FETCH
+    now = datetime.utcnow()
+    if _BINGX_REGIMES_LAST_FETCH and (now - _BINGX_REGIMES_LAST_FETCH).total_seconds() < 60:
+        return _BINGX_REGIMES_CACHE
+
+    from app.services.market_feed_service import get_us_stock_market_status
+    from app.services.dividends.mapper import extract_bingx_stock_ticker
+    from app.transformations.bingx.bingx_instruments_transformer import to_canonical_bingx_symbol
+    from sqlalchemy import text
+    from sqlalchemy.orm import Session
+    from app.db.connection import engine
+
+    is_market_open, _ = get_us_stock_market_status()
+
+    # 1. Load persisted regimes from DB
+    persisted_regimes: dict[str, tuple[str, str | None, datetime | None]] = {}
+    try:
+        with Session(engine) as session:
+            rows = session.execute(text("""
+                SELECT symbol, api_symbol, trading_regime, previous_trading_regime, regime_changed_at
+                FROM instruments
+                WHERE exchange = 'bingx'
+            """)).fetchall()
+            for sym, api_sym, reg, prev_reg, chg_at in rows:
+                r_val = reg or "market_hours"
+                if sym:
+                    persisted_regimes[sym.upper()] = (r_val, prev_reg, chg_at)
+                if api_sym:
+                    persisted_regimes[api_sym.upper()] = (r_val, prev_reg, chg_at)
+    except Exception as exc:
+        logger.debug("Could not read persisted regimes from DB: %s", exc)
+
+    # 2. Fetch live contracts and tickers from BingX
+    contracts_list: list[dict] = []
+    active_tickers: set[str] = set()
+
+    try:
+        url_c = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts"
+        req_c = urllib.request.Request(url_c, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req_c, timeout=5) as resp:
+            contracts_list = json.loads(resp.read().decode("utf-8")).get("data", [])
+    except Exception as err:
+        logger.warning("Error fetching BingX contracts for regime check: %s", err)
+
+    try:
+        url_t = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker"
+        req_t = urllib.request.Request(url_t, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req_t, timeout=5) as resp:
+            tickers_list = json.loads(resp.read().decode("utf-8")).get("data", [])
+            active_tickers = {t["symbol"] for t in tickers_list if t.get("lastPrice")}
+    except Exception as err:
+        logger.warning("Error fetching BingX tickers for regime check: %s", err)
+
+    regimes: dict[str, dict[str, object]] = {}
+    updates_to_db: list[tuple[str, str, str]] = []
+
+    for c in contracts_list:
+        api_sym = c.get("symbol", "").upper()
+        if not api_sym:
+            continue
+        status_code = c.get("status")
+        is_paused = (status_code == 25)
+        can_sym = to_canonical_bingx_symbol(api_sym) or api_sym
+        clean_ticker = extract_bingx_stock_ticker(api_sym) or can_sym.replace("USDT", "")
+
+        prev_data = persisted_regimes.get(api_sym) or persisted_regimes.get(can_sym)
+        old_regime = prev_data[0] if prev_data else "market_hours"
+        prev_changed = prev_data[1] if prev_data else None
+        changed_at = prev_data[2] if prev_data else None
+
+        # Outside regular market hours, if it has an active ticker and status==1, it operates 24/7!
+        if not is_market_open:
+            if status_code == 1 and api_sym in active_tickers:
+                current_regime = "24_7"
+            else:
+                current_regime = "market_hours"
+
+            # Detect change from previous regime
+            if prev_data and old_regime != current_regime:
+                logger.info("BingX contract %s changed regime from %s to %s", api_sym, old_regime, current_regime)
+                updates_to_db.append((current_regime, old_regime, api_sym))
+                prev_changed = old_regime
+                changed_at = now
+        else:
+            # During market hours, maintain the established regime from DB
+            current_regime = old_regime
+
+        # Check if currently open in this instant
+        if current_regime == "24_7":
+            is_open = (status_code == 1)
+            label = "Opera 24/7"
+        else:
+            is_open = is_market_open and (status_code == 1)
+            label = "Cierra 18:00 hs"
+
+        has_changed_recently = False
+        change_note = None
+        if changed_at and (now - changed_at.replace(tzinfo=None) if hasattr(changed_at, 'tzinfo') and changed_at.tzinfo else now - changed_at).total_seconds() < 86400 * 3:
+            has_changed_recently = True
+            change_note = f"¡Actualizado! BingX cambió este contrato a {'24/7' if current_regime == '24_7' else 'Cierra 18h'}"
+
+        info: dict[str, object] = {
+            "trading_regime": current_regime,
+            "trading_regime_label": label,
+            "is_currently_open": is_open,
+            "bingx_status": "Closed" if is_paused else "Trading",
+            "has_regime_changed": has_changed_recently,
+            "regime_change_note": change_note,
+        }
+
+        regimes[api_sym] = info
+        regimes[can_sym] = info
+        if clean_ticker:
+            regimes[clean_ticker] = info
+            regimes[clean_ticker.upper()] = info
+
+    # Persist updates to DB in background
+    if updates_to_db:
+        try:
+            with Session(engine) as session:
+                for new_r, old_r, a_sym in updates_to_db:
+                    session.execute(text("""
+                        UPDATE instruments
+                        SET trading_regime = :new_r,
+                            previous_trading_regime = :old_r,
+                            regime_changed_at = :chg_at
+                        WHERE exchange = 'bingx' AND api_symbol = :a_sym
+                    """), {"new_r": new_r, "old_r": old_r, "chg_at": now, "a_sym": a_sym})
+                session.commit()
+        except Exception as exc:
+            logger.warning("Failed to persist regime updates to DB: %s", exc)
+
+    if regimes:
+        _BINGX_REGIMES_CACHE = regimes
+        _BINGX_REGIMES_LAST_FETCH = now
+
+    return _BINGX_REGIMES_CACHE
+

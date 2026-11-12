@@ -273,6 +273,62 @@
   cursor: not-allowed;
 }
 
+/* Wall Street Session Status Badge */
+.wallstreet-session-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: help;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.wallstreet-session-badge.open {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.wallstreet-session-badge.closed {
+  background-color: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.session-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.wallstreet-session-badge.open .session-status-dot {
+  background-color: #10b981;
+  box-shadow: 0 0 6px #10b981;
+}
+
+.wallstreet-session-badge.closed .session-status-dot {
+  background-color: #f59e0b;
+}
+
+.session-title {
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.session-label {
+  font-weight: 700;
+}
+
+.session-countdown {
+  font-size: 10px;
+  opacity: 0.8;
+  font-family: monospace;
+}
+
 /* Main Split Layout */
 .dividend-main-layout {
   flex: 1;
