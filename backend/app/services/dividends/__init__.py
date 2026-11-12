@@ -5,13 +5,17 @@ Decomposes dividend data fetching, symbol normalization, historical projection,
 database synchronization, and calendar reporting into cohesive, maintainable modules.
 """
 
-from app.services.dividends.clients import (
+from app.services.dividends.nasdaq_client import (
     NASDAQ_HEADERS,
     fetch_nasdaq_calendar_day,
     fetch_nasdaq_quote_dividends,
     fetch_yahoo_finance_dividends,
     parse_date,
     parse_float,
+)
+from app.services.dividends.regime_service import (
+    get_bingx_contract_regimes,
+    get_live_exchange_prices,
 )
 from app.services.dividends.mapper import (
     KNOWN_ETF_NAMES,
@@ -57,13 +61,15 @@ __all__ = [
     "fetch_quantfury_economic_calendar",
     "fetch_quantfury_single_dividend",
     "sync_quantfury_dividends_for_range",
-    # Clients
+    # Clients & Regimes
     "NASDAQ_HEADERS",
     "parse_date",
     "parse_float",
     "fetch_nasdaq_calendar_day",
     "fetch_nasdaq_quote_dividends",
     "fetch_yahoo_finance_dividends",
+    "get_live_exchange_prices",
+    "get_bingx_contract_regimes",
     # Mapper
     "KNOWN_ETF_NAMES",
     "normalize_bybit_stock_ticker",

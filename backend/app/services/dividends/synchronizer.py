@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.db.connection import engine
 from app.models.dividend import Dividend
 from app.models.instrument import Instrument
-from app.services.dividends.clients import (
+from app.services.dividends.nasdaq_client import (
     fetch_nasdaq_calendar_day,
     fetch_nasdaq_quote_dividends,
     fetch_yahoo_finance_dividends,

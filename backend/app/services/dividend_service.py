@@ -41,9 +41,11 @@ from app.services.dividends import (
     sync_quantfury_dividends_for_range,
     sync_upcoming_announcements,
 )
-from app.services.dividends.clients import parse_date as _parse_date
-from app.services.dividends.clients import parse_float as _parse_float
-from app.services.dividends.clients import fetch_yahoo_finance_dividends as _fetch_yahoo_finance_history
+from app.services.dividends.nasdaq_client import (
+    fetch_yahoo_finance_dividends as _fetch_yahoo_finance_history,
+    parse_date as _parse_date,
+    parse_float as _parse_float,
+)
 from app.services.dividends.mapper import _BINGX_MAP_LAST_FETCH, _BINGX_STOCK_MAP_CACHE
 from app.services.dividends.synchronizer import _SYNCED_RANGES_CACHE
 

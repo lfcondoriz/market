@@ -14,7 +14,7 @@ from app.schemas.dividend import (
     DividendItemResponse,
     SearchedAssetSummary,
 )
-from app.services.dividends.clients import get_live_exchange_prices, get_bingx_contract_regimes
+from app.services.dividends.regime_service import get_bingx_contract_regimes, get_live_exchange_prices
 from app.services.market_feed_service import get_detailed_us_stock_market_status
 from app.services.dividends.mapper import (
     KNOWN_ETF_NAMES,

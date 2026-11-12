@@ -7,6 +7,14 @@ from app.services.dividends.mapper import (
     normalize_bybit_stock_ticker,
 )
 from app.services.dividends.clients import parse_date, parse_float
+from app.services.dividends.nasdaq_client import (
+    parse_date as nasdaq_parse_date,
+    parse_float as nasdaq_parse_float,
+)
+from app.services.dividends.regime_service import (
+    get_bingx_contract_regimes,
+    get_live_exchange_prices,
+)
 from app.services.dividends.projector import get_first_business_day
 
 
@@ -49,3 +57,12 @@ def test_get_first_business_day():
     # If 1st day is weekday (e.g. Oct 1, 2026 is Thursday)
     d2 = date(2026, 10, 1)
     assert get_first_business_day(d2.year, d2.month) == date(2026, 10, 1)
+
+
+def test_clients_facade_and_nasdaq_client_parity():
+    # Verify backward compatible re-exports match new modular client
+    assert parse_date is nasdaq_parse_date
+    assert parse_float is nasdaq_parse_float
+    assert callable(get_bingx_contract_regimes)
+    assert callable(get_live_exchange_prices)
+
