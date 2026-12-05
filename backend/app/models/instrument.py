@@ -92,6 +92,10 @@ class Instrument(Base):
     trading_regime: Mapped[str | None] = mapped_column(String(30), default="market_hours", index=True)
     previous_trading_regime: Mapped[str | None] = mapped_column(String(30))
     regime_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    delisted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    scheduled_delist_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    close_only_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    delist_notice_url: Mapped[str | None] = mapped_column(String(300))
 
     # Si querés conservar el payload exacto de la API, usá solo una columna.
     raw_payload: Mapped[dict | None] = mapped_column(JSONB)

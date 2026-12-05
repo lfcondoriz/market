@@ -1,6 +1,9 @@
 import logging
 
-from app.repositories.instruments_repository import upsert_instruments
+from app.repositories.instruments_repository import (
+    mark_missing_instruments_delisted,
+    upsert_instruments,
+)
 from app.sources.bybit.client import create_client
 from app.sources.bybit.instruments_source import fetch_instruments_from_bybit
 from app.transformations.instruments_transformer import transform_instrument_list
@@ -24,6 +27,10 @@ def ingest_instruments(
     )
 
     processed = upsert_instruments(instruments)
+
+    if instruments:
+        valid_symbols = [inst["symbol"] for inst in instruments]
+        mark_missing_instruments_delisted("bybit", category, valid_symbols)
 
     logger.info(
         "Instrument ingestion finished: received=%s processed=%s category=%s",

@@ -351,4 +351,44 @@ export async function fetchCrossArbitrage(
   return await res.json();
 }
 
+export interface DelistingImpactedDividend {
+  symbol: string;
+  ex_date: string;
+  amount: number;
+}
+
+export interface DelistingAnnouncementItem {
+  exchange: 'bingx' | 'bybit' | string;
+  product_type: string;
+  title: string;
+  url: string;
+  symbols: string[];
+  phase: 'close_only' | 'upcoming' | 'notice' | 'delisted' | string;
+  countdown: string;
+  release_at: string | null;
+  close_only_at: string | null;
+  scheduled_delist_at: string | null;
+  impacted_dividends: DelistingImpactedDividend[];
+  in_watchlist: string[];
+}
+
+export interface DelistingAnnouncementsResponse {
+  updated_at: string;
+  upcoming_count: number;
+  close_only_count: number;
+  items: DelistingAnnouncementItem[];
+}
+
+export async function fetchDelistingAnnouncements(
+  forceRefresh: boolean = false
+): Promise<DelistingAnnouncementsResponse> {
+  const qs = forceRefresh ? '?force_refresh=true' : '';
+  const res = await fetch(`${API_BASE_URL}/announcements/delistings${qs}`);
+  if (!res.ok) {
+    throw new Error(`Error fetching delisting announcements: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
+
 

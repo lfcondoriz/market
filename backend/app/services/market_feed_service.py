@@ -10,7 +10,7 @@ Provides standardized ticker, order book (Bid/Ask), and funding rate fetchers ac
 
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 import requests
@@ -42,10 +42,89 @@ def format_countdown(next_time_ms: int | None) -> str:
     return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
 
+def _nth_weekday(year: int, month: int, weekday: int, n: int) -> date:
+    """Return the n-th occurrence (1-indexed) of weekday (0=Mon..6=Sun) in a month."""
+    first = date(year, month, 1)
+    offset = (weekday - first.weekday()) % 7
+    return date(year, month, 1 + offset + (n - 1) * 7)
+
+
+def _last_weekday(year: int, month: int, weekday: int) -> date:
+    """Return the last occurrence of weekday (0=Mon..6=Sun) in a month."""
+    next_month = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
+    last_day = next_month - timedelta(days=1)
+    offset = (last_day.weekday() - weekday) % 7
+    return last_day - timedelta(days=offset)
+
+
+def _observed_holiday(d: date) -> date:
+    """Shift weekend US fixed holidays to Friday/Monday per NYSE rules."""
+    if d.weekday() == 5:
+        return d - timedelta(days=1)
+    if d.weekday() == 6:
+        return d + timedelta(days=1)
+    return d
+
+
+def _good_friday(year: int) -> date:
+    """Compute Good Friday using the Gregorian Easter algorithm."""
+    a = year % 19
+    b = year // 100
+    c = year % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return date(year, month, day) - timedelta(days=2)
+
+
+def _get_nyse_session_info(d: date) -> tuple[bool, int, str | None]:
+    """
+    Determine if date d is an active NYSE trading day, its closing minute (ET),
+    and an optional holiday/early-close label.
+    """
+    if d.weekday() >= 5:
+        return False, 16 * 60, None
+
+    y = d.year
+    holidays = {
+        _observed_holiday(date(y, 1, 1)): "Año Nuevo",
+        _nth_weekday(y, 1, 0, 3): "MLK Day",
+        _nth_weekday(y, 2, 0, 3): "Presidents' Day",
+        _good_friday(y): "Viernes Santo",
+        _last_weekday(y, 5, 0): "Memorial Day",
+        _observed_holiday(date(y, 6, 19)): "Juneteenth",
+        _observed_holiday(date(y, 7, 4)): "Día de la Independencia",
+        _nth_weekday(y, 9, 0, 1): "Labor Day",
+        _nth_weekday(y, 11, 3, 4): "Thanksgiving",
+        _observed_holiday(date(y, 12, 25)): "Navidad",
+    }
+    if d in holidays:
+        return False, 16 * 60, holidays[d]
+
+    thanksgiving = _nth_weekday(y, 11, 3, 4)
+    black_friday = thanksgiving + timedelta(days=1)
+    if d == black_friday:
+        return True, 13 * 60, "Black Friday (Cierre temprano 13:00 EST)"
+    if d == date(y, 7, 3) and date(y, 7, 4).weekday() < 5:
+        return True, 13 * 60, "Víspera 4 de Julio (Cierre temprano 13:00 EST)"
+    if d == date(y, 12, 24) and date(y, 12, 25).weekday() < 5:
+        return True, 13 * 60, "Nochebuena (Cierre temprano 13:00 EST)"
+
+    return True, 16 * 60, None
+
+
 def get_detailed_us_stock_market_status() -> tuple[bool, str, str, str]:
     """
     Check if the US Stock Market (NYSE/Nasdaq) is currently open for regular trading.
-    Uses America/New_York timezone to accurately handle DST.
+    Uses America/New_York timezone to accurately handle DST, holidays, and 13:00 EST early closes.
     Returns (is_open, status_text, countdown_text, hours_text).
     """
     try:
@@ -54,26 +133,43 @@ def get_detailed_us_stock_market_status() -> tuple[bool, str, str, str]:
     except Exception:
         now_ny = datetime.now(timezone.utc) - timedelta(hours=5)
 
-    weekday = now_ny.weekday()  # 0: Mon, 4: Fri, 5: Sat, 6: Sun
+    today_ny = now_ny.date()
     ny_time_minutes = now_ny.hour * 60 + now_ny.minute
     open_minutes = 9 * 60 + 30   # 09:30 AM
-    close_minutes = 16 * 60      # 16:00 PM
-    hours_text = "09:30 - 16:00 EST (11:30 - 18:00 hs ART)"
+    is_trading_day, close_minutes, note = _get_nyse_session_info(today_ny)
+    hours_text = (
+        "09:30 - 13:00 EST (11:30 - 15:00 hs ART)"
+        if close_minutes == 13 * 60
+        else "09:30 - 16:00 EST (11:30 - 18:00 hs ART)"
+    )
 
-    if weekday >= 5:
-        days_until_mon = (7 - weekday) % 7 or 7
-        mins_until_open = (days_until_mon * 24 * 60) - ny_time_minutes + open_minutes
-        h = max(0, mins_until_open // 60)
-        m = max(0, mins_until_open % 60)
-        countdown = f"Abre en {h}h {m}m"
-        return False, "Cerrado (Fin de semana - Abre Lunes 09:30 EST)", countdown, hours_text
+    # Helper to compute minutes until next NYSE open
+    def _next_open_countdown() -> tuple[str, str]:
+        probe = today_ny + timedelta(days=1)
+        for _ in range(7):
+            ok, _, _ = _get_nyse_session_info(probe)
+            if ok:
+                break
+            probe += timedelta(days=1)
+        days_diff = (probe - today_ny).days
+        mins_until = (days_diff * 24 * 60) - ny_time_minutes + open_minutes
+        h = max(0, mins_until // 60)
+        m = max(0, mins_until % 60)
+        day_label = "mañana" if days_diff == 1 else ("el Lunes" if probe.weekday() == 0 else "próxima rueda")
+        return f"Abre {day_label} en {h}h {m}m", day_label
+
+    if not is_trading_day:
+        countdown, day_label = _next_open_countdown()
+        reason = f"Feriado {note}" if note else "Fin de semana"
+        return False, f"Cerrado ({reason} - Abre {day_label} 09:30 EST)", countdown, hours_text
 
     if open_minutes <= ny_time_minutes < close_minutes:
         diff_mins = close_minutes - ny_time_minutes
         h = max(0, diff_mins // 60)
         m = max(0, diff_mins % 60)
         countdown = f"Cierra en {h}h {m}m"
-        return True, "Mercado Abierto (Sesión Regular NYSE/Nasdaq)", countdown, hours_text
+        status = f"Mercado Abierto ({note})" if note else "Mercado Abierto (Sesión Regular NYSE/Nasdaq)"
+        return True, status, countdown, hours_text
     elif ny_time_minutes < open_minutes:
         diff_mins = open_minutes - ny_time_minutes
         h = max(0, diff_mins // 60)
@@ -81,18 +177,9 @@ def get_detailed_us_stock_market_status() -> tuple[bool, str, str, str]:
         countdown = f"Abre en {h}h {m}m"
         return False, f"Cerrado (Abre en {h}h {m}m - 09:30 EST)", countdown, hours_text
     else:
-        if weekday == 4:
-            mins_until_open = (3 * 24 * 60) - ny_time_minutes + open_minutes
-            h = max(0, mins_until_open // 60)
-            m = max(0, mins_until_open % 60)
-            countdown = f"Abre el Lunes en {h}h {m}m"
-            return False, "Cerrado (Post-Market finalizado - Abre Lunes 09:30 EST)", countdown, hours_text
-        else:
-            mins_until_open = (24 * 60) - ny_time_minutes + open_minutes
-            h = max(0, mins_until_open // 60)
-            m = max(0, mins_until_open % 60)
-            countdown = f"Abre mañana en {h}h {m}m"
-            return False, f"Cerrado (Abre mañana en {h}h {m}m - 09:30 EST)", countdown, hours_text
+        countdown, day_label = _next_open_countdown()
+        reason = note if note else "Post-Market finalizado"
+        return False, f"Cerrado ({reason} - Abre {day_label} 09:30 EST)", countdown, hours_text
 
 
 def get_us_stock_market_status() -> tuple[bool, str]:

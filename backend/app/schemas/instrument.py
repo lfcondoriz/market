@@ -22,6 +22,10 @@ class InstrumentResponse(BaseModel):
     symbol_type: str | None = None
     display_name: str | None = None
     api_symbol: str | None = None
+    delisted_at: datetime | None = None
+    scheduled_delist_at: datetime | None = None
+    close_only_at: datetime | None = None
+    delist_notice_url: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

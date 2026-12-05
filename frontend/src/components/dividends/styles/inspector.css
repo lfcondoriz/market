@@ -710,6 +710,44 @@
   border: 1px solid rgba(239, 68, 68, 0.4);
 }
 
+/* Suspended during market hours (Pre-Delisting warning) */
+.schedule-regime-badge.badge-suspended {
+  background-color: rgba(249, 115, 22, 0.18);
+  color: #fb923c;
+  border: 1px solid rgba(249, 115, 22, 0.45);
+}
+
+/* Delisted from Exchange Perpetuals */
+.schedule-regime-badge.badge-delisted {
+  background-color: rgba(220, 38, 38, 0.18);
+  color: #fca5a5;
+  border: 1px solid rgba(220, 38, 38, 0.5);
+}
+
+.live-exchange-pill.bingx.delisted,
+.badge-bingx-live.delisted {
+  background-color: rgba(220, 38, 38, 0.12);
+  color: #f87171;
+  border-color: rgba(220, 38, 38, 0.35);
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+
+.badge-contract-status.delisted {
+  background-color: rgba(220, 38, 38, 0.25);
+  color: #fca5a5;
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 9px;
+}
+
+.regime-filter-btn.btn-delisted.active {
+  background-color: rgba(220, 38, 38, 0.2);
+  color: #fca5a5;
+  border-color: #ef4444;
+}
+
 .regime-live-dot {
   width: 5px;
   height: 5px;

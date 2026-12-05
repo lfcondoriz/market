@@ -192,21 +192,27 @@ def get_bingx_contract_regimes() -> dict[str, dict[str, object]]:
 
     is_market_open, _ = get_us_stock_market_status()
 
-    # 1. Load persisted regimes from DB
-    persisted_regimes: dict[str, tuple[str, str | None, datetime | None]] = {}
+    # 1. Load persisted regimes and delisted/scheduled-delist records from DB
+    persisted_regimes: dict[str, tuple[str, str | None, datetime | None, datetime | None, datetime | None, str | None]] = {}
+    delisted_records: list[tuple[str, str | None, datetime | None]] = []
     try:
         with Session(engine) as session:
             rows = session.execute(text("""
-                SELECT symbol, api_symbol, trading_regime, previous_trading_regime, regime_changed_at
+                SELECT symbol, api_symbol, status, trading_regime, previous_trading_regime,
+                       regime_changed_at, delisted_at, scheduled_delist_at, close_only_at, delist_notice_url
                 FROM instruments
                 WHERE exchange = 'bingx'
             """)).fetchall()
-            for sym, api_sym, reg, prev_reg, chg_at in rows:
+            for sym, api_sym, st, reg, prev_reg, chg_at, del_at, sched_del, co_at, del_url in rows:
+                if st == "Delisted":
+                    delisted_records.append((sym, api_sym, del_at))
+                    continue
                 r_val = reg or "market_hours"
+                row_tuple = (r_val, prev_reg, chg_at, sched_del, co_at, del_url)
                 if sym:
-                    persisted_regimes[sym.upper()] = (r_val, prev_reg, chg_at)
+                    persisted_regimes[sym.upper()] = row_tuple
                 if api_sym:
-                    persisted_regimes[api_sym.upper()] = (r_val, prev_reg, chg_at)
+                    persisted_regimes[api_sym.upper()] = row_tuple
     except Exception as exc:
         logger.debug("Could not read persisted regimes from DB: %s", exc)
 
@@ -231,6 +237,10 @@ def get_bingx_contract_regimes() -> dict[str, dict[str, object]]:
     except Exception as err:
         logger.warning("Error fetching BingX tickers for regime check: %s", err)
 
+    paused_contracts_total = sum(1 for c in contracts_list if c.get("status") == 25)
+    # Mass pause (>= 80 contracts paused at once) indicates an exchange-wide market closure/holiday
+    effective_market_open = is_market_open and paused_contracts_total < 80
+
     regimes: dict[str, dict[str, object]] = {}
     updates_to_db: list[tuple[str, str, str]] = []
 
@@ -247,9 +257,12 @@ def get_bingx_contract_regimes() -> dict[str, dict[str, object]]:
         old_regime = prev_data[0] if prev_data else "market_hours"
         prev_changed = prev_data[1] if prev_data else None
         changed_at = prev_data[2] if prev_data else None
+        sched_delist = prev_data[3] if prev_data else None
+        close_only = prev_data[4] if prev_data else None
+        delist_url = prev_data[5] if prev_data else None
 
         # Outside regular market hours, if it has an active ticker and status==1, it operates 24/7!
-        if not is_market_open:
+        if not effective_market_open:
             if status_code == 1 and api_sym in active_tickers:
                 current_regime = "24_7"
             else:
@@ -265,13 +278,21 @@ def get_bingx_contract_regimes() -> dict[str, dict[str, object]]:
             # During market hours, maintain the established regime from DB
             current_regime = old_regime
 
-        # Check if currently open in this instant
+        # Check if currently open in this instant & distinguish normal close vs anomalous suspension
         if current_regime == "24_7":
             is_open = (status_code == 1)
             label = "Opera 24/7"
         else:
-            is_open = is_market_open and (status_code == 1)
+            is_open = effective_market_open and (status_code == 1)
             label = "Cierra 18:00 hs"
+
+        if is_paused and effective_market_open:
+            # Paused while Wall Street regular session is open -> pre-delisting / halt warning
+            bingx_status_val = "Suspended"
+        elif is_paused:
+            bingx_status_val = "Closed"
+        else:
+            bingx_status_val = "Trading"
 
         has_changed_recently = False
         change_note = None
@@ -285,7 +306,10 @@ def get_bingx_contract_regimes() -> dict[str, dict[str, object]]:
             "trading_regime": current_regime,
             "trading_regime_label": label,
             "is_currently_open": is_open,
-            "bingx_status": "Closed" if is_paused else "Trading",
+            "bingx_status": bingx_status_val,
+            "bingx_scheduled_delist_at": sched_delist.isoformat() if sched_delist else None,
+            "bingx_close_only_at": close_only.isoformat() if close_only else None,
+            "bingx_delist_notice_url": delist_url,
             "has_regime_changed": has_changed_recently,
             "regime_change_note": change_note,
         }
@@ -295,6 +319,24 @@ def get_bingx_contract_regimes() -> dict[str, dict[str, object]]:
         if clean_ticker:
             regimes[clean_ticker] = info
             regimes[clean_ticker.upper()] = info
+
+    # Populate Delisted metadata without overwriting active contracts sharing a ticker
+    for sym, api_sym, del_at in delisted_records:
+        d_api = (api_sym or "").upper()
+        d_can = (sym or "").upper()
+        d_ticker = extract_bingx_stock_ticker(d_api) if d_api else d_can.replace("USDT", "")
+        delisted_info: dict[str, object] = {
+            "trading_regime": "delisted",
+            "trading_regime_label": "Deslistado",
+            "is_currently_open": False,
+            "bingx_status": "Delisted",
+            "bingx_delisted_at": del_at.date().isoformat() if del_at else None,
+            "has_regime_changed": False,
+            "regime_change_note": None,
+        }
+        for key in (d_api, d_can, d_ticker):
+            if key and key not in regimes:
+                regimes[key] = delisted_info
 
     # Persist updates to DB in background
     if updates_to_db:
@@ -317,3 +359,48 @@ def get_bingx_contract_regimes() -> dict[str, dict[str, object]]:
         _BINGX_REGIMES_LAST_FETCH = now
 
     return _BINGX_REGIMES_CACHE
+
+
+def get_exchange_delist_status_maps() -> tuple[dict[str, dict[str, str | None]], dict[str, dict[str, str | None]]]:
+    """
+    Load persisted lifecycle/delist metadata from `instruments` for Bybit and Quantfury
+    so Dividends endpoints can surface `Delisted` and `scheduled_delist_at` consistently.
+    """
+    from sqlalchemy import text
+    from sqlalchemy.orm import Session
+    from app.db.connection import engine
+    from app.services.dividends.mapper import normalize_bybit_stock_ticker
+
+    bybit_map: dict[str, dict[str, str | None]] = {}
+    qf_map: dict[str, dict[str, str | None]] = {}
+    try:
+        with Session(engine) as session:
+            rows = session.execute(text("""
+                SELECT exchange, symbol, api_symbol, base_coin, status,
+                       delisted_at, scheduled_delist_at, close_only_at, delist_notice_url
+                FROM instruments
+                WHERE exchange IN ('bybit', 'quantfury')
+                  AND (status = 'Delisted' OR scheduled_delist_at IS NOT NULL OR close_only_at IS NOT NULL)
+            """)).fetchall()
+            for ex, sym, api_sym, base_coin, st, del_at, sched_del, co_at, del_url in rows:
+                info: dict[str, str | None] = {
+                    "status": st,
+                    "delisted_at": del_at.date().isoformat() if del_at else None,
+                    "scheduled_delist_at": sched_del.isoformat() if sched_del else None,
+                    "close_only_at": co_at.isoformat() if co_at else None,
+                    "delist_notice_url": del_url,
+                }
+                target = bybit_map if ex == "bybit" else qf_map
+                keys = [sym, api_sym, base_coin]
+                if ex == "bybit" and base_coin:
+                    keys.append(normalize_bybit_stock_ticker(base_coin))
+                for k in keys:
+                    if not k:
+                        continue
+                    ku = k.upper()
+                    # Active/scheduled overrides historical delisted if dual contract exists
+                    if ku not in target or (target[ku].get("status") == "Delisted" and st != "Delisted"):
+                        target[ku] = info
+    except Exception as exc:
+        logger.debug("Could not load Bybit/Quantfury delist status maps from DB: %s", exc)
+    return bybit_map, qf_map

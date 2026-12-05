@@ -14,6 +14,7 @@ import {
 import { useMarket } from '../../context/MarketContext';
 import { TIMEFRAME_OPTIONS } from '../../constants/timeframes';
 import { SyncStatusBadge } from './SyncStatusBadge';
+import { DelistingAlertBadge } from './DelistingAlertBadge';
 
 export const TopBar: React.FC = () => {
   const {
@@ -153,6 +154,9 @@ export const TopBar: React.FC = () => {
             <span>Grid Backtest</span>
           </button>
         </nav>
+
+        {/* Advance delisting warning alerts from BingX & Bybit */}
+        <DelistingAlertBadge />
 
         {/* Real-time automated data pipeline sync status */}
         <SyncStatusBadge />

@@ -11,7 +11,10 @@ from sqlalchemy.orm import Session
 from app.db.connection import engine
 from app.models.instrument import Instrument
 from app.repositories.funding_rates_repository import upsert_funding_rates
-from app.repositories.instruments_repository import upsert_instruments
+from app.repositories.instruments_repository import (
+    mark_missing_instruments_delisted,
+    upsert_instruments,
+)
 from app.services.hyperliquid_service import (
     classify_xyz_symbol,
     fetch_hyperliquid_funding_history,
@@ -66,12 +69,13 @@ def ingest_hyperliquid_instruments(category: str = "linear") -> int:
                 canonical_symbol = f"{coin}-USDC" if dex_name == "xyz" else f"{coin}2-PERP"
             seen_symbols.add(canonical_symbol)
 
+            is_delisted = bool(u.get("isDelisted", False))
             instruments.append({
                 "exchange": "hyperliquid",
                 "category": category,
                 "symbol": canonical_symbol,
                 "contract_type": "linear",
-                "status": "Trading",
+                "status": "Delisted" if is_delisted else "Trading",
                 "base_coin": coin,
                 "quote_coin": "USDC",
                 "settle_coin": "USDC",
@@ -86,6 +90,18 @@ def ingest_hyperliquid_instruments(category: str = "linear") -> int:
             })
 
     count = upsert_instruments(instruments)
+    if instruments:
+        from sqlalchemy import text
+        mark_missing_instruments_delisted("hyperliquid", category, [inst["symbol"] for inst in instruments])
+        with Session(engine) as session:
+            session.execute(
+                text(
+                    "UPDATE instruments SET delisted_at = COALESCE(delisted_at, :now) "
+                    "WHERE exchange = 'hyperliquid' AND status = 'Delisted' AND delisted_at IS NULL;"
+                ),
+                {"now": datetime.now(timezone.utc)},
+            )
+            session.commit()
     logger.info("Hyperliquid instruments ingestion complete: %d instruments upserted (Crypto + HIP-3 Stocks)", count)
     return count
 

@@ -3,7 +3,7 @@ from typing import Any
 from app.transformations.utils import to_datetime, to_decimal
 
 KNOWN_ETFS = {
-    "ARKK", "BIL", "BITO", "BITX", "BOIL", "BOTZ", "BOTUS", "BUG", "CIBR", "CONL",
+    "ARKK", "ARTY", "BIL", "BITO", "BITX", "BOIL", "BOTZ", "BOTUS", "BUG", "CIBR", "CONL",
     "COPX", "CSOPSAMSUNG2L", "CSOPSKHYNIX2L", "CSOPSAMSUNG", "CSOPSKHYNIX", "DRAM",
     "EEM", "EFA", "ETHA", "EWT", "EWZ", "EWJ", "EWY", "FNGU", "FXI", "GDX", "GDXJ",
     "GDXUS", "GLD", "GSG", "HYG", "IBIT", "IEF", "IEMG", "IGV", "INDA", "INTW",

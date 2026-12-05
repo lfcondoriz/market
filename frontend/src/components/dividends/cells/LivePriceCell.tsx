@@ -9,16 +9,24 @@ interface LivePriceCellProps {
 
 export const LivePriceCell: React.FC<LivePriceCellProps> = ({ item, target }) => {
   if (!target || target.price == null || isNaN(target.price)) {
+    const isDelisted = item.bingx_status === 'Delisted';
+    const isSuspended = item.bingx_status === 'Suspended';
     const isPaused = item.bingx_status === 'Closed';
-    if (isPaused && item.bingx_symbol) {
+    if ((isDelisted || isSuspended || isPaused) && item.bingx_symbol) {
+      const statusLabel = isDelisted ? 'DESLISTADO' : isSuspended ? 'SUSPENDIDO' : 'PAUSADO';
+      const statusTip = isDelisted
+        ? `Contrato deslistado de Futuros Perpetuos BingX (${item.bingx_symbol}${item.bingx_delisted_at ? ' el ' + item.bingx_delisted_at : ''}).`
+        : isSuspended
+        ? `Contrato suspendido por BingX en horario operable (${item.bingx_symbol}, posible solo-cierre previo a desliste).`
+        : `Contrato pausado por BingX (${item.bingx_symbol}, status 25).`;
       return (
         <td className="live-price-cell">
           <div
-            className="single-live-price paused"
-            title={`Contrato pausado por BingX (${item.bingx_symbol}, status 25).\nLa negociación de futuros está suspendida temporalmente por el exchange.`}
+            className={`single-live-price ${isDelisted ? 'delisted' : 'paused'}`}
+            title={statusTip}
           >
-            <span className="live-exchange-pill bingx paused">BNG</span>
-            <span className="price-status-badge paused font-mono font-bold">PAUSADO</span>
+            <span className={`live-exchange-pill bingx ${isDelisted ? 'delisted' : 'paused'}`}>BNG</span>
+            <span className="price-status-badge paused font-mono font-bold">{statusLabel}</span>
           </div>
         </td>
       );

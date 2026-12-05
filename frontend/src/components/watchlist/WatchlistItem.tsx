@@ -130,6 +130,22 @@ export const WatchlistItem: React.FC<WatchlistItemProps> = ({
           >
             {isBingX ? 'BingX' : 'Bybit'}
           </span>
+          {item.status === 'Delisted' && (
+            <span
+              className="px-1 py-0.2 rounded text-[9px] font-bold bg-red-500/20 text-red-400 border border-red-500/40"
+              title={`Deslistado de Perpetuos${item.delisted_at ? ' el ' + item.delisted_at.slice(0, 10) : ''}`}
+            >
+              DESLISTADO
+            </span>
+          )}
+          {item.status !== 'Delisted' && item.scheduled_delist_at && (
+            <span
+              className="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40"
+              title={`Aviso oficial: Desliste programado para ${new Date(item.scheduled_delist_at).toLocaleString('es-AR')}`}
+            >
+              ⏳ {new Date(item.scheduled_delist_at).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}
+            </span>
+          )}
         </div>
         <div className="sym-sub-row">
           <span className="sym-type" title={secondarySymbol || undefined}>

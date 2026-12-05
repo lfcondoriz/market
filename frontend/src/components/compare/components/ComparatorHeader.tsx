@@ -383,6 +383,14 @@ export const ComparatorHeader: React.FC<ComparatorHeaderProps> = ({
                         >
                           {isHl ? 'Hyperliquid' : isBinance ? 'Binance' : isBx ? 'BingX' : 'Bybit'}
                         </span>
+                        {inst.status === 'Delisted' && (
+                          <span
+                            className="inline-flex items-center px-1 py-0.5 rounded text-[9px] font-bold uppercase bg-red-500/20 text-red-400 border border-red-500/40"
+                            title="Contrato deslistado (solo histórico disponible)"
+                          >
+                            DESLISTADO
+                          </span>
+                        )}
                         {inst.symbol_type && (
                           <span
                             className={`badge-type-label ${

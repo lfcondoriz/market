@@ -381,12 +381,13 @@ export const DividendCalendarPage: React.FC = () => {
         if (!inCombo) return false;
       }
 
-      // If user chooses to hide paused contracts
+      // If user chooses to hide paused or delisted contracts
       if (filterHidePaused) {
-        if (scopeFilter === 'bingx' && item.bingx_status === 'Closed') {
+        const bxInactive = item.bingx_status === 'Closed' || item.bingx_status === 'Suspended' || item.bingx_status === 'Delisted';
+        if (scopeFilter === 'bingx' && bxInactive) {
           return false;
         }
-        if (scopeFilter === 'all' && item.bingx_status === 'Closed' && !item.bybit_symbol && !item.quantfury_symbol) {
+        if (scopeFilter === 'all' && bxInactive && !item.bybit_symbol && !item.quantfury_symbol) {
           return false;
         }
       }
@@ -500,7 +501,7 @@ export const DividendCalendarPage: React.FC = () => {
       (e) => !!e.bingx_symbol && e.bingx_status === 'Trading'
     ).length;
     const bingxPausedCount = filteredEvents.filter(
-      (e) => !!e.bingx_symbol && e.bingx_status === 'Closed'
+      (e) => !!e.bingx_symbol && (e.bingx_status === 'Closed' || e.bingx_status === 'Suspended')
     ).length;
     const quantfuryCount = filteredEvents.filter((e) => !!e.quantfury_symbol).length;
     const projectedCount = filteredEvents.filter((e) => !!e.is_projected).length;

@@ -18,6 +18,7 @@ def generic_upsert(
     values: list[dict[str, Any]],
     session: Session | None = None,
     chunk_size: int = DEFAULT_UPSERT_CHUNK_SIZE,
+    exclude_on_update: set[str] | None = None,
 ) -> int:
     """
     Perform a PostgreSQL ON CONFLICT DO UPDATE (upsert) for any SQLAlchemy model,
@@ -26,7 +27,7 @@ def generic_upsert(
     if not values:
         return 0
 
-    pk_set = set(index_elements)
+    skip_update_cols = set(index_elements) | (exclude_on_update or set())
 
     def _execute(db: Session) -> int:
         total_processed = 0
@@ -40,7 +41,7 @@ def generic_upsert(
             update_columns = {
                 column.name: getattr(excluded, column.name)
                 for column in model_class.__table__.columns
-                if column.name not in pk_set
+                if column.name not in skip_update_cols
             }
 
             statement = statement.on_conflict_do_update(

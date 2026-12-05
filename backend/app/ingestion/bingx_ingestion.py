@@ -3,7 +3,10 @@ from typing import Sequence
 
 from app.models.instrument import Instrument
 from app.repositories.funding_rates_repository import upsert_funding_rates
-from app.repositories.instruments_repository import upsert_instruments
+from app.repositories.instruments_repository import (
+    mark_missing_instruments_delisted,
+    upsert_instruments,
+)
 from app.sources.bingx.client import BingXClient
 from app.transformations.bingx.bingx_funding_transformer import (
     transform_bingx_funding_list,
@@ -38,21 +41,22 @@ def ingest_bingx_instruments(category: str = "linear") -> int:
             except (ValueError, TypeError):
                 pass
 
-    from sqlalchemy import text
-    from sqlalchemy.orm import Session
-    from app.db.connection import engine
-
-    with Session(engine) as session:
-        session.execute(text("DELETE FROM instruments WHERE exchange = 'bingx';"))
-        session.commit()
-
     instruments = transform_bingx_instrument_list(
         raw_contracts,
         category=category,
         interval_map=interval_map,
     )
+    if not instruments:
+        return 0
+
+    valid_symbols = [inst["symbol"] for inst in instruments]
+    delisted_count = mark_missing_instruments_delisted("bingx", category, valid_symbols)
     count = upsert_instruments(instruments)
-    logger.info("BingX instruments ingestion complete: %d instruments upserted", count)
+    logger.info(
+        "BingX instruments ingestion complete: %d upserted, %d marked delisted",
+        count,
+        delisted_count,
+    )
     return count
 
 

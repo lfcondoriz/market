@@ -73,9 +73,33 @@ export const DividendDayCell: React.FC<DividendDayCellProps> = ({
             } ${ev.is_projected ? '(Estimado)' : ''}\nEx-Date: ${
               ev.ex_dividend_date
             }\nPay Date: ${ev.payment_date || '-'}${
-              ev.bybit_symbol ? '\nBybit: ' + ev.bybit_symbol : ''
-            }${ev.bingx_symbol ? '\nBingX: ' + ev.bingx_symbol + (ev.bingx_status === 'Closed' ? ' [PAUSADO]' : '') : ''}${
-              ev.quantfury_symbol ? '\nQuantfury: ' + ev.quantfury_symbol : ''
+              ev.bybit_symbol
+                ? '\nBybit: ' +
+                  ev.bybit_symbol +
+                  (ev.bybit_status === 'Delisted'
+                    ? ' [DESLISTADO]'
+                    : ev.bybit_scheduled_delist_at
+                    ? ' [DESLISTE PROG.]'
+                    : '')
+                : ''
+            }${
+              ev.bingx_symbol
+                ? '\nBingX: ' +
+                  ev.bingx_symbol +
+                  (ev.bingx_status === 'Delisted'
+                    ? ' [DESLISTADO]'
+                    : ev.bingx_status === 'Suspended'
+                    ? ' [SUSPENDIDO]'
+                    : ev.bingx_status === 'Closed'
+                    ? ' [CERRADO]'
+                    : '')
+                : ''
+            }${
+              ev.quantfury_symbol
+                ? '\nQuantfury: ' +
+                  ev.quantfury_symbol +
+                  (ev.quantfury_status === 'Delisted' ? ' [DESLISTADO]' : '')
+                : ''
             }`}
           >
             <span className="badge-dollar-icon">
@@ -94,7 +118,14 @@ export const DividendDayCell: React.FC<DividendDayCellProps> = ({
               if (count === 2) {
                 const names = [
                   ev.bybit_symbol && 'Bybit',
-                  ev.bingx_symbol && (ev.bingx_status === 'Closed' ? 'BingX (Pausado)' : 'BingX'),
+                  ev.bingx_symbol &&
+                    (ev.bingx_status === 'Delisted'
+                      ? 'BingX (Deslistado)'
+                      : ev.bingx_status === 'Suspended'
+                      ? 'BingX (Suspendido)'
+                      : ev.bingx_status === 'Closed'
+                      ? 'BingX (Cerrado)'
+                      : 'BingX'),
                   ev.quantfury_symbol && 'Quantfury',
                 ]
                   .filter(Boolean)
@@ -102,20 +133,41 @@ export const DividendDayCell: React.FC<DividendDayCellProps> = ({
                 return <span className="badge-tiny-tag both" title={`Disponible en ${names}`}>2X</span>;
               }
               if (ev.bybit_symbol) {
-                return <span className="badge-tiny-tag bybit" title="Disponible en Bybit">BY</span>;
-              }
-              if (ev.bingx_symbol) {
+                const bybDel = ev.bybit_status === 'Delisted';
+                const bybSoon = !bybDel && Boolean(ev.bybit_scheduled_delist_at);
                 return (
                   <span
-                    className={`badge-tiny-tag bingx ${ev.bingx_status === 'Closed' ? 'paused' : ''}`}
-                    title={`Disponible en BingX${ev.bingx_status === 'Closed' ? ' (Pausado)' : ''}`}
+                    className={`badge-tiny-tag bybit ${bybDel || bybSoon ? 'paused' : ''}`}
+                    title={`Bybit${bybDel ? ' (Deslistado)' : bybSoon ? ' (Desliste programado)' : ''}`}
                   >
-                    {ev.bingx_status === 'Closed' ? 'BX⏸' : 'BX'}
+                    {bybDel ? 'BY🚫' : bybSoon ? 'BY⏳' : 'BY'}
+                  </span>
+                );
+              }
+              if (ev.bingx_symbol) {
+                const bxDel = ev.bingx_status === 'Delisted';
+                const bxSoon = !bxDel && Boolean(ev.bingx_scheduled_delist_at);
+                const bxSusp = ev.bingx_status === 'Suspended';
+                const bxPaused = ev.bingx_status === 'Closed';
+                return (
+                  <span
+                    className={`badge-tiny-tag bingx ${bxDel || bxSoon || bxSusp || bxPaused ? 'paused' : ''}`}
+                    title={`BingX${bxDel ? ' (Deslistado de Perps)' : bxSoon ? ' (Desliste programado)' : bxSusp ? ' (Suspendido)' : bxPaused ? ' (Cerrado/Pausado)' : ''}`}
+                  >
+                    {bxDel ? 'BX🚫' : bxSoon ? 'BX⏳' : bxSusp ? 'BX⚠' : bxPaused ? 'BX⏸' : 'BX'}
                   </span>
                 );
               }
               if (ev.quantfury_symbol) {
-                return <span className="badge-tiny-tag quantfury" title="Disponible en Quantfury">QF</span>;
+                const qfDel = ev.quantfury_status === 'Delisted';
+                return (
+                  <span
+                    className={`badge-tiny-tag quantfury ${qfDel ? 'paused' : ''}`}
+                    title={qfDel ? 'Quantfury (Retirado del catálogo)' : 'Disponible en Quantfury'}
+                  >
+                    {qfDel ? 'QF🚫' : 'QF'}
+                  </span>
+                );
               }
               return null;
             })()}

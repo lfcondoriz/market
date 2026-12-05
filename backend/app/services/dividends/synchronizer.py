@@ -59,11 +59,13 @@ def clean_invalid_dividend_mappings() -> int:
         res_bybit = session.execute(stmt_bybit)
         cleaned_bybit = res_bybit.rowcount
 
-        # 2. Clean invalid BingX symbols (must exist in BingX linear stock/etf instruments)
+        # 2. Clean invalid BingX symbols (keep active or recently delisted within 30 days for UI warning badges)
+        delisted_cutoff = datetime.utcnow() - timedelta(days=30)
         valid_bingx_stmt = select(Instrument.api_symbol).where(
             Instrument.exchange == "bingx",
             Instrument.category == "linear",
             func.lower(Instrument.symbol_type).in_(["stock", "etf"]),
+            (Instrument.status != "Delisted") | (Instrument.delisted_at >= delisted_cutoff),
         )
         valid_bingx = set(session.execute(valid_bingx_stmt).scalars().all())
 

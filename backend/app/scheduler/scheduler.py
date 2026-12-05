@@ -58,13 +58,13 @@ def start_scheduler() -> None:
         replace_existing=True,
     )
 
-    # Job 3: Daily Catalog & Instrument Specs Sync (00:05 UTC)
+    # Job 3: Twice-Daily Catalog & Instrument Specs Sync (00:05 and 14:05 UTC)
     sched.add_job(
         func=run_instruments_pipeline,
         kwargs={"exchange": "all", "trigger_type": "scheduled"},
-        trigger=CronTrigger(hour="0", minute="5", timezone="UTC"),
+        trigger=CronTrigger(hour="0,14", minute="5", timezone="UTC"),
         id="catalog_daily_sync",
-        name="Daily Instruments Catalog Sync (00:05 UTC)",
+        name="Instruments Catalog Sync (00:05 & 14:05 UTC)",
         replace_existing=True,
     )
 
@@ -87,6 +87,17 @@ def start_scheduler() -> None:
         trigger=CronTrigger(day_of_week="mon-fri", hour="21", minute="15", timezone="UTC"),
         id="bingx_regimes_daily_audit",
         name="Daily BingX Trading Regimes Audit (18:15 ART / 21:15 UTC Mon-Fri)",
+        replace_existing=True,
+    )
+
+    # Job 6: Exchange Delisting Announcements Monitor (every 30 minutes)
+    # Detects official BingX & Bybit delisting notices hours/days in advance.
+    from app.services.announcements_service import sync_delisting_announcements
+    sched.add_job(
+        func=sync_delisting_announcements,
+        trigger=IntervalTrigger(minutes=30, timezone="UTC"),
+        id="delisting_announcements_monitor",
+        name="Exchange Delisting Announcements Monitor (every 30m)",
         replace_existing=True,
     )
 

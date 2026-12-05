@@ -14,7 +14,11 @@ from app.schemas.dividend import (
     DividendItemResponse,
     SearchedAssetSummary,
 )
-from app.services.dividends.regime_service import get_bingx_contract_regimes, get_live_exchange_prices
+from app.services.dividends.regime_service import (
+    get_bingx_contract_regimes,
+    get_exchange_delist_status_maps,
+    get_live_exchange_prices,
+)
 from app.services.market_feed_service import get_detailed_us_stock_market_status
 from app.services.dividends.mapper import (
     KNOWN_ETF_NAMES,
@@ -248,13 +252,14 @@ def get_calendar_events(
         is_us_open, status_text, countdown_text, hours_text = get_detailed_us_stock_market_status()
         bingx_regime_map = get_bingx_contract_regimes()
 
-        # Retrieve BingX contract statuses from Instrument table
+        # Retrieve BingX contract statuses from Instrument table + Bybit/Quantfury delist maps
         bx_instruments = (
             session.query(Instrument.api_symbol, Instrument.status)
             .filter(Instrument.exchange == "bingx")
             .all()
         )
         bingx_status_map = {inst.api_symbol: inst.status for inst in bx_instruments if inst.api_symbol}
+        bybit_status_map, quantfury_status_map = get_exchange_delist_status_maps()
 
         for row in results:
             item = dividend_model_to_response(
@@ -266,6 +271,8 @@ def get_calendar_events(
                 closed_bingx,
                 bingx_regime_map,
                 is_us_open,
+                bybit_status_map=bybit_status_map,
+                quantfury_status_map=quantfury_status_map,
             )
             events_list.append(item)
             if item.bybit_symbol:
@@ -304,6 +311,8 @@ def get_calendar_events(
                 closed_bingx,
                 bingx_regime_map,
                 is_us_open,
+                bybit_status_map=bybit_status_map,
+                quantfury_status_map=quantfury_status_map,
             )
             events_list.append(p_item)
             if p_item.bybit_symbol:
@@ -343,7 +352,10 @@ def get_calendar_events(
 
         projected_count = sum(1 for e in events_list if e.is_projected)
         bingx_active_count = sum(1 for e in events_list if e.bingx_symbol and e.bingx_status == "Trading")
-        bingx_paused_count = sum(1 for e in events_list if e.bingx_symbol and e.bingx_status == "Closed")
+        bingx_paused_count = sum(
+            1 for e in events_list if e.bingx_symbol and e.bingx_status in ("Closed", "Suspended")
+        )
+        bingx_delisted_count = sum(1 for e in events_list if e.bingx_symbol and e.bingx_status == "Delisted")
 
         return DividendCalendarResponse(
             start_date=start_date.isoformat(),
@@ -353,6 +365,7 @@ def get_calendar_events(
             bingx_events_count=bingx_events_count,
             bingx_active_count=bingx_active_count,
             bingx_paused_count=bingx_paused_count,
+            bingx_delisted_count=bingx_delisted_count,
             quantfury_events_count=quantfury_events_count,
             projected_events_count=projected_count,
             is_stock_market_open=is_us_open,

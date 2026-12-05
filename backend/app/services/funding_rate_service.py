@@ -486,8 +486,8 @@ def get_market_summary(
             hyperliquid_tickers = _get_hyperliquid_live_tickers()
             _persist_live_prices_to_db(db, "hyperliquid", category, hyperliquid_tickers)
 
-        # 2. Fast query from precalculated metrics table
-        where_clause = "WHERE m.category = :cat"
+        # 2. Fast query from precalculated metrics table (exclude retired/delisted contracts)
+        where_clause = "WHERE m.category = :cat AND (i.status IS NULL OR i.status NOT IN ('Delisted', 'Closed'))"
         params: dict[str, Any] = {"cat": category}
         if target_exchange != "all":
             where_clause += " AND m.exchange = :ex"

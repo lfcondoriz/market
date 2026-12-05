@@ -56,6 +56,10 @@ def run_instruments_pipeline(
             logger.info("Pipeline: Ingesting Bybit instruments (category=%s)...", category)
             bybit_res = ingest_instruments(category=category)
             total_records += (bybit_res or 0)
+            if category == "linear":
+                logger.info("Pipeline: Ingesting Bybit spot instruments...")
+                bybit_spot_res = ingest_instruments(category="spot")
+                total_records += (bybit_spot_res or 0)
 
         if exchange in ("bingx", "all"):
             logger.info("Pipeline: Ingesting BingX instruments (category=%s)...", category)
@@ -74,6 +78,12 @@ def run_instruments_pipeline(
             hl_res = ingest_hyperliquid_instruments(category=category)
             total_records += (hl_res or 0)
 
+        if exchange in ("quantfury", "all"):
+            logger.info("Pipeline: Ingesting Quantfury share/ETF instruments...")
+            from app.ingestion.quantfury_ingestion import ingest_quantfury_instruments
+            qf_res = ingest_quantfury_instruments()
+            total_records += (qf_res or 0)
+
         # Refresh Quantfury <-> Exchanges arbitrage catalog
         try:
             from app.services.arbitrage_catalog import build_and_save_catalog
@@ -81,6 +91,21 @@ def run_instruments_pipeline(
             logger.info("Pipeline: Refreshed multi-asset arbitrage catalog.")
         except Exception as cat_err:
             logger.warning("Pipeline: Could not refresh arbitrage catalog: %s", cat_err)
+
+        # Re-link existing dividends to any newly added exchange instruments
+        try:
+            from app.services.dividends.synchronizer import link_all_dividend_exchanges
+            link_res = link_all_dividend_exchanges()
+            logger.info("Pipeline: Re-linked dividends to exchanges: %s", link_res)
+        except Exception as link_err:
+            logger.warning("Pipeline: Could not re-link dividends to exchanges: %s", link_err)
+
+        # Refresh official delisting announcements for advance warning tags
+        try:
+            from app.services.announcements_service import sync_delisting_announcements
+            sync_delisting_announcements()
+        except Exception as ann_err:
+            logger.warning("Pipeline: Could not refresh delisting announcements: %s", ann_err)
 
         finish_pipeline_run(
             run_id=run.id,

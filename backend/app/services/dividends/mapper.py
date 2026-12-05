@@ -137,6 +137,7 @@ def get_bingx_stock_map(session: Session | None = None) -> dict[str, str]:
             stmt = select(Instrument.base_coin, Instrument.api_symbol).where(
                 Instrument.exchange == "bingx",
                 Instrument.category == "linear",
+                Instrument.status != "Delisted",
                 func.lower(Instrument.symbol_type).in_(["stock", "etf"]),
             )
             db_rows = s.execute(stmt).all()

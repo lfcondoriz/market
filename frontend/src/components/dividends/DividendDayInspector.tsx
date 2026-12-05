@@ -112,7 +112,7 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
   };
 
   // Dynamic height state for the day inspector (persisted in localStorage)
-  const [regimeFilter, setRegimeFilter] = useState<'all' | '24_7' | 'market_hours' | 'open'>('all');
+  const [regimeFilter, setRegimeFilter] = useState<'all' | '24_7' | 'market_hours' | 'open' | 'delisted'>('all');
 
   const [inspectorHeight, setInspectorHeight] = useState<number>(() => {
     try {
@@ -196,6 +196,8 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
       list = list.filter((e) => e.trading_regime === 'market_hours');
     } else if (regimeFilter === 'open') {
       list = list.filter((e) => e.is_currently_open);
+    } else if (regimeFilter === 'delisted') {
+      list = list.filter((e) => e.bingx_status === 'Delisted');
     }
 
     const { field, direction } = sortConfig;
@@ -396,6 +398,16 @@ export const DividendDayInspector: React.FC<DividendDayInspectorProps> = ({
             >
               🟢 Abiertos ({events.filter((e) => e.is_currently_open).length})
             </button>
+            {events.some((e) => e.bingx_status === 'Delisted') && (
+              <button
+                type="button"
+                className={`regime-filter-btn btn-delisted ${regimeFilter === 'delisted' ? 'active' : ''}`}
+                onClick={() => setRegimeFilter('delisted')}
+                title="Mostrar activos cuyos contratos perpetuos fueron deslistados recientemente en BingX"
+              >
+                🚫 Deslistados ({events.filter((e) => e.bingx_status === 'Delisted').length})
+              </button>
+            )}
           </div>
         </div>
 

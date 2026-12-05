@@ -15,6 +15,10 @@ export interface InstrumentItem {
   symbol_type?: string;
   display_name?: string;
   api_symbol?: string;
+  delisted_at?: string | null;
+  scheduled_delist_at?: string | null;
+  close_only_at?: string | null;
+  delist_notice_url?: string | null;
   min_price?: string;
   max_price?: string;
   tick_size?: string;
@@ -64,6 +68,10 @@ export interface FundingRateSummaryItem {
   symbol_type?: string;
   display_name?: string;
   api_symbol?: string;
+  delisted_at?: string | null;
+  scheduled_delist_at?: string | null;
+  close_only_at?: string | null;
+  delist_notice_url?: string | null;
 
   // Market live ticker metrics
   last_price?: number;

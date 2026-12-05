@@ -108,7 +108,7 @@ def build_and_save_catalog() -> dict[str, list[dict[str, Any]]]:
             from sqlalchemy.orm import Session
             from sqlalchemy import text
             with Session(engine) as session:
-                bingx_tickers = list(session.execute(text("SELECT COALESCE(api_symbol, symbol) FROM instruments WHERE exchange = 'bingx'")).scalars().all())
+                bingx_tickers = list(session.execute(text("SELECT COALESCE(api_symbol, symbol) FROM instruments WHERE exchange = 'bingx' AND status != 'Delisted'")).scalars().all())
         except Exception as exc:
             logger.warning("Error fetching BingX contracts from DB fallback: %s", exc)
 
