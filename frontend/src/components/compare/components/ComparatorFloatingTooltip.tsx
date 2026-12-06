@@ -39,7 +39,9 @@ export const ComparatorFloatingTooltip: React.FC<ComparatorFloatingTooltipProps>
         </span>
       </div>
       <div className="floating-card-sub-row">
-        <span className="floating-sub-apr">APR: {formatAprPct(tooltip.aprPct)}</span>
+        <span className="floating-sub-apr">
+          {tooltip.isCumulative ? 'Carry Acum. (%)' : `APR: ${formatAprPct(tooltip.aprPct)}`}
+        </span>
         <span className="floating-sub-dot">•</span>
         <Clock size={9} style={{ opacity: 0.6 }} />
         <span className="floating-sub-time">{formatDateTime(tooltip.time, chartTimezone)}</span>

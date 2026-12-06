@@ -2,7 +2,6 @@ import React from 'react';
 import {
   LineChart,
   Calendar,
-  Layers,
   Trash2,
   CheckSquare,
   Square,
@@ -15,15 +14,17 @@ import {
   Plus,
 } from 'lucide-react';
 import { formatDateTime } from '../../../utils/formatters';
-import type { InstrumentItem } from '../../../types';
+import type { CompareSeriesItem, InstrumentItem } from '../../../types';
 import {
   type ScaleMode,
   type TimeRangePreset,
   type ArbitragePairInfo,
   type SpreadInfo,
-  type CombinedSeriesData,
+  type ActiveIndicatorConfig,
+  type SpreadDirection,
   TIME_RANGES,
 } from './types';
+import { IndicatorPickerPopover } from './IndicatorPickerPopover';
 
 interface ComparatorHeaderProps {
   compareItemsCount: number;
@@ -34,10 +35,11 @@ interface ComparatorHeaderProps {
   countdown: string;
   arbitragePair: ArbitragePairInfo | null;
   spreadInfo: SpreadInfo | null;
-  showCombinedCurve: boolean;
-  combinedSeriesData: CombinedSeriesData | null;
   soloSymbol: string | null;
   onToggleSoloSymbol: (sym: string) => void;
+  soloIndicatorId: string | null;
+  soloIndicatorLabel?: string;
+  onClearSoloIndicator: () => void;
   hoverTimestamp: number | null;
   chartTimezone: 'UTC' | 'ARG';
   focusedSymbol: string | null;
@@ -50,8 +52,11 @@ interface ComparatorHeaderProps {
   onToggleAllVisibility: (vis: boolean) => void;
   showWeekendDots: boolean;
   onToggleWeekendDots: () => void;
-  onToggleCombinedCurve: () => void;
-  visibleSeriesCount: number;
+  seriesList: CompareSeriesItem[];
+  activeIndicators: ActiveIndicatorConfig[];
+  onAddIndicator: (cfg: ActiveIndicatorConfig) => void;
+  onRemoveIndicator: (id: string) => void;
+  onSetSpreadDirection: (direction: SpreadDirection, pairKeys: [string, string]) => void;
   isPickerOpen: boolean;
   onSetIsPickerOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   searchPicker: string;
@@ -70,10 +75,11 @@ export const ComparatorHeader: React.FC<ComparatorHeaderProps> = ({
   countdown,
   arbitragePair,
   spreadInfo,
-  showCombinedCurve,
-  combinedSeriesData,
   soloSymbol,
   onToggleSoloSymbol,
+  soloIndicatorId,
+  soloIndicatorLabel,
+  onClearSoloIndicator,
   hoverTimestamp,
   chartTimezone,
   focusedSymbol,
@@ -86,8 +92,11 @@ export const ComparatorHeader: React.FC<ComparatorHeaderProps> = ({
   onToggleAllVisibility,
   showWeekendDots,
   onToggleWeekendDots,
-  onToggleCombinedCurve,
-  visibleSeriesCount,
+  seriesList,
+  activeIndicators,
+  onAddIndicator,
+  onRemoveIndicator,
+  onSetSpreadDirection,
   isPickerOpen,
   onSetIsPickerOpen,
   searchPicker,
@@ -175,29 +184,17 @@ export const ComparatorHeader: React.FC<ComparatorHeaderProps> = ({
           </span>
         ) : null}
 
-        {/* Combined Basket Indicator (#2) */}
-        {showCombinedCurve && combinedSeriesData && (
-          <span
-            className="live-spread-badge"
-            title={`Curva Combinada Promedio calculada sobre ${visibleSeriesCount} activos de la comparativa`}
-            style={{
-              borderColor: 'rgba(245, 158, 11, 0.4)',
-              color: '#f59e0b',
-              backgroundColor: 'rgba(245, 158, 11, 0.12)',
-            }}
-          >
-            <Layers size={11} />
-            <span>
-              Promedio Cesta:{' '}
-              {scaleMode === 'apr'
-                ? `${combinedSeriesData.latestVal.toFixed(2)}% APR`
-                : `${combinedSeriesData.latestVal.toFixed(4)}%`}
-            </span>
-          </span>
-        )}
-
         {/* Solo Mode Banner Indicator (#5) */}
-        {soloSymbol ? (
+        {soloIndicatorId ? (
+          <button
+            className="solo-active-badge"
+            onClick={onClearSoloIndicator}
+            title="Modo Solo sobre indicador activo. Clic para restaurar todas las curvas"
+          >
+            <Target size={11} />
+            <span>Modo Solo: {soloIndicatorLabel || 'Indicador'} (Restaurar)</span>
+          </button>
+        ) : soloSymbol ? (
           <button
             className="solo-active-badge"
             onClick={() => onToggleSoloSymbol(soloSymbol)}
@@ -293,31 +290,15 @@ export const ComparatorHeader: React.FC<ComparatorHeaderProps> = ({
           <span>Fines de Semana (●)</span>
         </button>
 
-        {/* Toggle Combined / Basket Average Curve (#2) */}
-        {compareItemsCount > 1 && (
-          <button
-            className={`chip-btn ${showCombinedCurve ? 'active' : ''}`}
-            onClick={onToggleCombinedCurve}
-            title="Superponer la Curva Combinada (promedio aritmético de las curvas de la cesta)"
-            style={
-              showCombinedCurve
-                ? {
-                    borderColor: '#f59e0b',
-                    color: '#f59e0b',
-                    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                  }
-                : {}
-            }
-          >
-            <Layers size={13} />
-            <span>
-              Curva Combinada
-              {showCombinedCurve && combinedSeriesData
-                ? ` (${scaleMode === 'apr' ? combinedSeriesData.latestVal.toFixed(2) + '% APR' : combinedSeriesData.latestVal.toFixed(4) + '%'})`
-                : ''}
-            </span>
-          </button>
-        )}
+        {/* TradingView-style Indicators & Multi-Exchange Strategy Curves */}
+        <IndicatorPickerPopover
+          seriesList={seriesList}
+          focusedSymbol={focusedSymbol}
+          activeIndicators={activeIndicators}
+          onAddIndicator={onAddIndicator}
+          onRemoveIndicator={onRemoveIndicator}
+          onSetSpreadDirection={onSetSpreadDirection}
+        />
 
         {/* Add symbol picker trigger */}
         <div className="picker-wrapper">

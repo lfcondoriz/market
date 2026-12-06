@@ -37,6 +37,7 @@ export interface FloatingTooltipState {
   ratePct: number;
   aprPct: number;
   time: number;
+  isCumulative?: boolean;
 }
 
 export interface ArbitragePairInfo {
@@ -57,4 +58,51 @@ export interface SpreadInfo {
 export interface CombinedSeriesData {
   points: { time: any; value: number }[];
   latestVal: number;
+}
+
+export type IndicatorKind =
+  | 'sma'
+  | 'ema'
+  | 'mean'
+  | 'bollinger'
+  | 'cumulative'
+  | 'spread'
+  | 'spread_cumulative'
+  | 'sum'
+  | 'average';
+
+export type SpreadDirection = 'a_minus_b' | 'b_minus_a';
+export type MeanWindowUnit = 'days' | 'months' | 'years' | 'all';
+export type MeanRenderMode = 'fixed' | 'rolling';
+export type IndicatorLineStyle = 'solid' | 'dashed' | 'dotted';
+
+export interface ActiveIndicatorConfig {
+  id: string;
+  kind: IndicatorKind;
+  label: string;
+  targetKey?: string;
+  pairKeys?: [string, string];
+  period?: number;
+  windowValue?: number;
+  windowUnit?: MeanWindowUnit;
+  meanMode?: MeanRenderMode;
+  stdMult?: number;
+  spreadDirection?: SpreadDirection;
+  color: string;
+  lineStyle?: IndicatorLineStyle;
+  lineWidth?: 1 | 2 | 3 | 4;
+  visible: boolean;
+}
+
+export interface ComputedIndicatorSeries {
+  config: ActiveIndicatorConfig;
+  points: { time: number; value: number }[];
+  secondaryPoints?: { time: number; value: number }[]; // e.g. Lower band for Bollinger
+  latestVal: number;
+  latestPct: number;
+  latestApr: number;
+  priceScaleId: 'right' | 'left';
+  isCumulative: boolean;
+  intervalsPerDay?: number;
+  subtitle?: string;
 }

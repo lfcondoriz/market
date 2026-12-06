@@ -20,6 +20,7 @@ interface ComparatorLegendProps {
   scaleMode: ScaleMode;
   getIntervalsPerDay: (sym: string, ex?: string) => number;
   instrumentMap: Map<string, InstrumentItem>;
+  soloIndicatorId: string | null;
 }
 
 export const ComparatorLegend: React.FC<ComparatorLegendProps> = ({
@@ -38,14 +39,16 @@ export const ComparatorLegend: React.FC<ComparatorLegendProps> = ({
   scaleMode,
   getIntervalsPerDay,
   instrumentMap,
+  soloIndicatorId,
 }) => {
   return (
     <div className="compare-legend-chips">
-      {seriesList.map((item) => {
-        const itemKey = getSeriesKey(item);
-        const isHovered = hoveredLegendSymbol === itemKey || hoveredLegendSymbol === item.symbol;
-        const isFocused = focusedSymbol === item.symbol;
-        const isSolo = soloSymbol === itemKey || soloSymbol === item.symbol;
+        {seriesList.map((item) => {
+          const itemKey = getSeriesKey(item);
+          const isCanvasVisible = item.visible && !soloIndicatorId;
+          const isHovered = hoveredLegendSymbol === itemKey || hoveredLegendSymbol === item.symbol;
+          const isFocused = focusedSymbol === item.symbol;
+          const isSolo = !soloIndicatorId && (soloSymbol === itemKey || soloSymbol === item.symbol);
         const ex = (item.exchange || '').toLowerCase();
         const isHL = ex === 'hyperliquid';
         const isBingX = ex === 'bingx';
@@ -79,11 +82,11 @@ export const ComparatorLegend: React.FC<ComparatorLegendProps> = ({
         return (
           <div
             key={itemKey}
-            className={`compare-legend-card ${!item.visible ? 'dimmed' : ''} ${
+            className={`compare-legend-card ${!isCanvasVisible ? 'dimmed' : ''} ${
               isHovered ? 'hovered' : ''
             } ${isFocused ? 'focused' : ''} ${isSolo ? 'soloed' : ''}`}
             style={{
-              borderLeft: `3px solid ${item.visible ? item.color : 'var(--text-muted)'}`,
+              borderLeft: `3px solid ${isCanvasVisible ? item.color : 'var(--text-muted)'}`,
             }}
             onMouseEnter={() => onSetHoveredLegendSymbol(itemKey)}
             onMouseLeave={() => onSetHoveredLegendSymbol(null)}

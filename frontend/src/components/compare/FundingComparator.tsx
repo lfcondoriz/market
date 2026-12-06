@@ -22,13 +22,22 @@ import {
   type ScaleMode,
   type TimeRangePreset,
   type FloatingTooltipState,
+  type ActiveIndicatorConfig,
+  type ComputedIndicatorSeries,
+  type SpreadDirection,
   TIME_RANGES,
   getSeriesKey,
   sanitizeChartData,
 } from './components/types';
+import {
+  computeAllIndicators,
+  getDefaultIndicatorColor,
+} from './utils/comparatorIndicators';
 import { ComparatorHeader } from './components/ComparatorHeader';
 import { ComparatorLegend } from './components/ComparatorLegend';
 import { ComparatorFloatingTooltip } from './components/ComparatorFloatingTooltip';
+import { ChartIndicatorsOverlay } from './components/ChartIndicatorsOverlay';
+import { IndicatorSettingsModal } from './components/IndicatorSettingsModal';
 
 export const FundingComparator: React.FC = () => {
   const {
@@ -88,24 +97,115 @@ export const FundingComparator: React.FC = () => {
   // Floating Interactive Curve Tooltip State (#2)
   const [floatingTooltip, setFloatingTooltip] = useState<FloatingTooltipState | null>(null);
 
-  // Combined / Basket Average Curve Toggle State
-  const [showCombinedCurve, setShowCombinedCurve] = useState<boolean>(() => {
+  // TradingView-style Derived Indicators & Strategy Curves
+  const [activeIndicators, setActiveIndicators] = useState<ActiveIndicatorConfig[]>(() => {
     try {
-      return localStorage.getItem('market_show_combined_curve') === 'true';
-    } catch (e) {
-      return false;
+      const saved = localStorage.getItem('market_compare_indicators_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map((item) =>
+            (item?.spreadDirection as string) === 'abs'
+              ? { ...item, spreadDirection: 'a_minus_b' }
+              : item
+          );
+        }
+      }
+      if (localStorage.getItem('market_show_combined_curve') === 'true') {
+        return [
+          {
+            id: 'average',
+            kind: 'average',
+            label: 'Promedio Cesta',
+            color: getDefaultIndicatorColor('average'),
+            visible: true,
+          },
+        ];
+      }
+      return [];
+    } catch {
+      return [];
     }
   });
+  const [soloIndicatorId, setSoloIndicatorId] = useState<string | null>(null);
+  const [hoveredIndicatorId, setHoveredIndicatorId] = useState<string | null>(null);
+  const [settingsIndicatorId, setSettingsIndicatorId] = useState<string | null>(null);
 
-  const toggleCombinedCurve = useCallback(() => {
-    setShowCombinedCurve((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('market_show_combined_curve', String(next));
-      } catch (e) {}
+  useEffect(() => {
+    try {
+      localStorage.setItem('market_compare_indicators_v1', JSON.stringify(activeIndicators));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activeIndicators]);
+
+  const handleAddIndicator = useCallback((cfg: ActiveIndicatorConfig) => {
+    setActiveIndicators((prev) => {
+      if (prev.some((i) => i.id === cfg.id)) return prev;
+      return [...prev, cfg];
+    });
+  }, []);
+
+  const handleRemoveIndicator = useCallback((id: string) => {
+    setActiveIndicators((prev) => prev.filter((i) => i.id !== id));
+    setSoloIndicatorId((prev) => (prev === id ? null : prev));
+  }, []);
+
+  const handleToggleIndicatorVisibility = useCallback((id: string) => {
+    setActiveIndicators((prev) =>
+      prev.map((i) => (i.id === id ? { ...i, visible: !i.visible } : i))
+    );
+    setSoloIndicatorId((prev) => (prev === id ? null : prev));
+  }, []);
+
+  const handleToggleSoloIndicator = useCallback((id: string) => {
+    setSoloIndicatorId((prev) => {
+      const next = prev === id ? null : id;
+      if (next) {
+        setActiveIndicators((items) =>
+          items.map((i) => (i.id === id ? { ...i, visible: true } : i))
+        );
+      }
       return next;
     });
   }, []);
+
+  const handleCycleSpreadDirection = useCallback((id: string) => {
+    setActiveIndicators((prev) =>
+      prev.map((i) => {
+        if (i.id !== id) return i;
+        const next: SpreadDirection = i.spreadDirection === 'b_minus_a' ? 'a_minus_b' : 'b_minus_a';
+        return { ...i, spreadDirection: next };
+      })
+    );
+  }, []);
+
+  const handleSetSpreadDirection = useCallback(
+    (direction: SpreadDirection, pairKeys: [string, string]) => {
+      setActiveIndicators((prev) =>
+        prev.map((i) =>
+          i.kind === 'spread' || i.kind === 'spread_cumulative'
+            ? { ...i, spreadDirection: direction, pairKeys }
+            : i
+        )
+      );
+    },
+    []
+  );
+
+  const handleUpdateIndicator = useCallback((updated: ActiveIndicatorConfig) => {
+    setActiveIndicators((prev) =>
+      prev.map((i) => (i.id === updated.id ? updated : i))
+    );
+  }, []);
+
+  const handleToggleBaseSolo = useCallback(
+    (sym: string, ex?: string) => {
+      setSoloIndicatorId(null);
+      toggleSoloSymbol(sym, ex);
+    },
+    [toggleSoloSymbol]
+  );
 
   // Historical data for compared symbols
   const { seriesList, loading } = useMultiFundingRates(compareItems, 'linear');
@@ -118,6 +218,8 @@ export const FundingComparator: React.FC = () => {
   instrumentMapRef.current = instrumentMap;
   const focusedSymbolRef = useRef(focusedSymbol);
   focusedSymbolRef.current = focusedSymbol;
+  const getIntervalsPerDayRef = useRef(getIntervalsPerDay);
+  getIntervalsPerDayRef.current = getIntervalsPerDay;
 
   // Real-Time Multi-Asset WebSockets (Bybit + BingX)
   const bybitSymbols = useMemo(
@@ -185,36 +287,13 @@ export const FundingComparator: React.FC = () => {
     return null;
   }, [seriesList, bybitTickerMap, bingxTickerMap, getIntervalsPerDay]);
 
-  // Synthetic Combined / Basket Curve calculation (Average across all visible series)
-  const combinedSeriesData = useMemo(() => {
-    if (!showCombinedCurve || seriesList.length < 2) return null;
-    const visibleSeries = seriesList.filter((s) => s.visible && s.data.length > 0);
-    if (visibleSeries.length < 2) return null;
+  // Compute TradingView-style derived indicator & strategy curves (supports indicator-on-indicator)
+  const computedIndicators = useMemo<ComputedIndicatorSeries[]>(() => {
+    return computeAllIndicators(activeIndicators, seriesList, getIntervalsPerDay, scaleMode);
+  }, [activeIndicators, seriesList, getIntervalsPerDay, scaleMode]);
 
-    const timeMap = new Map<number, number[]>();
-    visibleSeries.forEach((s) => {
-      const intervals = getIntervalsPerDay(s.symbol, s.exchange);
-      s.data.forEach((d) => {
-        const arr = timeMap.get(d.time) || [];
-        const val =
-          scaleMode === 'apr'
-            ? d.funding_rate_percentage * intervals * 365
-            : d.funding_rate_percentage;
-        arr.push(val);
-        timeMap.set(d.time, arr);
-      });
-    });
-
-    const sortedTimes = Array.from(timeMap.keys()).sort((a, b) => a - b);
-    const points = sortedTimes.map((t) => {
-      const vals = timeMap.get(t)!;
-      const avg = vals.reduce((sum, v) => sum + v, 0) / vals.length;
-      return { time: t as any, value: avg };
-    });
-
-    const latestVal = points.length > 0 ? points[points.length - 1].value : 0;
-    return { points, latestVal };
-  }, [showCombinedCurve, seriesList, scaleMode]);
+  const computedIndicatorsRef = useRef(computedIndicators);
+  computedIndicatorsRef.current = computedIndicators;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -222,7 +301,7 @@ export const FundingComparator: React.FC = () => {
   const markersMapRef = useRef<Map<string, any>>(new Map());
   const zeroBaselineRef = useRef<IPriceLine | null>(null);
   const zeroBaselineSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const combinedSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const indicatorSeriesMapRef = useRef<Map<string, ISeriesApi<'Line'>>>(new Map());
   const prevSymbolKeysRef = useRef<string>('');
 
   // Initialize Multi-Line Chart
@@ -327,68 +406,126 @@ export const FundingComparator: React.FC = () => {
         }
       }
 
+      for (const [indSeriesKey, series] of indicatorSeriesMapRef.current.entries()) {
+        const pointData = param.seriesData.get(series) as { value: number } | undefined;
+        if (pointData !== undefined && pointData.value !== undefined) {
+          const indId = indSeriesKey.replace(/:(upper|lower)$/, '');
+          if (!indSeriesKey.endsWith(':lower')) {
+            newHoverMap.set(`ind_${indId}`, pointData.value);
+          }
+          try {
+            const yCoord = series.priceToCoordinate(pointData.value);
+            if (yCoord !== null) {
+              const dist = Math.abs(yCoord - param.point.y);
+              if (dist < minDistance) {
+                minDistance = dist;
+                closestKey = `ind_${indId}`;
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
       setHoverValues(newHoverMap);
 
       if (closestKey && containerRef.current) {
-        setHoveredLegendSymbol(closestKey);
+        const containerWidth = containerRef.current.clientWidth;
+        const containerHeight = containerRef.current.clientHeight;
+        const CARD_WIDTH = 195;
+        const CARD_HEIGHT = 38;
 
-        const seriesItem = seriesListRef.current.find((s) => getSeriesKey(s) === closestKey);
-        if (seriesItem) {
-          const currentScale = scaleModeRef.current;
-          const rawVal = newHoverMap.get(closestKey) ?? 0;
-          const inst =
-            instrumentMapRef.current.get(closestKey) ||
-            instrumentMapRef.current.get(seriesItem.symbol.toUpperCase());
-          const intervalMins = inst?.funding_interval || 480;
-          const intervals = 1440 / intervalMins;
-          const ratePct = currentScale === 'apr' ? rawVal / (intervals * 365) : rawVal;
-          const aprPct = currentScale === 'apr' ? rawVal : rawVal * intervals * 365;
+        let posX = param.point.x + 12;
+        if (posX + CARD_WIDTH > containerWidth) {
+          posX = Math.max(8, param.point.x - CARD_WIDTH - 12);
+        }
+        let posY = param.point.y - CARD_HEIGHT - 8;
+        if (posY < 8) {
+          posY = param.point.y + 16;
+        } else if (posY + CARD_HEIGHT > containerHeight) {
+          posY = Math.max(8, containerHeight - CARD_HEIGHT - 8);
+        }
 
-          const hasCleanDisplayName = Boolean(
-            inst?.display_name &&
-              (seriesItem.symbol.startsWith('NCSK') ||
-                seriesItem.symbol.startsWith('NC') ||
-                inst.display_name !== seriesItem.symbol)
-          );
-          const primarySym =
-            hasCleanDisplayName && inst?.display_name
-              ? inst.display_name
-              : seriesItem.symbol;
-
-          // Boundary clamping for compact micro-card within container
-          const containerWidth = containerRef.current.clientWidth;
-          const containerHeight = containerRef.current.clientHeight;
-
-          const CARD_WIDTH = 185;
-          const CARD_HEIGHT = 38;
-
-          let posX = param.point.x + 12;
-          if (posX + CARD_WIDTH > containerWidth) {
-            posX = Math.max(8, param.point.x - CARD_WIDTH - 12);
+        if (closestKey.startsWith('ind_')) {
+          const indId = closestKey.slice(4);
+          setHoveredLegendSymbol(null);
+          setHoveredIndicatorId(indId);
+          const ind = computedIndicatorsRef.current.find((c) => c.config.id === indId);
+          if (ind) {
+            const currentScale = scaleModeRef.current;
+            const rawVal = newHoverMap.get(closestKey) ?? 0;
+            let ratePct = rawVal;
+            let aprPct = rawVal;
+            if (!ind.isCumulative) {
+              if (currentScale === 'apr') {
+                aprPct = rawVal;
+                ratePct =
+                  ind.latestVal !== 0
+                    ? (rawVal / ind.latestVal) * ind.latestPct
+                    : rawVal / (3 * 365);
+              } else {
+                ratePct = rawVal;
+                aprPct =
+                  ind.latestVal !== 0
+                    ? (rawVal / ind.latestVal) * ind.latestApr
+                    : rawVal * 3 * 365;
+              }
+            }
+            setFloatingTooltip({
+              x: posX,
+              y: posY,
+              symbol: ind.config.label,
+              exchange: ind.subtitle || 'ƒx',
+              displayName: ind.config.label,
+              color: ind.config.color,
+              ratePct,
+              aprPct,
+              time: param.time as number,
+              isCumulative: ind.isCumulative,
+            });
           }
+        } else {
+          setHoveredIndicatorId(null);
+          setHoveredLegendSymbol(closestKey);
 
-          let posY = param.point.y - CARD_HEIGHT - 8;
-          if (posY < 8) {
-            posY = param.point.y + 16;
-          } else if (posY + CARD_HEIGHT > containerHeight) {
-            posY = Math.max(8, containerHeight - CARD_HEIGHT - 8);
+          const seriesItem = seriesListRef.current.find((s) => getSeriesKey(s) === closestKey);
+          if (seriesItem) {
+            const currentScale = scaleModeRef.current;
+            const rawVal = newHoverMap.get(closestKey) ?? 0;
+            const inst =
+              instrumentMapRef.current.get(closestKey) ||
+              instrumentMapRef.current.get(seriesItem.symbol.toUpperCase());
+            const intervals = getIntervalsPerDayRef.current(seriesItem.symbol, seriesItem.exchange);
+            const ratePct = currentScale === 'apr' ? rawVal / (intervals * 365) : rawVal;
+            const aprPct = currentScale === 'apr' ? rawVal : rawVal * intervals * 365;
+
+            const hasCleanDisplayName = Boolean(
+              inst?.display_name &&
+                (seriesItem.symbol.startsWith('NCSK') ||
+                  seriesItem.symbol.startsWith('NC') ||
+                  inst.display_name !== seriesItem.symbol)
+            );
+            const primarySym =
+              hasCleanDisplayName && inst?.display_name
+                ? inst.display_name
+                : seriesItem.symbol;
+
+            setFloatingTooltip({
+              x: posX,
+              y: posY,
+              symbol: seriesItem.symbol,
+              exchange: (seriesItem.exchange || 'Bybit').toUpperCase(),
+              displayName: primarySym,
+              color: seriesItem.color,
+              ratePct,
+              aprPct,
+              time: param.time as number,
+            });
           }
-
-          setFloatingTooltip({
-            x: posX,
-            y: posY,
-            symbol: seriesItem.symbol,
-            exchange: (seriesItem.exchange || 'Bybit').toUpperCase(),
-            displayName: primarySym,
-            color: seriesItem.color,
-            ratePct,
-            aprPct,
-            time: param.time as number,
-          });
         }
       } else {
         setFloatingTooltip(null);
         setHoveredLegendSymbol(null);
+        setHoveredIndicatorId(null);
       }
     });
 
@@ -437,7 +574,7 @@ export const FundingComparator: React.FC = () => {
       markersMapRef.current.clear();
       zeroBaselineRef.current = null;
       zeroBaselineSeriesRef.current = null;
-      combinedSeriesRef.current = null;
+      indicatorSeriesMapRef.current.clear();
     };
   }, []);
 
@@ -490,9 +627,11 @@ export const FundingComparator: React.FC = () => {
       }
     }
 
-    // 2. Add or update series for each item
+    // 2. Add or update base series for each item (respecting soloIndicatorId)
+    let firstVisibleRightSeries: ISeriesApi<'Line'> | null = null;
     seriesList.forEach((item) => {
       const key = getSeriesKey(item);
+      const isItemVisible = item.visible && !soloIndicatorId;
       let series = currentMap.get(key);
       let markers = currentMarkersMap.get(key);
 
@@ -500,6 +639,7 @@ export const FundingComparator: React.FC = () => {
         series = chart.addSeries(LineSeries, {
           color: item.color,
           lineWidth: 2,
+          visible: isItemVisible,
           priceFormat: {
             type: 'custom',
             formatter: (val: number) =>
@@ -511,7 +651,7 @@ export const FundingComparator: React.FC = () => {
         currentMarkersMap.set(key, markers);
       } else {
         series.applyOptions({
-          visible: item.visible,
+          visible: isItemVisible,
           color: item.color,
           priceFormat: {
             type: 'custom',
@@ -519,6 +659,10 @@ export const FundingComparator: React.FC = () => {
               scaleMode === 'apr' ? `${val.toFixed(2)}% APR` : `${val.toFixed(4)}%`,
           },
         });
+      }
+
+      if (isItemVisible && !firstVisibleRightSeries) {
+        firstVisibleRightSeries = series;
       }
 
       // Convert values based on scaleMode (% nominal vs % APR)
@@ -534,7 +678,7 @@ export const FundingComparator: React.FC = () => {
       series.setData(sanitizeChartData(formattedData));
 
       // Weekend Markers matching curve color with fixed uniform size
-      if (item.visible && showWeekendDots && item.data.length > 0 && markers) {
+      if (isItemVisible && showWeekendDots && item.data.length > 0 && markers) {
         const weekendMarkers = item.data
           .filter((d) => isWeekendTimestamp(d.time))
           .map((d) => ({
@@ -550,11 +694,112 @@ export const FundingComparator: React.FC = () => {
       }
     });
 
-    // 3. Zero Baseline (0.00%) (#3)
-    const activeSeriesList = Array.from(currentMap.values());
-    if (activeSeriesList.length > 0) {
-      const primarySeries = activeSeriesList[0];
-      if (!zeroBaselineRef.current || zeroBaselineSeriesRef.current !== primarySeries) {
+    // 3. Derived Indicators & Multi-Exchange Strategy Curves (TradingView-style)
+    const indMap = indicatorSeriesMapRef.current;
+    const expectedIndKeys = new Set<string>();
+    let hasVisibleLeftScale = false;
+
+    computedIndicators.forEach((ind) => {
+      const isIndVisible = soloIndicatorId
+        ? soloIndicatorId === ind.config.id
+        : ind.config.visible;
+      if (isIndVisible && ind.priceScaleId === 'left') {
+        hasVisibleLeftScale = true;
+      }
+
+      const formatter = (val: number) =>
+        ind.isCumulative
+          ? `${val >= 0 ? '+' : ''}${val.toFixed(2)}%`
+          : scaleMode === 'apr'
+          ? `${val.toFixed(2)}% APR`
+          : `${val.toFixed(4)}%`;
+
+      const lineStyle =
+        ind.config.lineStyle === 'dashed'
+          ? LineStyle.Dashed
+          : ind.config.lineStyle === 'dotted'
+          ? LineStyle.Dotted
+          : ind.config.lineStyle === 'solid'
+          ? LineStyle.Solid
+          : ind.config.kind === 'mean' || ind.config.kind === 'bollinger'
+          ? LineStyle.Dashed
+          : LineStyle.Solid;
+      const defaultWidth: 1 | 2 | 3 | 4 =
+        ind.config.lineWidth ||
+        (ind.config.kind === 'spread' ||
+        ind.config.kind === 'sum' ||
+        ind.config.kind === 'spread_cumulative'
+          ? 3
+          : 2);
+
+      const upsertSubSeries = (
+        subKey: string,
+        pts: { time: number; value: number }[]
+      ) => {
+        expectedIndKeys.add(subKey);
+        let s = indMap.get(subKey);
+        if (!s) {
+          s = chart.addSeries(LineSeries, {
+            color: ind.config.color,
+            lineWidth: defaultWidth,
+            lineStyle,
+            visible: isIndVisible,
+            priceScaleId: ind.priceScaleId,
+            priceFormat: {
+              type: 'custom',
+              formatter,
+            },
+          });
+          indMap.set(subKey, s);
+        } else {
+          s.applyOptions({
+            visible: isIndVisible,
+            color: ind.config.color,
+            lineWidth: defaultWidth,
+            lineStyle,
+            priceScaleId: ind.priceScaleId,
+            priceFormat: {
+              type: 'custom',
+              formatter,
+            },
+          });
+        }
+        s.setData(sanitizeChartData(pts.map((p) => ({ time: p.time as any, value: p.value }))));
+        if (isIndVisible && ind.priceScaleId === 'right' && !firstVisibleRightSeries) {
+          firstVisibleRightSeries = s;
+        }
+      };
+
+      if (ind.config.kind === 'bollinger' && ind.secondaryPoints) {
+        upsertSubSeries(`${ind.config.id}:upper`, ind.points);
+        upsertSubSeries(`${ind.config.id}:lower`, ind.secondaryPoints);
+      } else {
+        upsertSubSeries(ind.config.id, ind.points);
+      }
+    });
+
+    for (const [key, series] of indMap.entries()) {
+      if (!expectedIndKeys.has(key)) {
+        chart.removeSeries(series);
+        indMap.delete(key);
+      }
+    }
+
+    // Enable Left Price Scale dynamically when a cumulative curve is visible
+    chart.applyOptions({
+      leftPriceScale: {
+        visible: hasVisibleLeftScale,
+        borderColor: '#2a2e39',
+        scaleMargins: { top: 0.12, bottom: 0.12 },
+        autoScale: true,
+      },
+    });
+
+    // 4. Zero Baseline (0.00%) attached to first visible right-scale curve
+    const fallbackSeries = Array.from(currentMap.values())[0] || Array.from(indMap.values())[0];
+    const baselineHost = firstVisibleRightSeries || fallbackSeries;
+    if (baselineHost) {
+      if (!zeroBaselineRef.current || zeroBaselineSeriesRef.current !== baselineHost) {
         if (zeroBaselineRef.current && zeroBaselineSeriesRef.current) {
           try {
             zeroBaselineSeriesRef.current.removePriceLine(zeroBaselineRef.current);
@@ -562,7 +807,7 @@ export const FundingComparator: React.FC = () => {
             // Series might have been disposed already
           }
         }
-        zeroBaselineRef.current = primarySeries.createPriceLine({
+        zeroBaselineRef.current = baselineHost.createPriceLine({
           price: 0,
           color: '#64748b',
           lineWidth: 1,
@@ -570,40 +815,11 @@ export const FundingComparator: React.FC = () => {
           axisLabelVisible: false,
           title: '',
         });
-        zeroBaselineSeriesRef.current = primarySeries;
+        zeroBaselineSeriesRef.current = baselineHost;
       }
     } else {
       zeroBaselineRef.current = null;
       zeroBaselineSeriesRef.current = null;
-    }
-
-    // 4. Combined / Basket Average Curve (#2)
-    if (showCombinedCurve && combinedSeriesData && combinedSeriesData.points.length > 0) {
-      if (!combinedSeriesRef.current) {
-        combinedSeriesRef.current = chart.addSeries(LineSeries, {
-          color: '#f59e0b',
-          lineWidth: 3,
-          lineStyle: LineStyle.Solid,
-          priceFormat: {
-            type: 'custom',
-            formatter: (val: number) =>
-              scaleMode === 'apr' ? `${val.toFixed(2)}% APR` : `${val.toFixed(4)}%`,
-          },
-        });
-      } else {
-        combinedSeriesRef.current.applyOptions({
-          visible: true,
-          color: '#f59e0b',
-          priceFormat: {
-            type: 'custom',
-            formatter: (val: number) =>
-              scaleMode === 'apr' ? `${val.toFixed(2)}% APR` : `${val.toFixed(4)}%`,
-          },
-        });
-      }
-      combinedSeriesRef.current.setData(sanitizeChartData(combinedSeriesData.points));
-    } else if (combinedSeriesRef.current) {
-      combinedSeriesRef.current.applyOptions({ visible: false });
     }
 
     // 5. Fit content ONLY when symbol set changes (never on hover or zoom!)
@@ -618,19 +834,19 @@ export const FundingComparator: React.FC = () => {
     compareItems,
     showWeekendDots,
     scaleMode,
-    showCombinedCurve,
-    combinedSeriesData,
+    computedIndicators,
+    soloIndicatorId,
+    getIntervalsPerDay,
   ]);
 
   // Fast Highlight Effect: update line widths smoothly on Hover / Focus without touching data or zoom
   useEffect(() => {
     const currentMap = lineSeriesMapRef.current;
-    if (currentMap.size === 0) return;
+    const isAnyHovered = hoveredLegendSymbol !== null || hoveredIndicatorId !== null;
 
     for (const [key, series] of currentMap.entries()) {
       const isHovered = hoveredLegendSymbol === key;
       const isFocused = focusedSymbol && key.endsWith(`_${focusedSymbol.toUpperCase()}`);
-      const isAnyHovered = hoveredLegendSymbol !== null;
 
       let lineWidth: 1 | 2 | 3 | 4 = 2;
       if (isHovered) {
@@ -643,7 +859,23 @@ export const FundingComparator: React.FC = () => {
 
       series.applyOptions({ lineWidth });
     }
-  }, [hoveredLegendSymbol, focusedSymbol]);
+
+    for (const [indKey, series] of indicatorSeriesMapRef.current.entries()) {
+      const indId = indKey.replace(/:(upper|lower)$/, '');
+      const isHovered = hoveredIndicatorId === indId;
+      const cfg = computedIndicatorsRef.current.find((c) => c.config.id === indId)?.config;
+      const baseW: 1 | 2 | 3 | 4 =
+        cfg?.lineWidth ||
+        (cfg?.kind === 'spread' || cfg?.kind === 'sum' || cfg?.kind === 'spread_cumulative' ? 3 : 2);
+      let lineWidth: 1 | 2 | 3 | 4 = baseW;
+      if (isHovered) {
+        lineWidth = 4;
+      } else if (isAnyHovered) {
+        lineWidth = 1;
+      }
+      series.applyOptions({ lineWidth });
+    }
+  }, [hoveredLegendSymbol, hoveredIndicatorId, focusedSymbol]);
 
   // Update live funding points on each curve in real time when WebSocket ticks arrive
   useEffect(() => {
@@ -774,6 +1006,11 @@ export const FundingComparator: React.FC = () => {
 
   const allVisible = compareItems.length > 0 && compareItems.every((i) => i.visible);
 
+  const activeSoloIndicatorLabel = useMemo(() => {
+    if (!soloIndicatorId) return undefined;
+    return activeIndicators.find((i) => i.id === soloIndicatorId)?.label;
+  }, [soloIndicatorId, activeIndicators]);
+
   return (
     <div
       className={`compare-workspace ${isDragOver ? 'drag-over' : ''}`}
@@ -792,10 +1029,11 @@ export const FundingComparator: React.FC = () => {
           countdown={countdown}
           arbitragePair={arbitragePair}
           spreadInfo={spreadInfo}
-          showCombinedCurve={showCombinedCurve}
-          combinedSeriesData={combinedSeriesData}
           soloSymbol={soloSymbol}
-          onToggleSoloSymbol={toggleSoloSymbol}
+          onToggleSoloSymbol={handleToggleBaseSolo}
+          soloIndicatorId={soloIndicatorId}
+          soloIndicatorLabel={activeSoloIndicatorLabel}
+          onClearSoloIndicator={() => setSoloIndicatorId(null)}
           hoverTimestamp={hoverTimestamp}
           chartTimezone={chartTimezone}
           focusedSymbol={focusedSymbol}
@@ -808,15 +1046,21 @@ export const FundingComparator: React.FC = () => {
           onToggleAllVisibility={setAllCompareVisibility}
           showWeekendDots={showWeekendDots}
           onToggleWeekendDots={() => setShowWeekendDots((prev) => !prev)}
-          onToggleCombinedCurve={toggleCombinedCurve}
-          visibleSeriesCount={seriesList.filter((s) => s.visible).length}
+          seriesList={seriesList}
+          activeIndicators={activeIndicators}
+          onAddIndicator={handleAddIndicator}
+          onRemoveIndicator={handleRemoveIndicator}
+          onSetSpreadDirection={handleSetSpreadDirection}
           isPickerOpen={isPickerOpen}
           onSetIsPickerOpen={setIsPickerOpen}
           searchPicker={searchPicker}
           onSetSearchPicker={setSearchPicker}
           availableInstruments={availableInstruments}
           onAddCompareSymbol={addCompareSymbol}
-          onClearCompare={clearCompare}
+          onClearCompare={() => {
+            setSoloIndicatorId(null);
+            clearCompare();
+          }}
         />
 
         <ComparatorLegend
@@ -826,7 +1070,7 @@ export const FundingComparator: React.FC = () => {
           focusedSymbol={focusedSymbol}
           onSetFocusedSymbol={setFocusedSymbol}
           soloSymbol={soloSymbol}
-          onToggleSoloSymbol={toggleSoloSymbol}
+          onToggleSoloSymbol={handleToggleBaseSolo}
           onToggleCompareVisibility={toggleCompareVisibility}
           onRemoveCompareSymbol={removeCompareSymbol}
           bybitTickerMap={bybitTickerMap}
@@ -835,6 +1079,7 @@ export const FundingComparator: React.FC = () => {
           scaleMode={scaleMode}
           getIntervalsPerDay={getIntervalsPerDay}
           instrumentMap={instrumentMap}
+          soloIndicatorId={soloIndicatorId}
         />
       </div>
 
@@ -844,8 +1089,23 @@ export const FundingComparator: React.FC = () => {
         onMouseLeave={() => {
           setFloatingTooltip(null);
           setHoveredLegendSymbol(null);
+          setHoveredIndicatorId(null);
         }}
       >
+        <ChartIndicatorsOverlay
+          computedIndicators={computedIndicators}
+          soloIndicatorId={soloIndicatorId}
+          hoveredIndicatorId={hoveredIndicatorId}
+          hoverTimestamp={hoverTimestamp}
+          hoverValues={hoverValues}
+          scaleMode={scaleMode}
+          onSetHoveredIndicatorId={setHoveredIndicatorId}
+          onToggleIndicatorVisibility={handleToggleIndicatorVisibility}
+          onToggleSoloIndicator={handleToggleSoloIndicator}
+          onOpenSettings={(id) => setSettingsIndicatorId(id)}
+          onCycleSpreadDirection={handleCycleSpreadDirection}
+          onRemoveIndicator={handleRemoveIndicator}
+        />
         {loading && (
           <div className="chart-loading-overlay">
             <div className="spinner" />
@@ -874,6 +1134,23 @@ export const FundingComparator: React.FC = () => {
 
         {/* TradingView Classic Floating Navigation Controls */}
         <TradingViewControls chart={chartRef.current} position="bottom-center" />
+
+        {/* TradingView-style Indicator Settings Modal */}
+        {(() => {
+          const editingInd = settingsIndicatorId
+            ? activeIndicators.find((i) => i.id === settingsIndicatorId)
+            : null;
+          if (!editingInd) return null;
+          return (
+            <IndicatorSettingsModal
+              indicator={editingInd}
+              seriesList={seriesList}
+              allIndicators={activeIndicators}
+              onClose={() => setSettingsIndicatorId(null)}
+              onSave={handleUpdateIndicator}
+            />
+          );
+        })()}
       </div>
     </div>
   );

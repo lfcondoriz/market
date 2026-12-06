@@ -1704,6 +1704,486 @@ button {
   color: var(--text-secondary);
 }
 
+/* TradingView-style Indicator Picker Popover & Chips */
+.indicator-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 370px;
+  max-width: 92vw;
+  background-color: #131722;
+  border: 1px solid #2a2e39;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  z-index: 60;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.indicator-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(42, 46, 57, 0.8);
+}
+
+.indicator-config-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.indicator-select {
+  background-color: #1e222d;
+  color: var(--text-bright);
+  border: 1px solid #2a2e39;
+  border-radius: 4px;
+  font-size: 11px;
+  padding: 2px 6px;
+  outline: none;
+  max-width: 240px;
+}
+
+.indicator-period-pill {
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid #2a2e39;
+  color: var(--text-secondary);
+  border-radius: 4px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  padding: 1px 6px;
+  cursor: pointer;
+}
+
+.indicator-period-pill.active {
+  background-color: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.indicator-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 330px;
+  overflow-y: auto;
+}
+
+.indicator-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.indicator-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+.indicator-option-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.02);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.indicator-option-row:hover:not(.disabled) {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: #2a2e39;
+}
+
+.indicator-option-row.added {
+  background-color: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.indicator-option-row.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.indicator-option-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background-color: rgba(255, 255, 255, 0.05);
+  flex-shrink: 0;
+}
+
+.indicator-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.indicator-option-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+.indicator-option-desc {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.indicator-option-action {
+  flex-shrink: 0;
+}
+
+.compare-indicator-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.compare-indicator-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background-color: rgba(24, 28, 39, 0.9);
+  border: 1px solid var(--border-subtle);
+  border-left-width: 3px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.compare-indicator-pill:hover,
+.compare-indicator-pill.hovered {
+  background-color: var(--bg-surface-hover);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.compare-indicator-pill.dimmed {
+  opacity: 0.42;
+}
+
+.compare-indicator-pill.soloed {
+  border-color: #e91e63 !important;
+  background-color: rgba(233, 30, 99, 0.1);
+}
+
+.indicator-fx-tag {
+  font-family: serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.indicator-pill-label {
+  font-weight: 600;
+  color: var(--text-bright);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.indicator-pill-sub {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.indicator-pill-values {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-left: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.indicator-mini-btn {
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  font-family: var(--font-mono);
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.indicator-mini-btn:hover {
+  color: var(--text-bright);
+  border-color: var(--accent-blue);
+}
+
+/* TradingView Top-Left Canvas Indicators Overlay */
+.chart-indicators-overlay {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  max-width: calc(100% - 90px);
+}
+
+.tv-indicator-row {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background-color: rgba(19, 23, 34, 0.78);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(42, 46, 57, 0.7);
+  font-size: 11px;
+  width: fit-content;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.tv-indicator-row:hover,
+.tv-indicator-row.hovered {
+  background-color: rgba(30, 34, 45, 0.94);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.tv-indicator-row.dimmed {
+  opacity: 0.48;
+}
+
+.tv-indicator-row.soloed {
+  border-color: #e91e63;
+  background-color: rgba(233, 30, 99, 0.14);
+}
+
+.tv-indicator-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.tv-indicator-title {
+  color: var(--text-bright);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tv-indicator-params {
+  color: var(--text-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.tv-indicator-val {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.tv-indicator-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+  padding-left: 5px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tv-ind-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  padding: 2px 3px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.tv-ind-btn:hover {
+  color: var(--text-bright);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.tv-ind-btn.solo-active {
+  color: #ffffff;
+  background-color: #e91e63;
+}
+
+.tv-ind-btn.danger:hover {
+  color: var(--bear-red);
+}
+
+/* TradingView Indicator Settings Modal */
+.tv-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.58);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.tv-settings-modal {
+  width: 400px;
+  max-width: 95vw;
+  background-color: #1e222d;
+  border: 1px solid #2a2e39;
+  border-radius: 8px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.tv-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #2a2e39;
+}
+
+.tv-settings-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.tv-settings-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+}
+
+.tv-settings-close:hover {
+  color: var(--text-bright);
+}
+
+.tv-settings-tabs {
+  display: flex;
+  gap: 18px;
+  padding: 0 16px;
+  border-bottom: 1px solid #2a2e39;
+}
+
+.tv-settings-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 10px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.tv-settings-tab.active {
+  color: var(--text-bright);
+  border-bottom-color: var(--text-bright);
+}
+
+.tv-settings-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tv-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tv-form-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.tv-form-control {
+  background-color: #131722;
+  color: var(--text-bright);
+  border: 1px solid #2a2e39;
+  border-radius: 5px;
+  font-size: 12px;
+  padding: 5px 8px;
+  outline: none;
+  max-width: 215px;
+}
+
+.tv-form-control:focus {
+  border-color: var(--accent-blue);
+}
+
+.tv-color-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+}
+
+.tv-color-swatch.active {
+  border-color: #ffffff;
+  transform: scale(1.1);
+}
+
+.tv-settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid #2a2e39;
+  background-color: rgba(19, 23, 34, 0.45);
+}
+
 .compare-chart-container {
   flex: 1 1 0%;
   position: relative;
